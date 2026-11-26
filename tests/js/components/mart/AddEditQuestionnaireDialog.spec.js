@@ -18,6 +18,11 @@ function dialogWith(questions) {
   };
 }
 
+// isValid on a plain object: validationErrors is a computed of its own.
+function isValidFor(dialog) {
+  return AddEditQuestionnaireDialog.computed.validationErrors.call(dialog).length === 0;
+}
+
 function formQuestion(fields) {
   return { text: 'Question', mandatory: true, answers: [], config: {}, ...fields };
 }
@@ -233,7 +238,7 @@ describe('AddEditQuestionnaireDialog questions', () => {
 
     // isEditMode skips the schedule fields, so only the question is checked.
     function formIsValid(fields) {
-      return AddEditQuestionnaireDialog.computed.isValid.call({
+      return isValidFor({
         ...dialogWith([formQuestion(fields)]),
         isEditMode: true,
       });
@@ -431,7 +436,7 @@ describe('AddEditQuestionnaireDialog questions', () => {
 
     // isEditMode skips the schedule fields, so only the question is checked.
     function formIsValid(fields) {
-      return AddEditQuestionnaireDialog.computed.isValid.call({
+      return isValidFor({
         ...dialogWith([formQuestion(fields)]),
         isEditMode: true,
       });
@@ -640,7 +645,7 @@ describe('AddEditQuestionnaireDialog questions', () => {
 
     // isEditMode skips the schedule fields, so only the question is checked.
     function formIsValid(fields) {
-      return AddEditQuestionnaireDialog.computed.isValid.call({
+      return isValidFor({
         ...dialogWith([formQuestion(fields)]),
         isEditMode: true,
       });
@@ -793,7 +798,7 @@ describe('AddEditQuestionnaireDialog questions', () => {
 
     it('starts as single choice when switched on', async () => {
       const wrapper = mountedWith({ type: 'display' });
-      await wrapper.vm.$nextTick();
+      await wrapper.setData({ showDisplaySelectionSetting: true });
 
       await wrapper.find('#display-selection-0').setValue(true);
 
@@ -802,11 +807,18 @@ describe('AddEditQuestionnaireDialog questions', () => {
 
     it('offers single and multiple choice', async () => {
       const wrapper = mountedWith(displayQuestion);
-      await wrapper.vm.$nextTick();
+      await wrapper.setData({ showDisplaySelectionSetting: true });
 
       const offered = wrapper.find('#display-selection-type-0').findAll('option').map(option => option.element.value);
 
       expect(offered).toEqual(['radio', 'checkbox']);
+    });
+
+    it('hides the answering options setting by default', async () => {
+      const wrapper = mountedWith({ type: 'display' });
+      await wrapper.vm.$nextTick();
+
+      expect(wrapper.find('#display-selection-0').exists()).toBe(false);
     });
 
     it('is not offered on other types', async () => {
@@ -982,72 +994,96 @@ describe('AddEditQuestionnaireDialog questions', () => {
     });
   });
 
-  describe('random position within questionnaire', () => {
-    it('is saved when ticked', async () => {
-      const saved = await savedQuestion({ type: 'text', randomPositionWithinQuestionnaire: true });
+  // None, a random position or a randomization group: the app ignores the
+  // random position of an item in a group, so only one is saved.
+  describe('randomization', () => {
+    it('saves the random position for the position choice', async () => {
+      const saved = await savedQuestion({ type: 'text', randomizationMode: 'position', randomPositionWithinQuestionnaire: true });
 
-      expect(saved.config.randomPositionWithinQuestionnaire).toBe(true);
+      expect(saved.config).toEqual({ randomPositionWithinQuestionnaire: true });
     });
 
-    it('is left out when not ticked', async () => {
-      const saved = await savedQuestion({ type: 'text', randomPositionWithinQuestionnaire: false });
+    it('saves the group for the group choice', async () => {
+      const saved = await savedQuestion({ type: 'text', randomizationMode: 'group', randomizationGroupId: 2 });
 
-      expect(saved.config).not.toHaveProperty('randomPositionWithinQuestionnaire');
+      expect(saved.config).toEqual({ randomizationGroupId: 2 });
     });
 
-    it('starts unticked on a new question', () => {
+    it('saves neither for no randomization', async () => {
+      const saved = await savedQuestion({ type: 'text', randomizationMode: 'none', randomizationGroupId: 2, randomPositionWithinQuestionnaire: true });
+
+      expect(saved.config).toEqual({});
+    });
+
+    it('starts with no randomization on a new question', () => {
       const dialog = dialogWith([]);
       methods.addQuestion.call(dialog);
 
-      expect(dialog.formData.questions[0].randomPositionWithinQuestionnaire).toBe(false);
+      expect(dialog.formData.questions[0].randomizationMode).toBe('none');
     });
 
-    it('is restored when a saved question is opened', () => {
+    it('opens a saved random position as the position choice', () => {
       const question = loadedQuestion({ type: 'text', config: { randomPositionWithinQuestionnaire: true } });
 
-      expect(question.randomPositionWithinQuestionnaire).toBe(true);
+      expect(question.randomizationMode).toBe('position');
     });
 
-    it('is unticked for a question saved without it', () => {
-      expect(loadedQuestion({ type: 'text', config: {} }).randomPositionWithinQuestionnaire).toBe(false);
+    it('opens a saved group as the group choice', () => {
+      expect(loadedQuestion({ type: 'text', config: { randomizationGroupId: 3 } }).randomizationMode).toBe('group');
     });
 
-    it('is kept when opened and saved', async () => {
+    it('opens a question saved with both as the group choice', () => {
+      const question = loadedQuestion({ type: 'text', config: { randomizationGroupId: 3, randomPositionWithinQuestionnaire: true } });
+
+      expect(question.randomizationMode).toBe('group');
+    });
+
+    it('opens a question saved without either as no randomization', () => {
+      expect(loadedQuestion({ type: 'text', config: {} }).randomizationMode).toBe('none');
+    });
+
+    it('keeps the random position when opened and saved', async () => {
       const saved = await savedAfterLoading({ type: 'text', config: { randomPositionWithinQuestionnaire: true } });
 
       expect(saved.config).toEqual({ randomPositionWithinQuestionnaire: true });
     });
 
-    // The app shuffles an item with a randomization group inside its group
-    // and never reads its random position.
-    it('shows a hint when the question also has a randomization group', async () => {
-      const wrapper = mountedWithQuestion({ type: 'text', randomPositionWithinQuestionnaire: true, randomizationGroupId: 2 });
+    it('clears the group when the position is chosen in the form', async () => {
+      const wrapper = mountedWithQuestion({ type: 'text', randomizationMode: 'group', randomizationGroupId: 2 });
       await wrapper.vm.$nextTick();
 
-      expect(wrapper.find('#random-position-hint-0').exists()).toBe(true);
+      await wrapper.find('#randomization-position-0').setValue();
+
+      expect(wrapper.vm.formData.questions[0].randomizationGroupId).toBe(null);
     });
 
-    it('shows no hint without a randomization group', async () => {
-      const wrapper = mountedWithQuestion({ type: 'text', randomPositionWithinQuestionnaire: true, randomizationGroupId: null });
-      await wrapper.vm.$nextTick();
-
-      expect(wrapper.find('#random-position-hint-0').exists()).toBe(false);
-    });
-
-    it('shows no hint when not ticked', async () => {
-      const wrapper = mountedWithQuestion({ type: 'text', randomPositionWithinQuestionnaire: false, randomizationGroupId: 2 });
-      await wrapper.vm.$nextTick();
-
-      expect(wrapper.find('#random-position-hint-0').exists()).toBe(false);
-    });
-
-    it('can be ticked in the form', async () => {
+    it('sets the random position when the position is chosen in the form', async () => {
       const wrapper = mountedWithQuestion({ type: 'text' });
       await wrapper.vm.$nextTick();
 
-      await wrapper.find('#random-position-0').setValue(true);
+      await wrapper.find('#randomization-position-0').setValue();
 
       expect(wrapper.vm.formData.questions[0].randomPositionWithinQuestionnaire).toBe(true);
+    });
+
+    it('clears the random position when the group is chosen in the form', async () => {
+      const wrapper = mountedWithQuestion({ type: 'text', randomizationMode: 'position', randomPositionWithinQuestionnaire: true });
+      await wrapper.vm.$nextTick();
+
+      await wrapper.find('#randomization-group-0').setValue();
+
+      expect(wrapper.vm.formData.questions[0].randomPositionWithinQuestionnaire).toBe(false);
+    });
+
+    it('shows the group number only for the group choice', async () => {
+      const wrapper = mountedWithQuestion({ type: 'text', randomizationMode: 'position', randomPositionWithinQuestionnaire: true });
+      await wrapper.vm.$nextTick();
+
+      expect(wrapper.find('#randomization-group-number-0').exists()).toBe(false);
+    });
+
+    it('needs a group number for the group choice', () => {
+      expect(methods.hasQuestionError.call(dialogWith([formQuestion({ type: 'text', randomizationMode: 'group', randomizationGroupId: null })]), 0)).toBe(true);
     });
   });
 
@@ -1082,7 +1118,7 @@ describe('AddEditQuestionnaireDialog data donation questionnaire settings', () =
 
   function mountedDialog(schedule = null) {
     return mount(AddEditQuestionnaireDialog, {
-      props: { projectId: 1, nextQuestionnaireId: 1, schedule },
+      props: { projectId: 1, nextQuestionnaireId: 1, schedule, collectDataDonations: true },
       global: { stubs: { SchedulePreview: true } },
     });
   }
@@ -1681,5 +1717,338 @@ describe('AddEditQuestionnaireDialog item IDs', () => {
     await wrapper.vm.$nextTick();
 
     expect(itemId(wrapper, 1)).toBe('itemId 2');
+  });
+});
+
+describe('AddEditQuestionnaireDialog form layout and validation', () => {
+  const repeating = { id: 5, questionnaire_id: 2, name: 'Daily', type: 'repeating' };
+
+  beforeEach(() => {
+    window.axios = { post: jest.fn().mockResolvedValue({}), put: jest.fn().mockResolvedValue({}) };
+  });
+
+  function mounted(props = {}) {
+    return mount(AddEditQuestionnaireDialog, {
+      props: { projectId: 1, nextQuestionnaireId: 1, ...props },
+      global: { stubs: { SchedulePreview: true } },
+    });
+  }
+
+  function saveButton(wrapper) {
+    return wrapper.findAll('button').find(button => button.text() === 'Create Questionnaire');
+  }
+
+  describe('start after login', () => {
+    it('shows the start date fields while unchecked', () => {
+      expect(mounted().find('#start-date-fields').exists()).toBe(true);
+    });
+
+    it('hides the start date fields when checked', async () => {
+      const wrapper = mounted();
+      await wrapper.find('#start_on_first_login').setValue(true);
+
+      expect(wrapper.find('#start-date-fields').exists()).toBe(false);
+    });
+
+    it('does not need a start date when checked', async () => {
+      const wrapper = mounted();
+      await wrapper.find('#start_on_first_login').setValue(true);
+
+      expect(wrapper.vm.validationErrors).not.toContain('Enter a start date, or start after the participant logs in.');
+    });
+  });
+
+  describe('show after a repeating questionnaire', () => {
+    async function checked() {
+      const wrapper = mounted({ allSchedules: [repeating] });
+      await wrapper.find('#use_show_after_repeating').setValue(true);
+
+      return wrapper;
+    }
+
+    it('comes before the schedule dates', () => {
+      const html = mounted({ allSchedules: [repeating] }).html();
+
+      expect(html.indexOf('use_show_after_repeating')).toBeLessThan(html.indexOf('start_on_first_login'));
+    });
+
+    it('hides start after login when checked', async () => {
+      expect((await checked()).find('#start_on_first_login').exists()).toBe(false);
+    });
+
+    it('hides the start date fields when checked', async () => {
+      expect((await checked()).find('#start-date-fields').exists()).toBe(false);
+    });
+
+    it('needs the repeating questionnaire when checked', async () => {
+      const wrapper = await checked();
+
+      expect(wrapper.vm.validationErrors).toContain('Select the repeating questionnaire to show this one after.');
+    });
+  });
+
+  describe('data donation settings', () => {
+    it('are hidden while the project does not collect data donations', () => {
+      expect(mounted().find('#data-donation-settings').exists()).toBe(false);
+    });
+
+    it('are shown when the project collects data donations', () => {
+      expect(mounted({ collectDataDonations: true }).find('#data-donation-settings').exists()).toBe(true);
+    });
+
+    it('are shown for a questionnaire already marked as one', async () => {
+      const wrapper = mounted({
+        schedule: { id: 7, name: 'Donation', type: 'single', is_ios_data_donation: true, questions: [] },
+      });
+      await wrapper.vm.$nextTick();
+
+      expect(wrapper.find('#data-donation-settings').exists()).toBe(true);
+    });
+  });
+
+  describe('whole numbers', () => {
+    function repeatingDialog() {
+      const wrapper = mounted();
+      Object.assign(wrapper.vm.formData, { type: 'repeating', daily_interval_duration: 4 });
+
+      return wrapper;
+    }
+
+    it('refuses a decimal maximum of submissions per day', async () => {
+      const wrapper = repeatingDialog();
+      wrapper.vm.formData.max_daily_submits = 1.5;
+
+      expect(wrapper.vm.validationErrors).toContain('Maximum Submissions per Day: Enter a whole number.');
+    });
+
+    it('refuses a decimal number of submission opportunities', async () => {
+      const wrapper = repeatingDialog();
+      wrapper.vm.formData.max_total_submits = 10.5;
+
+      expect(wrapper.vm.validationErrors).toContain('Submission Opportunities per Participant: Enter a whole number.');
+    });
+
+    it('refuses a decimal minimum break', async () => {
+      const wrapper = repeatingDialog();
+      wrapper.vm.formData.min_break_between = 0.5;
+
+      expect(wrapper.vm.validationErrors).toContain('Minimum Break Between Questionnaires (minutes): Enter a whole number.');
+    });
+
+    it('refuses a decimal delay after login', async () => {
+      const wrapper = mounted();
+      Object.assign(wrapper.vm.formData, { start_on_first_login: true, start_hours_after_login: 1.5 });
+
+      expect(wrapper.vm.validationErrors).toContain('Delay after login (hours): Enter a whole number.');
+    });
+
+    it('shows the message under the field', async () => {
+      const wrapper = repeatingDialog();
+      wrapper.vm.formData.max_total_submits = 10.5;
+      await wrapper.vm.$nextTick();
+
+      expect(wrapper.text()).toContain('Enter a whole number.');
+    });
+
+    it('lets the count fields step by whole numbers', async () => {
+      const wrapper = repeatingDialog();
+      await wrapper.vm.$nextTick();
+
+      const steps = wrapper.findAll('input[type="number"]').map(input => input.attributes('step'));
+
+      expect(steps.every(step => step === '1')).toBe(true);
+    });
+  });
+
+  describe('save button', () => {
+    it('stays clickable while the form is invalid', () => {
+      expect(saveButton(mounted()).attributes('disabled')).toBeUndefined();
+    });
+
+    it('lists what is missing after a click on an invalid form', async () => {
+      const wrapper = mounted();
+      await saveButton(wrapper).trigger('click');
+
+      expect(wrapper.find('#validation-errors').text()).toContain('Enter a questionnaire name.');
+    });
+
+    it('does not save an invalid form', async () => {
+      const wrapper = mounted();
+      await saveButton(wrapper).trigger('click');
+
+      expect(window.axios.post).not.toHaveBeenCalled();
+    });
+
+    it('lists nothing before a save attempt', () => {
+      expect(mounted().find('#validation-errors').exists()).toBe(false);
+    });
+  });
+
+  describe('a multiple choice item with one answering option', () => {
+    async function withOneOption() {
+      const wrapper = mounted();
+      wrapper.vm.addQuestion();
+      Object.assign(wrapper.vm.formData.questions[0], { text: 'Pick', type: 'checkbox', answers: ['Only'] });
+      await wrapper.vm.$nextTick();
+
+      return wrapper;
+    }
+
+    it('is not red before a save attempt', async () => {
+      const wrapper = await withOneOption();
+
+      expect(wrapper.find('[class~="border-red-300!"]').exists()).toBe(false);
+    });
+
+    it('is red after a save attempt', async () => {
+      const wrapper = await withOneOption();
+      await saveButton(wrapper).trigger('click');
+
+      expect(wrapper.find('[class~="border-red-300!"]').exists()).toBe(true);
+    });
+
+    it('is listed after a save attempt', async () => {
+      const wrapper = await withOneOption();
+      await saveButton(wrapper).trigger('click');
+
+      expect(wrapper.find('#validation-errors').text()).toContain('Item 1: Add at least 2 answering options.');
+    });
+  });
+
+  describe('whole numbers in items', () => {
+    function issuesFor(fields) {
+      return AddEditQuestionnaireDialog.computed.validationErrors.call(dialogWith([formQuestion(fields)]))
+        .filter(message => message.startsWith('Item 1'));
+    }
+
+    it('refuses a decimal number item minimum', () => {
+      expect(issuesFor({ type: 'number', config: { minValue: 0.5, maxValue: 10 } })).toContain('Item 1: Min Value: Enter a whole number.');
+    });
+
+    it('refuses a decimal number item maximum', () => {
+      expect(issuesFor({ type: 'number', config: { minValue: 0, maxValue: 9.5 } })).toContain('Item 1: Max Value: Enter a whole number.');
+    });
+
+    it('refuses a decimal number of digits', () => {
+      expect(issuesFor({ type: 'number', config: { minValue: 0, maxValue: 10, maxDigits: 2.5 } })).toContain('Item 1: Max Digits (Optional): Enter a whole number.');
+    });
+
+    it('refuses a decimal slider minimum', () => {
+      expect(issuesFor({ type: 'range', config: { minValue: 0.5, maxValue: 10, steps: 1 } })).toContain('Item 1: Min Value: Enter a whole number.');
+    });
+
+    it('takes a decimal slider step size', () => {
+      expect(issuesFor({ type: 'range', config: { minValue: 0, maxValue: 10, steps: 0.5 } })).toEqual([]);
+    });
+
+    it('takes a decimal number item default', () => {
+      expect(issuesFor({ type: 'number', defaultValue: 1.5, config: { minValue: 0, maxValue: 10 } })).toEqual([]);
+    });
+
+    it('refuses decimal timer seconds', () => {
+      expect(issuesFor({ type: 'text', useTimer: true, timerSeconds: 1.5 })).toContain('Item 1: Time limit (seconds): Enter a whole number.');
+    });
+
+    it('skips the timer seconds of an item without a timer', () => {
+      expect(issuesFor({ type: 'text', useTimer: false, timerSeconds: 1.5 })).toEqual([]);
+    });
+
+    it('refuses a decimal photo quality', () => {
+      expect(issuesFor({ type: 'photoUpload', config: { photoUploadOptions: { quality: 50.5 } } })).toContain('Item 1: Quality (optional): Enter a whole number.');
+    });
+
+    it('refuses a decimal audio length', () => {
+      expect(issuesFor({ type: 'audioUpload', config: { audioUploadOptions: { maxAudioLength: 30.5 } } })).toContain('Item 1: Max audio length (seconds, optional): Enter a whole number.');
+    });
+
+    it('takes a decimal audio file size', () => {
+      expect(issuesFor({ type: 'audioUpload', config: { audioUploadOptions: { maxFileSize: 2.5 } } })).toEqual([]);
+    });
+
+    it('refuses a decimal video length', () => {
+      expect(issuesFor({ type: 'videoUpload', config: { videoUploadOptions: { maxVideoLength: 30.5 } } })).toContain('Item 1: Max video length (seconds, optional): Enter a whole number.');
+    });
+
+    it('takes a saved whole number that comes back as a string', () => {
+      expect(issuesFor({ type: 'text', useTimer: true, timerSeconds: '30' })).toEqual([]);
+    });
+
+    it('gives the slider limits whole steps', async () => {
+      const wrapper = mounted();
+      wrapper.vm.addQuestion();
+      Object.assign(wrapper.vm.formData.questions[0], { text: 'Slide', type: 'range' });
+      await wrapper.vm.$nextTick();
+
+      const minInput = wrapper.find('input[type="number"][class~="mt-1"]');
+
+      expect(minInput.attributes('step')).toBe('1');
+    });
+  });
+
+  describe('red borders', () => {
+    function redInputs(wrapper) {
+      return wrapper.findAll('[class~="border-red-500!"]');
+    }
+
+    it('shows no red border before a save attempt', () => {
+      expect(redInputs(mounted()).length).toBe(0);
+    });
+
+    it('turns the name field red after a failed save', async () => {
+      const wrapper = mounted();
+      await saveButton(wrapper).trigger('click');
+
+      expect(wrapper.find('input[type="text"]').classes()).toContain('border-red-500!');
+    });
+
+    it('clears the red border once the name is filled in', async () => {
+      const wrapper = mounted();
+      await saveButton(wrapper).trigger('click');
+      await wrapper.find('input[type="text"]').setValue('Daily');
+
+      expect(wrapper.find('input[type="text"]').classes()).not.toContain('border-red-500!');
+    });
+
+    it('turns the name red again when it is emptied', async () => {
+      const wrapper = mounted();
+      await saveButton(wrapper).trigger('click');
+      await wrapper.find('input[type="text"]').setValue('Daily');
+      await wrapper.find('input[type="text"]').setValue('');
+
+      expect(wrapper.find('input[type="text"]').classes()).toContain('border-red-500!');
+    });
+
+    async function failedTimerSave() {
+      const wrapper = mounted();
+      wrapper.vm.addQuestion();
+      Object.assign(wrapper.vm.formData.questions[0], { text: 'Timed', type: 'text', useTimer: true, timerSeconds: 1.5 });
+      await wrapper.vm.$nextTick();
+      await saveButton(wrapper).trigger('click');
+
+      return wrapper;
+    }
+
+    function timerInput(wrapper) {
+      return wrapper.findAll('input[type="number"]').find(input => input.attributes('placeholder') === 'e.g., 30');
+    }
+
+    it('turns a decimal timer red after a failed save', async () => {
+      const wrapper = await failedTimerSave();
+
+      expect(timerInput(wrapper).classes()).toContain('border-red-500!');
+    });
+
+    it('lists the decimal timer under the form', async () => {
+      const wrapper = await failedTimerSave();
+
+      expect(wrapper.find('#validation-errors').text()).toContain('Item 1: Time limit (seconds): Enter a whole number.');
+    });
+
+    it('clears the timer border once it is a whole number', async () => {
+      const wrapper = await failedTimerSave();
+      await timerInput(wrapper).setValue('30');
+
+      expect(timerInput(wrapper).classes()).not.toContain('border-red-500!');
+    });
   });
 });

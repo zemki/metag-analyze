@@ -4,7 +4,7 @@
     <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor">
       <polygon points="6 4 20 12 6 20 6 4" />
     </svg>
-    Audio recorded
+    {{ trans('Audio recorded') }}
   </span>
 </template>
 

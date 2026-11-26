@@ -22,12 +22,12 @@ class MartQuestionsSheet implements FromArray, WithHeadings, WithTitle
 
     public function title(): string
     {
-        return 'Questions';
+        return 'Items';
     }
 
     public function headings(): array
     {
-        return ['questionnaire', 'questionnaire_id', 'item', 'question', 'type', 'required', 'version', 'answer_values'];
+        return ['questionnaire', 'questionnaire_id', 'item', 'item_text', 'type', 'required', 'version', 'answer_values'];
     }
 
     public function array(): array

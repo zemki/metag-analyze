@@ -19,7 +19,7 @@ use Tests\TestCase;
  */
 class MartQuestionOrderLockTest extends TestCase
 {
-    private const LOCKED_MESSAGE = 'This questionnaire already has answers, so its saved questions can\'t be moved: the app matches answers to questions by their position. Add new questions at the end.';
+    private const LOCKED_MESSAGE = 'This questionnaire already has answers, so its saved items can\'t be moved: the app matches answers to items by their position. Add new items at the end.';
 
     private MartSchedule $schedule;
 

@@ -47,7 +47,7 @@
                         class="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md shadow-xs hover:bg-blue-700 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
                         @click="invite"
                     >
-                        <span v-if="loading">Loading...</span>
+                        <span v-if="loading">{{ trans('Loading...') }}</span>
                         <span v-else>{{ trans("Invite") }}</span>
                     </button>
                 </div>
@@ -61,6 +61,7 @@
 <script>
 import Gravatar from "vue-gravatar";
 import Snackbar from "./global/snackbar.vue";
+import { trans } from "@/utils/trans";
 
 export default {
     name: "ProjectsInvites",
@@ -92,15 +93,7 @@ export default {
         };
     },
     methods: {
-        trans(key) {
-            // Translation helper
-            if (typeof window.trans === 'undefined' || typeof window.trans[key] === 'undefined') {
-                return key;
-            } else {
-                if (window.trans[key] === "") return key;
-                return window.trans[key];
-            }
-        },
+        trans,
         forceRerender() {
             this.projectsInvite += 1;
         },
@@ -108,7 +101,7 @@ export default {
             const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
             if (!emailPattern.test(this.toInvite)) {
-                this.showSnackbarMessage("Invalid email format");
+                this.showSnackbarMessage(this.trans("Invalid email format"));
                 return;
             }
 

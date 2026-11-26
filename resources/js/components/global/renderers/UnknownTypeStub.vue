@@ -1,6 +1,6 @@
 <template>
-  <span :style="stubStyle" :title="`Unknown input type: ${input?.type ?? '?'}`">
-    No renderer registered for input type "{{ input?.type ?? '?' }}"
+  <span :style="stubStyle" :title="trans('Unknown input type: :type', { type: input?.type ?? '?' })">
+    {{ trans('No renderer registered for input type ":type"', { type: input?.type ?? '?' }) }}
   </span>
 </template>
 

@@ -1,4 +1,5 @@
 import { computed, toValue } from 'vue';
+import { trans } from './trans';
 
 /**
  * useProjectCapabilities — single source of truth for the regular vs.
@@ -71,7 +72,7 @@ export function useProjectCapabilities(project) {
        */
       caseClickDisabledReason(status) {
         if (!isMart || status === 'completed') return null;
-        return 'Mobile-app cases can only be inspected after the participant completes them.';
+        return trans('Mobile-app cases can only be inspected after the participant completes them.');
       },
     };
   });

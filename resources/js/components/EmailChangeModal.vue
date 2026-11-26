@@ -1,7 +1,7 @@
 <template>
   <Modal
     v-if="visible"
-    :title="'Enter the new email'"
+    :title="trans('Enter the new email')"
     :visible="visible"
     @confirm="handleSubmit"
     @cancel="handleCancel"
@@ -14,13 +14,13 @@
           type="email"
           class="block w-full px-4 py-2 leading-normal bg-white border border-gray-300 rounded-lg appearance-none focus:outline-hidden focus:ring focus:border-blue-500"
           :class="{ 'border-red-500': !isValidEmail && email.length > 0 }"
-          :aria-label="'New email address'"
-          :placeholder="'Enter new email address'"
+          :aria-label="trans('New email address')"
+          :placeholder="trans('Enter new email address')"
           @keydown.enter="handleSubmit"
           ref="emailInput"
         />
         <p v-if="!isValidEmail && email.length > 0" class="mt-1 text-sm text-red-600">
-          Please enter a valid email address
+          {{ trans('Please enter a valid email address') }}
         </p>
       </div>
       
@@ -33,7 +33,7 @@
             </svg>
           </div>
           <div class="ml-3">
-            <h3 class="text-sm font-medium text-green-800">Email Changed</h3>
+            <h3 class="text-sm font-medium text-green-800">{{ trans('Email Changed') }}</h3>
             <div class="mt-2 text-sm text-green-700">
               <p>{{ successMessage }}</p>
             </div>
@@ -51,6 +51,7 @@
 <script>
 import Modal from './global/modal.vue';
 import axios from 'axios';
+import { trans } from '@/utils/trans';
 
 export default {
   components: {
@@ -106,7 +107,7 @@ export default {
           this.isSubmitting = false;
         })
         .catch((error) => {
-          this.successMessage = error.response?.data?.message || 'An error occurred';
+          this.successMessage = error.response?.data?.message || trans('An error occurred');
           this.isSubmitting = false;
         });
     },

@@ -45,10 +45,9 @@
       <template v-else>
         <SectionBar
           v-if="selectedCase.entries && selectedCase.entries.length > 0"
-          title="Entries"
+          :title="trans('Entries')"
           :count="selectedCase.entries.length"
-          singular="entry"
-          plural="entries"
+          :count-label="selectedCase.entries.length === 1 ? trans(':count entry', { count: selectedCase.entries.length }) : trans(':count entries', { count: selectedCase.entries.length })"
         />
         <!-- MART submissions: questionnaire and answers, read only. -->
         <MartEntryTable
@@ -84,6 +83,7 @@ import NotConsultableState from "./global/NotConsultableState.vue";
 import EntryTable from "./global/EntryTable.vue";
 import MartEntryTable from "./mart/MartEntryTable.vue";
 import SectionBar from "./global/SectionBar.vue";
+import { trans } from "@/utils/trans";
 
 export default {
   name: "SelectedCase",
@@ -156,8 +156,8 @@ export default {
 
     // Get the entity/media label based on project type
     const entityLabel = computed(() => {
-      if (isLegacyProject.value) return 'Media';
-      return props.cases?.project?.entity_name || 'Entity';
+      if (isLegacyProject.value) return trans('Media');
+      return props.cases?.project?.entity_name || trans('Entity');
     });
 
     /**
@@ -193,18 +193,6 @@ export default {
       }
       return null;
     });
-
-    const trans = (key) => {
-      if (
-        typeof window.trans === "undefined" ||
-        typeof window.trans[key] === "undefined"
-      ) {
-        return key;
-      } else {
-        if (window.trans[key] === "") return key;
-        return window.trans[key];
-      }
-    };
 
     const showSnackbarMessage = (message) => {
       snackbarMessage.value = message;

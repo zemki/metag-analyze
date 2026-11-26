@@ -1,5 +1,5 @@
 <template>
-  <nav class="relative z-0 inline-flex rounded-md shadow-xs -space-x-px" aria-label="Pagination">
+  <nav class="relative z-0 inline-flex rounded-md shadow-xs -space-x-px" :aria-label="trans('Pagination')">
     <!-- Previous Page -->
     <button
       @click="changePage(pagination.current_page - 1)"
@@ -11,7 +11,7 @@
           : 'border-gray-300 bg-white text-gray-500 hover:bg-gray-50 focus:z-10 focus:outline-hidden focus:ring-1 focus:ring-blue-500 focus:border-blue-500'
       ]"
     >
-      <span class="sr-only">Previous</span>
+      <span class="sr-only">{{ trans('Previous') }}</span>
       <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
         <path fill-rule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clip-rule="evenodd" />
       </svg>
@@ -50,7 +50,7 @@
           : 'border-gray-300 bg-white text-gray-500 hover:bg-gray-50 focus:z-10 focus:outline-hidden focus:ring-1 focus:ring-blue-500 focus:border-blue-500'
       ]"
     >
-      <span class="sr-only">Next</span>
+      <span class="sr-only">{{ trans('Next') }}</span>
       <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
         <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
       </svg>

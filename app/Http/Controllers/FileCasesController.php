@@ -25,7 +25,7 @@ class FileCasesController extends Controller
             }
         }
 
-        $data['breadcrumb'] = [url('/projects/' . $case->project->id) => 'Cases', '#' => substr($case->name, 0, 20) . '...'];
+        $data['breadcrumb'] = [url('/projects/' . $case->project->id) => __('Cases'), '#' => substr($case->name, 0, 20) . '...'];
 
         return view('files.index', $data);
     }
@@ -42,7 +42,7 @@ class FileCasesController extends Controller
 
             if (!$case) {
                 return response()->json([
-                    'error' => 'File not found',
+                    'error' => __('File not found'),
                 ], 404);
             }
 
@@ -53,14 +53,14 @@ class FileCasesController extends Controller
 
             if (!$hasAccess) {
                 return response()->json([
-                    'error' => 'Access denied',
+                    'error' => __('Access denied'),
                 ], 403);
             }
 
             // Check if file exists
             if (!file_exists($file->path)) {
                 return response()->json([
-                    'error' => 'File not found on disk',
+                    'error' => __('File not found on disk'),
                 ], 404);
             }
 
@@ -78,7 +78,7 @@ class FileCasesController extends Controller
             \Log::error('FileCasesController@show error: ' . $e->getMessage());
 
             return response()->json([
-                'error' => 'Failed to retrieve file',
+                'error' => __('Failed to retrieve file'),
             ], 500);
         }
     }
@@ -90,10 +90,10 @@ class FileCasesController extends Controller
             File::delete($file->path);
             $file->delete();
         } else {
-            return response()->json(['message' => 'You can\'t delete this File'], 403);
+            return response()->json(['message' => __('You can\'t delete this File')], 403);
         }
 
-        return response()->json(['message' => 'File deleted'], 200);
+        return response()->json(['message' => __('File deleted')], 200);
 
     }
 }

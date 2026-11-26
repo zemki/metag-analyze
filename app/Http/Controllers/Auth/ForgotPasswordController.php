@@ -43,14 +43,14 @@ class ForgotPasswordController extends Controller
 
         $canAuthUserResetPassword = $this->canAuthUserResetPassword($request->email);
         if (! $canAuthUserResetPassword) {
-            return "You don't have the permissions to send an email to this user.";
+            return __("You don't have the permissions to send an email to this user.");
         }
         $response = $this->broker()->sendResetLink(
             $this->credentials($request)
         );
         $this->sendResetLinkResponse($request, Password::RESET_LINK_SENT);
 
-        return 'email successfully sent';
+        return __('email successfully sent');
     }
 
     /**

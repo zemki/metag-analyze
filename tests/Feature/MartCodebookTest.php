@@ -182,11 +182,11 @@ class MartCodebookTest extends TestCase
     }
 
     /** @test */
-    public function the_export_ends_with_a_questions_sheet()
+    public function the_export_ends_with_an_items_sheet()
     {
         $sheets = (new MartProjectExport($this->project))->sheets();
 
-        $this->assertSame('Questions', end($sheets)->title());
+        $this->assertSame('Items', end($sheets)->title());
     }
 
     /** @test */
@@ -204,7 +204,7 @@ class MartCodebookTest extends TestCase
     public function the_questions_sheet_names_its_columns()
     {
         $this->assertSame(
-            ['questionnaire', 'questionnaire_id', 'item', 'question', 'type', 'required', 'version', 'answer_values'],
+            ['questionnaire', 'questionnaire_id', 'item', 'item_text', 'type', 'required', 'version', 'answer_values'],
             $this->questionsSheet()->headings(),
         );
     }

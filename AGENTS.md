@@ -139,6 +139,7 @@ The editor keys the question list by uuid, or by a client-side `clientId` for a 
 
 ## Admin and settings
 - Filament panel at `/admin`. Settings keys: `mart_enabled`, `max_studies_per_user`, `api_v2_cutoff_date`, `mart_max_login_attempts`, `mart_lockout_duration`. Read with `Setting::get('key', $default)`.
+- Interface language: `config('app.locales')` (en, de), saved per user in `users.locale`, else the browser language (`SetLocale` middleware, web group and Filament). Every interface text goes through `trans()` (Vue/JS, `resources/js/utils/trans.js`, `:name` placeholders) or `__()` with the English text as key; keys the code builds at runtime are listed in `resources/lang/en.json`. The admin "Translations" page and `translations:export` / `translations:import` exchange an .xlsx (English, translation); imports go to `storage/app/lang/{locale}.json`, which overrides `resources/lang/{locale}.json`. A one-word key named like a `lang/en/*.php` file (`Pagination`) breaks `__()` on Windows.
 - `BLOCKED_IPS` in `.env` (comma-separated) returns 403 for all routes via `BlockIpMiddleware`.
 - Roles are database rows: `roleadd:*`, `roleremove:*` (admin, researcher, user), `role:cleanup`. `ADMINS` in `.env` grants no role; it controls the Telescope gate and the unverified-users report.
 - `mail:sendtest {email}` checks the mail setup. `TRUSTED_PROXIES` lists the proxies in front of the app.

@@ -15,15 +15,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     <script>
-        window.trans = [];
-        window.trans = <?php
-                       if (File::exists(resource_path() . "/lang/" . App::getLocale() . '.json')) {
-                           $json_file = File::get(resource_path() . "/lang/" . App::getLocale() . '.json');
-                           echo json_decode(json_encode($json_file, true));
-                       } else {
-                           echo "[]";
-                       }
-                       ?>;
+        window.trans = @json((object) \App\Helpers\InterfaceTranslations::all(app()->getLocale()));
     </script>
 
     

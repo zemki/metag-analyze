@@ -17,7 +17,7 @@
             <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
             </svg>
-            MART Project
+            {{ trans('MART Project') }}
           </span>
         </div>
       </div>
@@ -53,7 +53,7 @@
             : 'bg-gray-50 border-gray-200',
           {'border-red-500': projectData.name.trim() === '' && editable}
         ]"
-          placeholder="Enter project name"
+          :placeholder="trans('Enter project name')"
       />
       <p v-if="projectData.name.trim() === '' && editable" class="text-sm text-red-600">
         {{ trans('Project name is required') }}
@@ -75,7 +75,7 @@
             : 'bg-gray-50 border-gray-200',
           {'border-red-500': projectData.description.trim() === '' && editable}
         ]"
-          placeholder="Enter project description"
+          :placeholder="trans('Enter project description')"
       ></textarea>
       <p v-if="projectData.description.trim() === '' && editable" class="text-sm text-red-600">
         {{ trans('Project description is required') }}
@@ -92,7 +92,7 @@
           v-model="projectData.entityName"
           class="block w-full px-4 py-3 rounded-md shadow-xs transition duration-150"
           :class="editable ? 'border-gray-300 focus:border-blue-500 focus:ring focus:ring-blue-200' : 'bg-gray-50 border-gray-200'"
-          placeholder="Enter name for entity field (default: 'entity')"
+          :placeholder="trans('Enter name for entity field (default: \'entity\')')"
       />
       <p class="text-xs text-gray-500">{{ trans('This name will be used in the mobile app. Default is \'entity\' if left empty.') }}</p>
     </div>
@@ -134,7 +134,7 @@
               v-if="editable && projectData.media.length > 1"
               @click="removeMedia(index)"
               class="p-2 text-red-500 hover:bg-red-50 rounded-full transition-colors duration-150"
-              :aria-label="isLegacyProject ? 'Remove Media' : `${trans('Remove')} ${projectData.entityName || trans('Entity')}`"
+              :aria-label="isLegacyProject ? trans('Remove Media') : `${trans('Remove')} ${projectData.entityName || trans('Entity')}`"
           >
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"/>
@@ -316,34 +316,52 @@
           </div>
         </div>
 
-        <!-- Minimum break between data donation questionnaires -->
-        <div class="bg-gray-50 border border-gray-200 rounded-lg p-4">
-          <label for="min-break-data-donation" class="block text-sm font-medium text-gray-900">{{ trans('Minimum break between data donation questionnaires (hours)') }}</label>
-          <input
-              type="number"
-              id="min-break-data-donation"
-              v-model.number="projectData.minBreakBetweenDataDonationQuestionnaires"
-              :disabled="!editable"
-              min="0"
-              step="any"
-              class="mt-1 block w-48 px-3 py-2 text-sm rounded-md border-gray-300 shadow-xs focus:border-green-500 focus:ring focus:ring-green-200"
-          />
-          <p class="text-xs text-gray-500 mt-1">{{ trans('How long a participant waits after a data donation before the next one. Only matters when the project has a data donation questionnaire. Leave empty for no break.') }}</p>
+        <!-- Collect Data Donations Toggle -->
+        <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 space-y-4">
+          <div class="flex items-start">
+            <div class="flex items-center h-5">
+              <input
+                  type="checkbox"
+                  id="collect-data-donations"
+                  v-model="projectData.collectDataDonations"
+                  :disabled="!editable"
+                  class="h-4 w-4 text-green-600 focus:ring-green-500 border-gray-300 rounded"
+              />
+            </div>
+            <div class="ml-3">
+              <label for="collect-data-donations" class="text-sm font-medium text-gray-900">
+                {{ trans('Collect data donations') }}
+              </label>
+              <p class="text-xs text-gray-500">
+                {{ trans('Lets single questionnaires be marked as data donation questionnaires.') }}
+              </p>
+            </div>
+          </div>
+
+          <!-- Minimum break between data donation questionnaires -->
+          <div v-if="projectData.collectDataDonations" class="ml-7 pt-3 border-t border-gray-200">
+            <label for="min-break-data-donation" class="block text-xs font-medium text-gray-700">{{ trans('Minimum break between data donation questionnaires (hours)') }}</label>
+            <input
+                type="number"
+                id="min-break-data-donation"
+                v-model.number="projectData.minBreakBetweenDataDonationQuestionnaires"
+                :disabled="!editable"
+                min="0"
+                step="any"
+                class="mt-1 block w-48 px-3 py-2 text-sm rounded-md border-gray-300 shadow-xs focus:border-green-500 focus:ring focus:ring-green-200"
+            />
+            <p class="text-xs text-gray-400 mt-1">{{ trans('How long a participant waits after a data donation before the next one. Only matters when the project has a data donation questionnaire. Leave empty for no break.') }}</p>
+          </div>
         </div>
       </div>
 
       <!-- Questionnaires Section -->
       <div class="pt-8 space-y-6">
-        <div class="pb-4 border-b border-gray-200">
-          <h3 class="text-lg font-medium text-gray-900">{{ trans('Questionnaires') }}</h3>
-          <p class="mt-2 text-sm text-gray-600">
-            {{ trans('Manage questionnaires with unique questions for each questionnaire. Questions are always editable with automatic version tracking.') }}
-          </p>
-        </div>
-
         <MartQuestionnaireManager
             :project-id="project.id"
             :editable="editable"
+            :collect-data-donations="projectData.collectDataDonations"
+            @loaded="onQuestionnairesLoaded"
         />
       </div>
 
@@ -406,7 +424,7 @@
                     : 'bg-gray-100 border-gray-200',
                   {'border-red-500': page.name?.trim() === '' && editable}
                 ]"
-                  placeholder="Enter page name"
+                  :placeholder="trans('Enter page name')"
               />
             </div>
 
@@ -424,7 +442,7 @@
                     : 'bg-gray-100 border-gray-200',
                   {'border-red-500': page.content?.trim() === '' && editable}
                 ]"
-                  placeholder="Enter HTML content for the page"
+                  :placeholder="trans('Enter HTML content for the page')"
               ></textarea>
               <p class="text-xs text-gray-500 mt-1">{{ trans('You can use HTML tags for formatting (e.g., &lt;h1&gt;, &lt;p&gt;, &lt;strong&gt;, &lt;br&gt;, etc.)') }}</p>
             </div>
@@ -443,7 +461,7 @@
                     : 'bg-gray-100 border-gray-200',
                   {'border-red-500': page.buttonText?.trim() === '' && editable}
                 ]"
-                  placeholder="Continue"
+                  :placeholder="trans('Continue')"
               />
             </div>
 
@@ -605,7 +623,7 @@
                   : 'bg-gray-100 border-gray-200',
                 {'border-red-500': input.name.trim() === '' && editable}
               ]"
-                placeholder="Enter input name"
+                :placeholder="trans('Enter input name')"
             />
           </div>
           <div class="flex items-center">
@@ -634,7 +652,7 @@
               ]"
             >
               <option disabled value="">{{ trans('Select Type') }}</option>
-              <option v-for="type in config.available" :key="type" :value="type">{{ type }}</option>
+              <option v-for="type in config.available" :key="type" :value="type">{{ trans(type) }}</option>
             </select>
           </div>
 
@@ -650,7 +668,7 @@
                   :disabled="!editable"
                   class="flex-1 px-4 py-3 rounded-md shadow-xs transition duration-150"
                   :class="editable ? 'border-gray-300 focus:border-blue-500 focus:ring focus:ring-blue-200' : 'bg-gray-100 border-gray-200'"
-                  placeholder="Enter answer"
+                  :placeholder="trans('Enter answer')"
               />
               <button
                   v-if="editable && input.answers.length > 1"
@@ -799,6 +817,11 @@ export default {
         // MART minimum breaks in hours; empty = no break, the key is left out
         minBreakBetweenAndroidStats: '',
         minBreakBetweenDataDonationQuestionnaires: '',
+        // MART "Collect data donations": web editor only, never sent to the app
+        collectDataDonations: false,
+        // Whether the project saved that setting; if not, it defaults from
+        // the break and the questionnaires
+        collectDataDonationsSaved: false,
         // MART Project Availability Window (both optional;
         // empty start = available right away, empty end = available indefinitely)
         projectStartDate: '',
@@ -844,6 +867,15 @@ export default {
   },
 
   methods: {
+    // A project that never saved "Collect data donations" has it on when it
+    // has a data donation questionnaire.
+    onQuestionnairesLoaded(schedules) {
+      if (this.projectData.collectDataDonationsSaved) return;
+      if (schedules.some(schedule => schedule.is_ios_data_donation || schedule.is_android_data_donation)) {
+        this.projectData.collectDataDonations = true;
+      }
+    },
+
     trans(key) {
       // Translation helper
       if (typeof window.trans === 'undefined' || typeof window.trans[key] === 'undefined') {
@@ -912,6 +944,13 @@ export default {
           this.projectData.overlapAndroidStatsHours = martConfig?.projectOptions?.overlapAndroidStatsHours ?? 2;
           this.projectData.minBreakBetweenAndroidStats = martConfig?.projectOptions?.minBreakBetweenAndroidStats ?? '';
           this.projectData.minBreakBetweenDataDonationQuestionnaires = martConfig?.projectOptions?.minBreakBetweenDataDonationQuestionnaires ?? '';
+          // Unsaved, it is on for a project with a data donation break; a data
+          // donation questionnaire turns it on too, in onQuestionnairesLoaded.
+          const savedCollectDataDonations = martConfig?.projectOptions?.collectDataDonations;
+          this.projectData.collectDataDonationsSaved = typeof savedCollectDataDonations === 'boolean';
+          this.projectData.collectDataDonations = this.projectData.collectDataDonationsSaved
+            ? savedCollectDataDonations
+            : this.projectData.minBreakBetweenDataDonationQuestionnaires !== '';
 
           // Extract Project Availability Window (both optional)
           this.projectData.projectStartDate = martConfig?.projectOptions?.startDateAndTime?.date ?? '';
@@ -1251,6 +1290,9 @@ export default {
             martConfig.projectOptions.collectAndroidStats = this.projectData.collectAndroidStats;
             martConfig.projectOptions.initialHoursOfAndroidStats = this.projectData.initialHoursOfAndroidStats;
             martConfig.projectOptions.overlapAndroidStatsHours = this.projectData.overlapAndroidStatsHours;
+
+            // The web editor's own setting; ProjectOptionsResource leaves it out.
+            martConfig.projectOptions.collectDataDonations = this.projectData.collectDataDonations;
 
             // Save the minimum breaks. The app applies a break only when its
             // key is present, so an empty field deletes the key. 0 is kept.

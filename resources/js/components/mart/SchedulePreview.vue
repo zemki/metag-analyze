@@ -1,32 +1,18 @@
 <template>
   <div v-if="isRepeatingSchedule" class="mt-6 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-lg border border-blue-200 overflow-hidden">
-    <!-- Header -->
-    <button
-      @click="isExpanded = !isExpanded"
-      class="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-blue-100/50 transition-colors"
-    >
-      <div class="flex items-center space-x-3">
-        <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-        <div>
-          <h4 class="text-base font-semibold text-gray-900">{{ trans('Schedule Preview') }}</h4>
-          <p class="text-xs text-gray-600 mt-0.5">{{ trans('Visual timeline for a typical day') }}</p>
-        </div>
-      </div>
-      <svg
-        class="w-5 h-5 text-gray-500 transition-transform duration-200"
-        :class="{ 'rotate-180': isExpanded }"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+    <!-- Header: always expanded -->
+    <div class="px-5 py-4 flex items-center space-x-3">
+      <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
       </svg>
-    </button>
+      <div>
+        <h4 class="text-base font-semibold text-gray-900">{{ trans('Schedule Preview') }}</h4>
+        <p class="text-xs text-gray-600 mt-0.5">{{ trans('Visual timeline for a typical day') }}</p>
+      </div>
+    </div>
 
     <!-- Content -->
-    <div v-show="isExpanded" class="px-5 pb-5 space-y-5">
+    <div class="px-5 pb-5 space-y-5">
       <!-- Statistics Cards -->
       <div class="grid grid-cols-3 gap-3">
         <div class="bg-white rounded-lg p-3 shadow-sm border border-blue-100">
@@ -36,7 +22,7 @@
             </svg>
             <span class="text-xs font-medium text-gray-600">{{ trans('Daily Window') }}</span>
           </div>
-          <div class="text-lg font-bold text-gray-900">{{ windowDuration }} <span class="text-sm font-normal text-gray-500">hrs</span></div>
+          <div class="text-lg font-bold text-gray-900">{{ windowDuration }} <span class="text-sm font-normal text-gray-500">{{ trans('hrs') }}</span></div>
         </div>
 
         <div class="bg-white rounded-lg p-3 shadow-sm border border-blue-100">
@@ -220,11 +206,6 @@ export default {
       default: false
     }
   },
-  data() {
-    return {
-      isExpanded: false
-    }
-  },
   computed: {
     isRepeatingSchedule() {
       return this.type === 'repeating' && this.dailyIntervalDuration;
@@ -286,6 +267,14 @@ export default {
         });
       }
 
+      // Warning: start on login with a fixed end date
+      if (this.startOnFirstLogin && !this.useDynamicEndDate) {
+        warnings.push({
+          type: 'warning',
+          message: this.trans('The end date is fixed for everyone: participants who log in later get fewer days, and anyone who starts after it gets no prompts. Tick "Calculate individual end dates per participant" to give everyone the same duration.')
+        });
+      }
+
       // Info: Dynamic end date - per participant
       if (this.useDynamicEndDate && this.maxTotalSubmits && this.maxDailySubmits) {
         const durationDays = Math.ceil(this.maxTotalSubmits / this.maxDailySubmits);
@@ -303,7 +292,7 @@ export default {
       if (this.maxDailySubmits && this.maxDailySubmits > this.intervalsPerDay) {
         warnings.push({
           type: 'error',
-          message: this.trans('Maximum submitted surveys per day ({max}) exceeds available intervals ({intervals}). Please reduce max daily submits.', {
+          message: this.trans('Maximum submissions per day ({max}) exceeds available intervals ({intervals}). Please reduce max daily submits.', {
             max: this.maxDailySubmits,
             intervals: this.intervalsPerDay
           })

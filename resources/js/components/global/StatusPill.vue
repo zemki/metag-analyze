@@ -4,6 +4,7 @@
 
 <script setup>
 import { computed } from 'vue';
+import { trans } from '@/utils/trans';
 
 /**
  * StatusPill — case status badge in four states.
@@ -28,28 +29,28 @@ const props = defineProps({
 
 const STATUS = {
   pending: {
-    label: 'Pending',
+    label: trans('Pending'),
     bg: '#fef3c7',
     fg: '#92400e',
-    note: 'Case not yet started by user',
+    note: trans('Case not yet started by user'),
   },
   active: {
-    label: 'Active',
+    label: trans('Active'),
     bg: '#dcfce7',
     fg: '#166534',
-    note: 'Case currently in progress',
+    note: trans('Case currently in progress'),
   },
   completed: {
-    label: 'Completed',
+    label: trans('Completed'),
     bg: '#f1f5f9',
     fg: '#334155',
-    note: 'Case has ended',
+    note: trans('Case has ended'),
   },
   backend: {
-    label: 'Backend',
+    label: trans('Backend'),
     bg: '#ede9fe',
     fg: '#5b21b6',
-    note: 'Backend-only case',
+    note: trans('Backend-only case'),
   },
 };
 

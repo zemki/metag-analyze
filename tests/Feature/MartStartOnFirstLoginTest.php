@@ -29,7 +29,7 @@ class MartStartOnFirstLoginTest extends TestCase
     }
 
     /** @test */
-    public function it_rejects_start_on_first_login_for_repeating_questionnaire()
+    public function it_allows_start_on_first_login_for_repeating_questionnaire()
     {
         $this->actingAs($this->user);
 
@@ -40,12 +40,13 @@ class MartStartOnFirstLoginTest extends TestCase
             'name' => 'Repeating with Start on Login',
             'type' => 'repeating',
             'start_on_first_login' => true,
-            'start_date_time' => ['date' => '2025-01-01', 'time' => '09:00'],
-            'end_date_time' => ['date' => '2025-12-31', 'time' => '21:00'],
+            'start_hours_after_login' => 3,
+            'use_dynamic_end_date' => true,
             'daily_start_time' => '09:00',
             'daily_end_time' => '21:00',
-            'daily_interval_duration' => 120,
+            'daily_interval_duration' => 2,
             'max_daily_submits' => 3,
+            'max_total_submits' => 21,
             'show_progress_bar' => true,
             'show_notifications' => false,
             'questions' => [
@@ -57,11 +58,13 @@ class MartStartOnFirstLoginTest extends TestCase
             ],
         ]);
 
-        $response->assertStatus(422)
-            ->assertJson([
-                'success' => false,
-                'message' => 'Start on first login is not supported for repeating questionnaires.',
-            ]);
+        $response->assertStatus(200)
+            ->assertJson(['success' => true]);
+
+        $schedule = MartSchedule::find($response->json('schedule.id'));
+
+        $this->assertTrue($schedule->timing_config['start_on_first_login']);
+        $this->assertSame(3, $schedule->timing_config['start_hours_after_login']);
     }
 
     /** @test */
@@ -98,11 +101,10 @@ class MartStartOnFirstLoginTest extends TestCase
     }
 
     /** @test */
-    public function it_rejects_updating_repeating_questionnaire_with_start_on_first_login()
+    public function it_allows_updating_repeating_questionnaire_with_start_on_first_login()
     {
         $this->actingAs($this->user);
 
-        // Create a repeating schedule without the flag
         $schedule = MartSchedule::create([
             'mart_project_id' => $this->martProject->id,
             'questionnaire_id' => time() % 100000 + 7000,
@@ -118,9 +120,9 @@ class MartStartOnFirstLoginTest extends TestCase
             ],
         ]);
 
-        // Try to update with start_on_first_login = true
         $response = $this->putJson("/questionnaires/{$schedule->id}/questions", [
             'start_on_first_login' => true,
+            'start_hours_after_login' => 2,
             'questions' => [
                 [
                     'text' => 'Test question',
@@ -130,19 +132,18 @@ class MartStartOnFirstLoginTest extends TestCase
             ],
         ]);
 
-        $response->assertStatus(422)
-            ->assertJson([
-                'success' => false,
-                'message' => 'Start on first login is not supported for repeating questionnaires.',
-            ]);
+        $response->assertStatus(200);
+
+        $timing = $schedule->fresh()->timing_config;
+        $this->assertTrue($timing['start_on_first_login']);
+        $this->assertSame(2, $timing['start_hours_after_login']);
     }
 
     /** @test */
-    public function it_rejects_changing_single_to_repeating_when_start_on_first_login_is_set()
+    public function it_keeps_start_on_first_login_when_changing_single_to_repeating()
     {
         $this->actingAs($this->user);
 
-        // Create a single schedule with start_on_first_login = true
         $schedule = MartSchedule::create([
             'mart_project_id' => $this->martProject->id,
             'questionnaire_id' => time() % 100000 + 8000,
@@ -156,7 +157,6 @@ class MartStartOnFirstLoginTest extends TestCase
             ],
         ]);
 
-        // Try to change type to repeating without clearing the flag
         $response = $this->putJson("/questionnaires/{$schedule->id}/questions", [
             'type' => 'repeating',
             'questions' => [
@@ -168,20 +168,20 @@ class MartStartOnFirstLoginTest extends TestCase
             ],
         ]);
 
-        $response->assertStatus(422)
-            ->assertJson([
-                'success' => false,
-                'message' => 'Start on first login is not supported for repeating questionnaires.',
-            ]);
+        $response->assertStatus(200);
+
+        $schedule->refresh();
+        $this->assertSame('repeating', $schedule->type);
+        $this->assertTrue($schedule->timing_config['start_on_first_login']);
     }
 
-    private function firstLoginSchedule(array $timing): MartSchedule
+    private function firstLoginSchedule(array $timing, string $type = 'single'): MartSchedule
     {
         return MartSchedule::create([
             'mart_project_id' => $this->martProject->id,
-            'questionnaire_id' => $this->project->id * 1000 + 1,
-            'name' => 'Intro questionnaire',
-            'type' => 'single',
+            'questionnaire_id' => $this->project->id * 1000 + ($type === 'single' ? 1 : 2),
+            'name' => $type === 'single' ? 'Intro questionnaire' : 'Daily questionnaire',
+            'type' => $type,
             'timing_config' => array_merge(['start_on_first_login' => true, 'daily_start_time' => '09:00'], $timing),
             'notification_config' => [],
         ]);
@@ -229,5 +229,49 @@ class MartStartOnFirstLoginTest extends TestCase
         $overrides = $this->overridesAfterFirstLoginAt('2026-03-10 14:30:00', $schedule);
 
         $this->assertSame(['date' => '2026-03-16', 'time' => '20:00'], $overrides['end_date_time']);
+    }
+
+    private function repeatingTiming(array $timing = []): array
+    {
+        return array_merge([
+            'daily_start_time' => '09:00',
+            'daily_end_time' => '21:00',
+            'daily_interval_duration' => 2,
+            'max_daily_submits' => 3,
+        ], $timing);
+    }
+
+    /** @test */
+    public function a_repeating_questionnaire_starts_the_configured_hours_after_first_login()
+    {
+        $schedule = $this->firstLoginSchedule($this->repeatingTiming([
+            'start_hours_after_login' => 3,
+            'use_dynamic_end_date' => true,
+            'max_total_submits' => 21,
+        ]), 'repeating');
+
+        $overrides = $this->overridesAfterFirstLoginAt('2026-03-10 10:25:00', $schedule);
+
+        $this->assertSame(['date' => '2026-03-10', 'time' => '13:25'], $overrides['start_date_time']);
+        // 21 opportunities / 3 per day = 7 days from the delayed start
+        $this->assertSame(['date' => '2026-03-17', 'time' => '21:00'], $overrides['end_date_time']);
+    }
+
+    /** @test */
+    public function a_repeating_questionnaire_with_a_fixed_end_date_keeps_it_as_a_cutoff()
+    {
+        $schedule = $this->firstLoginSchedule($this->repeatingTiming([
+            'start_hours_after_login' => 0,
+            'end_date_time' => ['date' => '2026-04-30', 'time' => '21:00'],
+        ]), 'repeating');
+
+        $overrides = $this->overridesAfterFirstLoginAt('2026-03-10 10:25:00', $schedule);
+
+        $this->assertSame(['date' => '2026-03-10', 'time' => '10:25'], $overrides['start_date_time']);
+        $this->assertArrayNotHasKey('end_date_time', $overrides);
+
+        $mobile = $schedule->toMobileFormat($this->case->id);
+        $this->assertSame(['date' => '10.03.2026', 'time' => '10:25'], $mobile['startDateAndTime']);
+        $this->assertSame(['date' => '30.04.2026', 'time' => '21:00'], $mobile['endDateAndTime']);
     }
 }

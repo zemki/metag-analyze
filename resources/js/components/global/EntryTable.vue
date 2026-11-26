@@ -14,9 +14,9 @@
           <tr>
             <th :style="thChevronStyle"></th>
 
-            <th :style="thStyleFor('start')" :title="'Start'">
+            <th :style="thStyleFor('start')" :title="trans('Start')">
               <div :style="thInnerStyle">
-                <span :style="thLabelStyle">Start</span>
+                <span :style="thLabelStyle">{{ trans('Start') }}</span>
               </div>
               <div
                 :class="resizeHandleClass('start')"
@@ -24,9 +24,9 @@
               ></div>
             </th>
 
-            <th :style="thStyleFor('end')" :title="'End'">
+            <th :style="thStyleFor('end')" :title="trans('End')">
               <div :style="thInnerStyle">
-                <span :style="thLabelStyle">End</span>
+                <span :style="thLabelStyle">{{ trans('End') }}</span>
               </div>
               <div
                 :class="resizeHandleClass('end')"
@@ -34,9 +34,9 @@
               ></div>
             </th>
 
-            <th :style="thStyleFor('duration')" :title="'Duration'">
+            <th :style="thStyleFor('duration')" :title="trans('Duration')">
               <div :style="thInnerStyle">
-                <span :style="thLabelStyle">Duration</span>
+                <span :style="thLabelStyle">{{ trans('Duration') }}</span>
               </div>
               <div
                 :class="resizeHandleClass('duration')"
@@ -95,7 +95,7 @@
                 <button
                   v-if="hasPreviousVersion(entry)"
                   type="button"
-                  :title="expandedId === (entry.id ?? index) ? 'Hide previous version' : 'Show previous version'"
+                  :title="expandedId === (entry.id ?? index) ? trans('Hide previous version') : trans('Show previous version')"
                   :style="chevronBtnStyle(entry, index)"
                   @click="toggleExpand(entry.id ?? index)"
                 >
@@ -138,7 +138,7 @@
               <td v-if="canEditEntries" :style="tdActionsStyle">
                 <span style="display: inline-flex; gap: 6px;">
                   <CaseAction
-                    title="Edit entry"
+                    :title="trans('Edit entry')"
                     tone="neutral"
                     @click="$emit('edit', entry)"
                   >
@@ -149,7 +149,7 @@
                     </svg>
                   </CaseAction>
                   <CaseAction
-                    title="Delete entry"
+                    :title="trans('Delete entry')"
                     tone="danger"
                     @click="$emit('delete', entry)"
                   >
@@ -173,9 +173,9 @@
             >
               <td :colspan="totalColumns" :style="prevCellStyle">
                 <div :style="prevHeaderStyle">
-                  <span :style="prevHeaderLabelStyle">Previous version</span>
+                  <span :style="prevHeaderLabelStyle">{{ trans('Previous version') }}</span>
                   <span :style="prevHeaderMetaStyle">
-                    Submitted {{ entry.created_at_readable || '' }}
+                    {{ trans('Submitted :date', { date: entry.created_at_readable || '' }) }}
                   </span>
                 </div>
                 <div :style="prevGridStyle">
@@ -183,9 +183,9 @@
                     <span :style="prevLabelStyle">{{ entityLabel }}</span>
                     <span>{{ entry.mediaforFirstValue }}</span>
                   </template>
-                  <span :style="prevLabelStyle">Begin</span>
+                  <span :style="prevLabelStyle">{{ trans('Begin') }}</span>
                   <span :style="prevValueStyle">{{ entry.inputs?.firstValue?.begin_readable || '—' }}</span>
-                  <span :style="prevLabelStyle">End</span>
+                  <span :style="prevLabelStyle">{{ trans('End') }}</span>
                   <span :style="prevValueStyle">{{ entry.inputs?.firstValue?.end_readable || '—' }}</span>
                   <template v-for="input in inputColumns" :key="`prev-${entry.id ?? index}-${input.name}`">
                     <span :style="prevLabelStyle">{{ input.name }}</span>
@@ -209,7 +209,7 @@
       <div :style="endOfListStyle">
         <span :style="endOfListLineStyle"></span>
         <span :style="endOfListTextStyle">
-          End of list · {{ entries.length }} {{ entries.length === 1 ? 'entry' : 'entries' }}
+          {{ entries.length === 1 ? trans('End of list · :count entry', { count: entries.length }) : trans('End of list · :count entries', { count: entries.length }) }}
         </span>
         <span :style="endOfListLineStyle"></span>
       </div>
@@ -236,6 +236,7 @@ import { rendererFor } from '../../utils/inputRenderers.js';
 import { useProjectCapabilities } from '../../utils/useProjectCapabilities.js';
 import { scaleRangeLabel } from '../../utils/scaleHelpers.js';
 import CaseAction from './CaseAction.vue';
+import { trans } from '@/utils/trans';
 
 /**
  * EntryTable — flat compact table, one row per entry, columns derived
@@ -263,7 +264,7 @@ const props = defineProps({
    */
   projectInputs: { type: Array, required: true, default: () => [] },
   project: { type: Object, required: true },
-  entityLabel: { type: String, default: 'Media' },
+  entityLabel: { type: String, default: () => trans('Media') },
 });
 
 defineEmits(['edit', 'delete']);

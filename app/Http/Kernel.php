@@ -16,6 +16,7 @@ use App\Http\Middleware\LoggedUser;
 use App\Http\Middleware\RedirectIfAuthenticated;
 use App\Http\Middleware\RefreshApiToken;
 use App\Http\Middleware\Researcher;
+use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\TrimStrings;
 use App\Http\Middleware\TrustProxies;
 use App\Http\Middleware\VerifyCsrfToken;
@@ -67,6 +68,7 @@ class Kernel extends HttpKernel
             VerifyCsrfToken::class,
             SubstituteBindings::class,
             BlockIpMiddleware::class,
+            SetLocale::class,
         ],
         'api' => [
             'throttle:120,1',

@@ -3,7 +3,7 @@
     <h2 :style="titleStyle">{{ title }}</h2>
     <span style="flex: 1"></span>
     <span v-if="count !== null && count !== undefined" :style="countStyle">
-      {{ count }} {{ count === 1 ? singular : plural }}
+      {{ countLabel }}
     </span>
     <slot name="trailing" />
   </div>
@@ -13,7 +13,8 @@
 /**
  * SectionBar — light-tinted thin bar at the top of a list section.
  * Holds a title (e.g. "Cases", "Entries") and a trailing count
- * ("N cases"). Used above filter rows.
+ * ("N cases"), shown when `count` is set. The caller passes the whole
+ * translated count text in `countLabel`. Used above filter rows.
  *
  * Visual spec (design_handoff_metag_redesign/README.md → Cases list §2):
  *   padding 12px 20px · bg #fbfcfe · border-bottom #e3e8f3
@@ -23,8 +24,7 @@
 defineProps({
   title: { type: String, required: true },
   count: { type: [Number, null], default: null },
-  singular: { type: String, default: 'item' },
-  plural: { type: String, default: 'items' },
+  countLabel: { type: String, default: '' },
 });
 
 const barStyle = {

@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Helpers\InterfaceTranslations;
 use Dedoc\Scramble\Scramble;
 use Dedoc\Scramble\Support\Generator\OpenApi;
 use Dedoc\Scramble\Support\Generator\SecurityScheme;
@@ -26,6 +27,9 @@ class AppServiceProvider extends ServiceProvider
     {
 
         Schema::defaultStringLength(191);
+
+        // Translations uploaded in the admin (storage) override lang/*.json
+        InterfaceTranslations::registerWithTranslator();
 
         // Production only: metagtest runs APP_ENV=local, so the MART base
         // migration has to protect itself there.

@@ -4,29 +4,29 @@
       <div class="flex flex-wrap gap-2">
         <div class="relative">
           <select v-model="viewMode" @change="updateChart" class="px-3 py-2 pr-8 border rounded-md bg-white" style="-webkit-appearance: none; -moz-appearance: none; appearance: none;">
-            <option value="project">Project Overview</option>
-            <option value="entity">Entity Type</option>
-            <option value="temporal">Time Period</option>
-            <option value="participant">Participant</option>
+            <option value="project">{{ trans('Project Overview') }}</option>
+            <option value="entity">{{ trans('Entity Type') }}</option>
+            <option value="temporal">{{ trans('Time Period') }}</option>
+            <option value="participant">{{ trans('Participant') }}</option>
           </select>
 
         </div>
 
         <div class="relative">
           <select v-model="sizeMetric" @change="updateChart" class="px-3 py-2 pr-8 border rounded-md bg-white" style="-webkit-appearance: none; -moz-appearance: none; appearance: none;">
-            <option value="count">Entry Count</option>
-            <option value="duration">Duration (s/min/h/d)</option>
-            <option value="participants">Unique Participants</option>
+            <option value="count">{{ trans('Entry Count') }}</option>
+            <option value="duration">{{ trans('Duration (s/min/h/d)') }}</option>
+            <option value="participants">{{ trans('Unique Participants') }}</option>
           </select>
 
         </div>
 
         <div v-if="viewMode === 'temporal'" class="relative">
           <select v-model="temporalGrouping" @change="updateChart" class="px-3 py-2 pr-8 border rounded-md bg-white" style="-webkit-appearance: none; -moz-appearance: none; appearance: none;">
-            <option value="year-month">Year & Month</option>
-            <option value="month-week">Month & Week</option>
-            <option value="week-day">Week & Day</option>
-            <option value="day-hour">Day & Hour</option>
+            <option value="year-month">{{ trans('Year & Month') }}</option>
+            <option value="month-week">{{ trans('Month & Week') }}</option>
+            <option value="week-day">{{ trans('Week & Day') }}</option>
+            <option value="day-hour">{{ trans('Day & Hour') }}</option>
           </select>
           <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
             <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
@@ -36,7 +36,7 @@
         </div>
 
         <button @click="drillUp" v-if="currentLevel > 0" class="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600">
-          ← Back
+          {{ trans('← Back') }}
         </button>
       </div>
     </div>
@@ -44,7 +44,7 @@
     <div :id="'treemap-' + chartId" class="treemap-container"></div>
 
     <div v-if="isLoading" class="flex justify-center items-center h-96">
-      <div class="text-gray-500">Loading visualization...</div>
+      <div class="text-gray-500">{{ trans('Loading visualization...') }}</div>
     </div>
   </div>
 </template>
@@ -54,6 +54,7 @@ import Highcharts from 'highcharts';
 import { v4 as uuidv4 } from 'uuid';
 import _ from 'lodash';
 import { parseDate } from '../utils/dateUtils';
+import { trans } from '@/utils/trans';
 
 export default {
   name: 'Treemap',
@@ -89,7 +90,7 @@ export default {
   },
   computed: {
     entityName() {
-      return this.project.use_entity ? (this.project.entity_name || 'Entity') : 'Media';
+      return this.project.use_entity ? (this.project.entity_name || trans('Entity')) : trans('Media');
     }
   },
   mounted() {
@@ -124,7 +125,7 @@ export default {
           }
         },
         title: {
-          text: `Research Data Overview - ${this.viewMode.charAt(0).toUpperCase() + this.viewMode.slice(1)} View`,
+          text: this.chartTitle(),
           style: {
             fontSize: '18px'
           }
@@ -144,10 +145,10 @@ export default {
 
             return `<div class="p-2">
               <b>${this.name}</b><br/>
-              ${this.entries ? `<span style="color: #666">Entries:</span> ${this.entries}<br/>` : ''}
-              ${this.durationSeconds ? `<span style="color: #666">Duration:</span> ${this.series.chart.userOptions.formatDuration(this.durationSeconds)}<br/>` : ''}
-              ${this.participants ? `<span style="color: #666">Participants:</span> ${this.participants}<br/>` : ''}
-              <span style="font-size: 11px; color: #999">Click to drill down</span>
+              ${this.entries ? `<span style="color: #666">${trans('Entries:')}</span> ${this.entries}<br/>` : ''}
+              ${this.durationSeconds ? `<span style="color: #666">${trans('Duration:')}</span> ${this.series.chart.userOptions.formatDuration(this.durationSeconds)}<br/>` : ''}
+              ${this.participants ? `<span style="color: #666">${trans('Participants:')}</span> ${this.participants}<br/>` : ''}
+              <span style="font-size: 11px; color: #999">${trans('Click to drill down')}</span>
             </div>`;
           }
         },
@@ -239,11 +240,25 @@ export default {
       });
     },
 
+    // Capitalised view name, as the chart titles show it
+    viewLabel() {
+      return {
+        project: trans('Project'),
+        entity: trans('Entity'),
+        temporal: trans('Temporal'),
+        participant: trans('Participant'),
+      }[this.viewMode] ?? this.viewMode.charAt(0).toUpperCase() + this.viewMode.slice(1);
+    },
+
+    chartTitle() {
+      return trans('Research Data Overview - :view View', { view: this.viewLabel() });
+    },
+
     updateChart() {
       const data = this.prepareData();
       this.chart.series[0].setData(data);
       this.chart.setTitle({
-        text: `Research Data Overview - ${this.viewMode.charAt(0).toUpperCase() + this.viewMode.slice(1)} View`
+        text: this.chartTitle()
       });
 
       // Update the chart's user options to track current metric
@@ -334,7 +349,7 @@ export default {
       // Root node
       data.push({
         id: rootId,
-        name: `All ${this.entityName}s`,
+        name: trans('All :entities', { entities: `${this.entityName}s` }),
         parent: '',
         value: this.getMetricValue(this.entries, 'root'),
         color: '#50B432'
@@ -370,7 +385,7 @@ export default {
 
             data.push({
               id: entityId + '-case-' + caseId,
-              name: caseItem ? caseItem.name : `Case ${caseId}`,
+              name: caseItem ? caseItem.name : trans('Case :id', { id: caseId }),
               parent: entityId,
               value: this.getMetricValue(caseEntries, 'case'),
               color: this.adjustBrightness(this.getColor(index), -20),
@@ -391,7 +406,7 @@ export default {
       // Root node
       data.push({
         id: rootId,
-        name: 'All Time Periods',
+        name: trans('All Time Periods'),
         parent: '',
         value: this.getMetricValue(this.entries, 'root'),
         color: '#ED561B'
@@ -491,7 +506,7 @@ export default {
           Object.entries(weekGroups).forEach(([week, weekEntries]) => {
             data.push({
               id: monthId + '-week-' + week,
-              name: `Week ${week}`,
+              name: trans('Week :week', { week }),
               parent: monthId,
               value: this.getMetricValue(weekEntries, 'week'),
               color: this.adjustBrightness(this.getColor(index), -20),
@@ -518,7 +533,7 @@ export default {
 
         data.push({
           id: weekId,
-          name: `${year} Week ${weekStr}`,
+          name: trans(':year Week :week', { year, week: weekStr }),
           parent: rootId,
           value: this.getMetricValue(weekEntries, 'week'),
           color: this.getColor(index),
@@ -535,7 +550,7 @@ export default {
             return date.getDay();
           });
 
-          const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+          const dayNames = [trans('Sunday'), trans('Monday'), trans('Tuesday'), trans('Wednesday'), trans('Thursday'), trans('Friday'), trans('Saturday')];
 
           Object.entries(dayGroups).sort((a, b) => Number(a[0]) - Number(b[0])).forEach(([day, dayEntries]) => {
             data.push({
@@ -589,7 +604,7 @@ export default {
 
           Object.entries(hourGroups).sort((a, b) => Number(a[0]) - Number(b[0])).forEach(([hour, hourEntries]) => {
             const hourNum = Number(hour);
-            const hourName = `${hourNum === 0 ? 12 : hourNum > 12 ? hourNum - 12 : hourNum}:00 ${hourNum >= 12 ? 'PM' : 'AM'}`;
+            const hourName = `${hourNum === 0 ? 12 : hourNum > 12 ? hourNum - 12 : hourNum}:00 ${hourNum >= 12 ? trans('PM') : trans('AM')}`;
 
             data.push({
               id: dayId + '-hour-' + hour,
@@ -612,7 +627,7 @@ export default {
       // Root node
       data.push({
         id: rootId,
-        name: 'All Participants',
+        name: trans('All Participants'),
         parent: '',
         value: this.getMetricValue(this.entries, 'root'),
         color: '#DDDF00'
@@ -643,7 +658,7 @@ export default {
             Object.entries(weekGroups).forEach(([week, weekEntries], weekIndex) => {
               data.push({
                 id: caseId + '-week-' + week,
-                name: `Week ${week}`,
+                name: trans('Week :week', { week }),
                 parent: caseId,
                 value: this.getMetricValue(weekEntries, 'week'),
                 color: this.adjustBrightness(this.getColor(index), -20),
@@ -771,7 +786,7 @@ export default {
           scale: 2,
           chartOptions: {
             title: {
-              text: `${this.project.name} - ${this.viewMode.charAt(0).toUpperCase() + this.viewMode.slice(1)} View`
+              text: trans(':project - :view View', { project: this.project.name, view: this.viewLabel() })
             }
           }
         });

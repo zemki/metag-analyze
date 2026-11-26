@@ -87,11 +87,15 @@ class MartCaseSchedule extends Model
     /**
      * Work out this case's per-case schedule overrides and store them.
      *
-     * `start_on_first_login` starts a single questionnaire
+     * `start_on_first_login` starts a questionnaire (single or repeating)
      * `start_hours_after_login` hours after the participant's first login
      * (0 = immediately). `use_dynamic_end_date` derives an end date from how
      * many submissions the schedule asks for. Both depend on the case, so they
      * live here as overrides rather than on the schedule.
+     *
+     * A repeating questionnaire that starts on login but has a fixed end date
+     * keeps that end date as a study-wide cutoff: participants who log in
+     * later get fewer days, and anyone starting after it gets no prompts.
      *
      * Called once, when first_login_at is set (MART check-access, or a
      * structure fetch that auto-creates the case).
@@ -110,8 +114,8 @@ class MartCaseSchedule extends Model
             $timing = $schedule->timing_config ?? [];
             $overrides = [];
 
-            // Single questionnaires can start relative to the participant's first login.
-            if (($timing['start_on_first_login'] ?? false) && $schedule->type === 'single') {
+            // Questionnaires can start relative to the participant's first login.
+            if ($timing['start_on_first_login'] ?? false) {
                 $hoursDelay = (int) ($timing['start_hours_after_login'] ?? 0);
                 $startDateTime = $case->first_login_at->copy()->addHours($hoursDelay);
 

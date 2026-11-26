@@ -1,7 +1,7 @@
 {
     "New Project": "new project",
     "Create Case": "Create Case",
-    "Notification Center": "Notification Center", 
+    "Notification Center": "Notification Center",
     "Download all data": "Download all data",
     "from cases that are already closed.": "from cases that are already closed.",
     "Treemap View": "Treemap View",
@@ -27,5 +27,20 @@
     "Created on": "Created on",
     "No last day.": "No last day.",
     "Last day": "Last day",
-    "Case not started by the user": "Case not started by the user"
+    "Case not started by the user": "Case not started by the user",
+    "text": "text",
+    "multiple choice": "multiple choice",
+    "one choice": "one choice",
+    "scale": "scale",
+    "audio recording": "audio recording",
+    "Images": "Images",
+    "Documents": "Documents",
+    "Video": "Video",
+    "Audio": "Audio",
+    "Send Notification": "Send Notification",
+    "List of sent Notifications": "List of sent Notifications",
+    "List of planned Notifications": "List of planned Notifications",
+    "Every day": "Every day",
+    "Every two days": "Every two days",
+    "Every three days": "Every three days"
 }

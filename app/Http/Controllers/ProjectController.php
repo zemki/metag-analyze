@@ -154,7 +154,7 @@ class ProjectController extends Controller
     public function getCases(Project $project, Request $request)
     {
         if (auth()->user()->notOwnerNorInvited($project) && ! auth()->user()->isAdmin()) {
-            return response()->json(['error' => 'Unauthorized'], 403);
+            return response()->json(['error' => __('Unauthorized')], 403);
         }
 
         $query = $project->cases()
@@ -272,9 +272,9 @@ class ProjectController extends Controller
     public function create(Request $request)
     {
         if (auth()->user()->hasReachMaxNumberOfProjecs()) {
-            abort(403, 'You reached the max number of projects');
+            abort(403, __('You reached the max number of projects'));
         }
-        $data['breadcrumb'] = ['#' => 'Create a Project'];
+        $data['breadcrumb'] = ['#' => __('Create a Project')];
 
         // Get setting and ensure it's boolean
         $martEnabledValue = \App\Setting::get('mart_enabled', true);
@@ -423,7 +423,7 @@ class ProjectController extends Controller
                 'success' => true,
                 'id' => $project->id,
                 'project' => $project,
-                'message' => 'Project created successfully'
+                'message' => __('Project created successfully')
             ], 201);
         }
 
@@ -437,7 +437,7 @@ class ProjectController extends Controller
         $data['invited_projects'] = auth()->user()->invites;
         $data['projects'] = $data['projects']->merge($data['invites']);
 
-        $data[self::MESSAGE] = 'project created!';
+        $data[self::MESSAGE] = __('project created!');
         $data = $this->checkNewsletter($data);
 
         return view('projects.index', $data);
@@ -468,7 +468,7 @@ class ProjectController extends Controller
         if (!$project->isEditable()) {
             return response()->json([
                 'success' => false,
-                'message' => 'This project cannot be edited because it has existing cases with data. To maintain data integrity, project structure is locked once cases are created.'
+                'message' => __('This project cannot be edited because it has existing cases with data. To maintain data integrity, project structure is locked once cases are created.')
             ], 403);
         }
 
@@ -575,7 +575,7 @@ class ProjectController extends Controller
             $project->media()->sync([]);
         }
 
-        return response('Updated project successfully');
+        return response(__('Updated project successfully'));
     }
 
     public function duplicate(Project $project)
@@ -661,7 +661,7 @@ class ProjectController extends Controller
                 DB::connection('mart')->commit();
             }
 
-            return response('Project duplicated', 200);
+            return response(__('Project duplicated'), 200);
         } catch (\Exception $e) {
             // Rollback transactions on error
             DB::connection('mysql')->rollBack();
@@ -670,7 +670,7 @@ class ProjectController extends Controller
             }
 
             return response()->json([
-                'message' => 'Failed to duplicate project: '.$e->getMessage(),
+                'message' => __('Failed to duplicate project: :error', ['error' => $e->getMessage()]),
             ], 500);
         }
     }
@@ -681,7 +681,7 @@ class ProjectController extends Controller
             $project->delete();
             auth()->user()->addAction('delete project', $request->url(), 'user deleted project ' . $project->name);
         } else {
-            return response()->json([self::MESSAGE => 'You can\'t delete this project'], 401);
+            return response()->json([self::MESSAGE => __('You can\'t delete this project')], 401);
         }
         $projects = auth()->user()->projects()->get();
         $invites = auth()->user()->invites()->get();
@@ -692,7 +692,7 @@ class ProjectController extends Controller
         $data['invited_projects'] = auth()->user()->invites;
         $projects = $projects->merge($invites);
 
-        return response()->json([self::MESSAGE => 'Project Deleted.', 'projects' => $projects], 200);
+        return response()->json([self::MESSAGE => __('Project Deleted.'), 'projects' => $projects], 200);
     }
 
     /**
@@ -756,13 +756,13 @@ class ProjectController extends Controller
                 // out, while the user stays in the invited list.
                 return response()->json([
                     'user' => $user,
-                    self::MESSAGE => 'The user was invited, but the invitation email could not be sent. Please check the mail configuration and invite again.',
+                    self::MESSAGE => __('The user was invited, but the invitation email could not be sent. Please check the mail configuration and invite again.'),
                     'mail_failed' => true,
                 ], 200);
             }
         }
 
-        return response()->json(['user' => $user, self::MESSAGE => 'user was invited!'], 200);
+        return response()->json(['user' => $user, self::MESSAGE => __('user was invited!')], 200);
     }
 
     public function removeFromProject(Request $request)
@@ -781,16 +781,16 @@ class ProjectController extends Controller
         if ($user) {
             $user->invites()->detach($request->input(self::PROJECT));
 
-            return response()->json([self::MESSAGE => 'user was removed from the project!'], 200);
+            return response()->json([self::MESSAGE => __('user was removed from the project!')], 200);
         } else {
-            return response()->json([self::MESSAGE => "The user doesn't exist!"], 403);
+            return response()->json([self::MESSAGE => __("The user doesn't exist!")], 403);
         }
     }
 
     public function export(Project $project)
     {
         if (auth()->user()->notOwnerNorInvited($project)) {
-            abort(403, 'you can\'t see the data of this project.');
+            abort(403, __('you can\'t see the data of this project.'));
         }
 
         if ($project->isMartProject()) {
@@ -970,13 +970,13 @@ class ProjectController extends Controller
             abort(403);
         }
 
-        abort_if($project->isMartProject(), 403, 'The treemap is not available for MART projects.');
+        abort_if($project->isMartProject(), 403, __('The treemap is not available for MART projects.'));
 
         // Prepare breadcrumb
         $data['breadcrumb'] = [
-            url('/projects') => 'Projects',
+            url('/projects') => __('Projects'),
             url($project->path()) => strlen($project->name) > 20 ? substr($project->name, 0, 20) . '...' : $project->name,
-            url($project->path() . '/treemap') => 'Treemap Visualization',
+            url($project->path() . '/treemap') => __('Treemap Visualization'),
         ];
 
         // Get project data

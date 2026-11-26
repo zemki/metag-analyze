@@ -84,9 +84,9 @@ class ResetPasswordController extends Controller
             ->where('email', $request->email)->first();
 
         if (! $tokenData) {
-            return view('auth.passwords.email', ['message' => 'You don\'t have tokens!']);
+            return view('auth.passwords.email', ['message' => __('You don\'t have tokens!')]);
         } elseif (! Hash::check($request->token, $tokenData->token)) {
-            return view('auth.passwords.email', ['message' => 'Token mismatch']);
+            return view('auth.passwords.email', ['message' => __('Token mismatch')]);
         }
         // Delete the token
         DB::table('password_resets')->where('email', $request->email)
@@ -96,6 +96,6 @@ class ResetPasswordController extends Controller
         $user->setRememberToken(Str::random(60));
         $user->save();
 
-        return view('auth.login', ['message' => 'Password Reset Successfully done.']);
+        return view('auth.login', ['message' => __('Password Reset Successfully done.')]);
     }
 }

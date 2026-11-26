@@ -84,7 +84,7 @@ describe('MartQuestionsModal', () => {
     const wrapper = mount(MartQuestionsModal, { props: { projectId: 11 } });
     await flushPromises();
 
-    expect(wrapper.text()).toContain('The questions could not be loaded.');
+    expect(wrapper.text()).toContain('The items could not be loaded.');
   });
 
   it('closes from its close button', async () => {

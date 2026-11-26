@@ -116,9 +116,9 @@ class UserController extends Controller
                 $profile->save();
             }
 
-            return response()->json(['message' => 'Your preference was saved!', 'r' => $subscribe], 200);
+            return response()->json(['message' => __('Your preference was saved!'), 'r' => $subscribe], 200);
         } catch (Exception $exception) {
-            return response()->json(['message' => 'A problem occurred, contact the administrator.'], 500);
+            return response()->json(['message' => __('A problem occurred, contact the administrator.')], 500);
         }
     }
 
@@ -127,11 +127,11 @@ class UserController extends Controller
         $user = User::where('id', $request->input('user')['id'])->first();
 
         if (!$user) {
-            return response()->json(['message' => 'User not found.'], 404);
+            return response()->json(['message' => __('User not found.')], 404);
         }
 
         if (!$user->profile) {
-            return response()->json(['message' => 'User profile not found.'], 404);
+            return response()->json(['message' => __('User profile not found.')], 404);
         }
 
         // Send first, stamp afterwards. last_notification_at used to be written
@@ -150,14 +150,14 @@ class UserController extends Controller
             ]);
 
             return response()->json([
-                'message' => 'The notification could not be delivered. The participant may have no registered device.',
+                'message' => __('The notification could not be delivered. The participant may have no registered device.'),
             ], 502);
         }
 
         $user->profile->last_notification_at = date('Y-m-d H:i:s');
         $user->profile->save();
 
-        return response()->json(['message' => 'Notification Sent!', 'notified' => date('Y-m-d H:i:s')], 200);
+        return response()->json(['message' => __('Notification Sent!'), 'notified' => date('Y-m-d H:i:s')], 200);
     }
 
     public function planNotification(Request $request): JsonResponse
@@ -182,32 +182,32 @@ class UserController extends Controller
                 'error' => $e->getMessage(),
             ]);
 
-            return response()->json(['message' => 'The notification could not be planned.'], 500);
+            return response()->json(['message' => __('The notification could not be planned.')], 500);
         }
 
         $notification = DB::table('notifications')->latest('created_at')->first();
 
-        return response()->json(['message' => 'Notification Planned!', 'notification' => $notification], 200);
+        return response()->json(['message' => __('Notification Planned!'), 'notification' => $notification], 200);
     }
 
     public function deletePlannedNotification(Request $request)
     {
         DB::table('notifications')->where('id', '=', $request->input('notification')['id'])->delete();
 
-        return response()->json(['message' => 'Notification Deleted!'], 200);
+        return response()->json(['message' => __('Notification Deleted!')], 200);
     }
 
     public function cleanupNotifications(Request $request)
     {
         if (! auth()->user()->isAdmin()) {
-            return response()->json(['message' => 'Unauthorized access.'], 403);
+            return response()->json(['message' => __('Unauthorized access.')], 403);
         } else {
             $user = User::where('id', $request->input('user')['id'])->first();
             $user->profile->last_notification_at = null;
             $user->profile->save();
             $notification = DB::table('notifications')->where('notifiable_id', $request->input('user')['id'])->where('data->case', $request->input('cases')['id'])->where('data->planned', false)->latest('created_at')->limit(1)->delete();
 
-            return response()->json(['message' => 'Deleted last notification!'], 200);
+            return response()->json(['message' => __('Deleted last notification!')], 200);
         }
     }
 }

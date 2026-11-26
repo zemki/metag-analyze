@@ -32,7 +32,9 @@ Route::group(['middleware' => ['throttle:3,10']], static function () {
 // Authenticity comes from the signed URL (the 'signed'
 // middleware is applied in EmailChangeController's constructor), not from the
 // session - so this route sits outside the auth group on purpose.
-Route::get('/verifyNewEmail', 'Auth\EmailChangeController@verify')->name('verifyNewEmail');
+Route::post('/locale', 'LocaleController@update')->middleware('auth')->name('locale.update');
+
+Route::get('/verifyNewEmail','Auth\EmailChangeController@verify')->name('verifyNewEmail');
 
 Route::group(['middleware' => ['auth', 'authorised', 'verified', 'LoggedUser']], function () {
     Route::post('/changeemail', 'Auth\EmailChangeController@change')->name('change');

@@ -19,7 +19,7 @@
             <input type="hidden" :value="editentry.case_id" />
             <div class="my-2">
                 <label class="text-base font-bold tracking-wide text-gray-700 uppercase">
-                    Start Date/time *
+                    {{ __('Start Date/time') }} *
                 </label>
                 <input
                     type="datetime-local"
@@ -31,7 +31,7 @@
             </div>
             <div class="my-2">
                 <label class="text-base font-bold tracking-wide text-gray-700 uppercase">
-                    End Date/time *
+                    {{ __('End Date/time') }} *
                 </label>
                 <input
                     type="datetime-local"
@@ -42,7 +42,7 @@
             </div>
             <div class="my-2">
                 <label class="text-base font-bold tracking-wide text-gray-700 uppercase">
-                    Media *
+                    {{ __('Media') }} *
                 </label>
                 <input
                     type="text"
@@ -51,7 +51,7 @@
                     class="block w-full px-4 py-2 leading-normal bg-white border border-gray-300 rounded-lg appearance-none focus:outline-hidden focus:ring"
                 />
             </div>
-            <h1 class="my-4 text-2xl font-bold tracking-wide text-center text-gray-700 uppercase">Inputs</h1>
+            <h1 class="my-4 text-2xl font-bold tracking-wide text-center text-gray-700 uppercase">{{ __('Inputs') }}</h1>
             <div v-for="(value, index) in editentry.inputs" :key="index">
                 <label class="my-2 text-base font-bold tracking-wide text-gray-700 uppercase">
                     @{{ value.mandatory ? value.name + ' *' : value.name }}
@@ -130,7 +130,7 @@
     <!-- End Modal Component -->
 
     <div class="block text-center">
-        <h1 class="inline my-2 mr-4 font-serif text-4xl font-bold text-center">Entries</h1>
+        <h1 class="inline my-2 mr-4 font-serif text-4xl font-bold text-center">{{ __('Entries') }}</h1>
         <button
             class="inline-flex items-center px-4 py-2 font-bold text-center text-white bg-blue-500 rounded hover:bg-blue-700"
             @click="showentriestable = !showentriestable"
@@ -186,7 +186,7 @@
                                 <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2-2h14a2 2 0 0 0 2-2v-7"/>
                                 <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
                             </svg>
-                            Edit
+                            {{ __('Edit') }}
                         </a>
                         <a
                             href="#"
@@ -196,7 +196,7 @@
                             <svg class="w-4 h-4 mr-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
                                 <path d="M6 2a1 1 0 00-1 1v1H2v2h1v11a2 2 0 002 2h10a2 2 0 002-2V6h1V4h-3V3a1 1 0 00-1-1H6zm1 2h6v1H7V4zm2 3v8H8V7h1zm3 0v8h-1V7h1z"/>
                             </svg>
-                            Delete
+                            {{ __('Delete') }}
                         </a>
                     </td>
                 </tr>
@@ -207,7 +207,7 @@
 
     <graph
         :info="{{ json_encode($entries['media']) }}"
-        title="Media"
+        title="{{ __('Media') }}"
         :availabledata="{{ json_encode($entries['availablemedia']) }}"
     ></graph>
 

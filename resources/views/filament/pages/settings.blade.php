@@ -4,7 +4,7 @@
 
         <div style="margin-top: 1.5rem; text-align: right;">
             <x-filament::button type="submit">
-                Save Settings
+                {{ __('Save Settings') }}
             </x-filament::button>
         </div>
     </form>

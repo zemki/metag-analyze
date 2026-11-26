@@ -35,7 +35,7 @@
             <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
             </svg>
-            Questions
+            {{ trans('Items') }}
           </button>
 
           <!-- Project Settings Button -->
@@ -55,7 +55,7 @@
               <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
               </svg>
-              Actions
+              {{ trans('Actions') }}
             </button>
 
             <!-- Dropdown Menu -->
@@ -101,15 +101,14 @@
            :style="{ height: casesListHeight + 'px' }">
         <!-- Cases section bar (redesigned) -->
         <SectionBar
-          title="Cases"
+          :title="trans('Cases')"
           :count="totalCasesCount"
-          singular="case"
-          plural="cases"
+          :count-label="totalCasesCount === 1 ? trans(':count case', { count: totalCasesCount }) : trans(':count cases', { count: totalCasesCount })"
         />
 
         <!-- Status guide (redesigned) -->
         <div :style="statusGuideStyle">
-          <span :style="statusGuideLabelStyle">Status guide</span>
+          <span :style="statusGuideLabelStyle">{{ trans('Status guide') }}</span>
           <span v-for="status in capabilities.visibleStatuses" :key="status"
                 style="display: inline-flex; align-items: center; gap: 6px;">
             <StatusPill :status="status" />
@@ -133,34 +132,34 @@
               v-model="searchQuery"
               @input="debouncedSearch"
               type="text"
-              placeholder="Search cases…"
+              :placeholder="trans('Search cases…')"
               :style="searchInputStyle"
             />
           </div>
 
           <!-- Status filter -->
           <select v-model="statusFilter" @change="loadCases" :style="selectStyle">
-            <option value="">All status</option>
-            <option value="pending">Pending</option>
-            <option value="active">Active</option>
-            <option value="completed">Completed</option>
-            <option v-if="capabilities.showBackendStatus" value="backend">Backend</option>
+            <option value="">{{ trans('All status') }}</option>
+            <option value="pending">{{ trans('Pending') }}</option>
+            <option value="active">{{ trans('Active') }}</option>
+            <option value="completed">{{ trans('Completed') }}</option>
+            <option v-if="capabilities.showBackendStatus" value="backend">{{ trans('Backend') }}</option>
           </select>
 
           <!-- Sort field -->
           <select v-model="sortBy" @change="loadCases" :style="selectStyle">
-            <option value="created_at">Sort: Created</option>
-            <option value="name">Sort: Name</option>
-            <option value="user_id">Sort: User</option>
-            <option value="entries_count">Sort: Entries</option>
-            <option value="status">Sort: Status</option>
+            <option value="created_at">{{ trans('Sort: Created') }}</option>
+            <option value="name">{{ trans('Sort: Name') }}</option>
+            <option value="user_id">{{ trans('Sort: User') }}</option>
+            <option value="entries_count">{{ trans('Sort: Entries') }}</option>
+            <option value="status">{{ trans('Sort: Status') }}</option>
           </select>
 
           <!-- Sort direction toggle -->
           <button
             type="button"
             @click="toggleSortOrder"
-            :title="sortOrder === 'desc' ? 'Sort ascending' : 'Sort descending'"
+            :title="sortOrder === 'desc' ? trans('Sort ascending') : trans('Sort descending')"
             :style="sortToggleStyle"
           >
             <span :style="{ transform: sortOrder === 'asc' ? 'scaleY(-1)' : 'none', display: 'inline-flex' }">
@@ -218,7 +217,7 @@
         <div v-if="pagination.total > 0" class="px-6 py-3 bg-gray-50 border-t border-gray-200 relative z-10">
           <div class="flex items-center justify-between">
             <div class="text-sm text-gray-700">
-              Showing {{ pagination.from || 0 }} to {{ pagination.to || 0 }} of {{ pagination.total || 0 }} cases
+              {{ trans('Showing :from to :to of :total cases', { from: pagination.from || 0, to: pagination.to || 0, total: pagination.total || 0 }) }}
             </div>
             <PaginationControls
               :pagination="pagination"
@@ -235,7 +234,7 @@
       <div @mousedown="startResize"
            class="flex-shrink-0 cursor-row-resize relative group select-none transition-colors"
            style="height: 18px; background: #e2e8f0; border-top: 1px solid #cbd5e1; border-bottom: 1px solid #cbd5e1;"
-           title="Drag to resize the cases list">
+           :title="trans('Drag to resize the cases list')">
         <!-- Hover highlight overlay (no extra DOM cost) -->
         <div class="absolute inset-0 group-hover:bg-blue-100 transition-colors pointer-events-none"></div>
         <!-- Grip dots — six dots arranged in two rows so the affordance is unmistakable -->
@@ -286,9 +285,9 @@
             <svg class="mx-auto h-12 w-12 text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
-            <h3 class="text-lg font-medium text-gray-900 mb-2">Select a case to view details</h3>
+            <h3 class="text-lg font-medium text-gray-900 mb-2">{{ trans('Select a case to view details') }}</h3>
             <p class="text-sm text-gray-500">
-              Choose a case from the list above to see its entries and data
+              {{ trans('Choose a case from the list above to see its entries and data') }}
             </p>
           </div>
         </div>
@@ -401,7 +400,7 @@
         <div class="relative bg-white rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col">
           <!-- Header (Fixed) -->
           <div class="flex items-center justify-between p-6 border-b border-gray-200 shrink-0">
-            <h3 class="text-lg font-medium text-gray-900">Project Settings</h3>
+            <h3 class="text-lg font-medium text-gray-900">{{ trans('Project Settings') }}</h3>
             <button @click="showProjectSettings = false" class="text-gray-400 hover:text-gray-600">
               <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
@@ -426,7 +425,7 @@
           <div class="flex items-center justify-end p-6 border-t border-gray-200 space-x-3 shrink-0">
             <button @click="showProjectSettings = false"
                     class="px-6 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200 transition-colors duration-150">
-              Cancel
+              {{ trans('Cancel') }}
             </button>
             <button @click="saveProjectChanges(false)"
                     :disabled="isLoading || !project.isEditable"
@@ -435,7 +434,7 @@
                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                 <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
               </svg>
-              Save
+              {{ trans('Save') }}
             </button>
             <button @click="saveProjectChanges(true)"
                     :disabled="isLoading || !project.isEditable"
@@ -444,7 +443,7 @@
                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                 <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
               </svg>
-              Save and Close
+              {{ trans('Save and Close') }}
             </button>
           </div>
         </div>
@@ -470,14 +469,15 @@ import CaseRow from './global/CaseRow.vue';
 import CasesEmptyState from './global/CasesEmptyState.vue';
 import { useProjectCapabilities } from '../utils/useProjectCapabilities.js';
 import { emitter } from '../emitter.js';
+import { trans } from '@/utils/trans';
 
 // Status note copy used by the inline status-guide legend.
-const STATUS_NOTES = {
-  pending: 'Case not yet started by user',
-  active: 'Case currently in progress',
-  completed: 'Case has ended',
-  backend: 'Backend-only case',
-};
+const statusNotes = () => ({
+  pending: trans('Case not yet started by user'),
+  active: trans('Case currently in progress'),
+  completed: trans('Case has ended'),
+  backend: trans('Backend-only case'),
+});
 
 // Reusable inline-style fragments for the redesigned filter row.
 const STATUS_GUIDE_STYLE = {
@@ -599,7 +599,7 @@ export default {
   data() {
     return {
       // Redesign primitives — exposed so the template can use them
-      STATUS_NOTES,
+      STATUS_NOTES: statusNotes(),
       statusGuideStyle: STATUS_GUIDE_STYLE,
       statusGuideLabelStyle: STATUS_GUIDE_LABEL_STYLE,
       searchWrapStyle: SEARCH_WRAP_STYLE,
@@ -643,7 +643,7 @@ export default {
         show: false,
         title: '',
         message: '',
-        confirmText: 'Confirm',
+        confirmText: trans('Confirm'),
         danger: false,
         onConfirm: null,
         onCancel: null
@@ -1017,16 +1017,16 @@ export default {
         this.qrCodeModalVisible = true;
       } catch (error) {
         if (error.response?.status === 403) {
-          emitter.emit('show-snackbar', error.response.data.error || 'Cannot generate QR code for this case');
+          emitter.emit('show-snackbar', error.response.data.error || this.trans('Cannot generate QR code for this case'));
         } else {
-          emitter.emit('show-snackbar', 'Failed to generate QR code');
+          emitter.emit('show-snackbar', this.trans('Failed to generate QR code'));
           console.error('QR code generation error:', error);
         }
       }
     },
 
     async handleRegenerateQR(caseId) {
-      if (!confirm('Regenerate QR code? This will invalidate the current QR code.')) {
+      if (!confirm(this.trans('Regenerate QR code? This will invalidate the current QR code.'))) {
         return;
       }
 
@@ -1045,7 +1045,7 @@ export default {
           this.selectedCase.qr_token_revoked_at = null;
         }
       } catch (error) {
-        emitter.emit('show-snackbar', 'Failed to regenerate QR code');
+        emitter.emit('show-snackbar', this.trans('Failed to regenerate QR code'));
         console.error('QR code regeneration error:', error);
       }
     },
@@ -1073,9 +1073,9 @@ export default {
         }
 
         this.qrCodeModalVisible = false;
-        emitter.emit('show-snackbar', 'QR code revoked successfully');
+        emitter.emit('show-snackbar', this.trans('QR code revoked successfully'));
       } catch (error) {
-        emitter.emit('show-snackbar', 'Failed to revoke QR code');
+        emitter.emit('show-snackbar', this.trans('Failed to revoke QR code'));
         console.error('QR code revocation error:', error);
       }
     },
@@ -1102,9 +1102,9 @@ export default {
           this.qrCodeData.revoked_reason = null;
         }
 
-        emitter.emit('show-snackbar', 'QR code re-enabled successfully');
+        emitter.emit('show-snackbar', this.trans('QR code re-enabled successfully'));
       } catch (error) {
-        emitter.emit('show-snackbar', 'Failed to re-enable QR code');
+        emitter.emit('show-snackbar', this.trans('Failed to re-enable QR code'));
         console.error('QR code un-revocation error:', error);
       }
     },
@@ -1206,15 +1206,7 @@ export default {
       }
     },
 
-    // Translation helper
-    trans(key) {
-      if (typeof window.trans === 'undefined' || typeof window.trans[key] === 'undefined') {
-        return key;
-      } else {
-        if (window.trans[key] === "") return key;
-        return window.trans[key];
-      }
-    }
+    trans,
   }
 };
 </script>

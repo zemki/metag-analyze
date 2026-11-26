@@ -47,10 +47,10 @@
     <div class="flex items-center justify-center min-h-full px-4 py-12 sm:px-6 lg:px-8">
         <div class="w-full max-w-md space-y-8">
             <div>
-                <img class="w-auto h-24 mx-auto" src="{{config('utilities.base64logo')}}" alt="Metag Analyze Logo">
+                <img class="w-auto h-24 mx-auto" src="{{config('utilities.base64logo')}}" alt="{{ __('Metag Analyze Logo') }}">
                 <h1 class="mt-6 text-3xl font-extrabold text-center text-gray-900">{{__('Sign in to Metag Analyze')}}</h1>
                 <p class="mt-2 text-sm text-center text-gray-600">
-                    Or
+                    {{ __('Or') }}
                     <a href="{{url('register')}}" class="font-medium text-blue-500 hover:text-blue-700"> {{__('Register to use
           Metag Analyze')}}
                     </a>

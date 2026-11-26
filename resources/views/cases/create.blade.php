@@ -162,7 +162,7 @@
                                 </svg>
                             </span>
                         </div>
-                        <h3 class="mt-8 text-lg font-medium tracking-tight text-gray-900">Users</h3>
+                        <h3 class="mt-8 text-lg font-medium tracking-tight text-gray-900">{{ __('Users') }}</h3>
                         <p class="mt-5 text-base text-gray-500">
                             {{__('An email will be sent to not registered users.')}}
                         </p>

@@ -12,7 +12,7 @@ class ProjectNotificationController extends Controller
         // The page lists every participant's user data: project members and admins only.
         $this->authorize('view', $project);
 
-        $data['breadcrumb'] = [url($project->path()) => strlen($project->name) > 20 ? substr($project->name, 0, 20) . '...' : $project->name, '#' => 'Notification Center'];
+        $data['breadcrumb'] = [url($project->path()) => strlen($project->name) > 20 ? substr($project->name, 0, 20) . '...' : $project->name, '#' => __('Notification Center')];
         $data['cases'] = $project->cases;
         $data['project'] = $project;
         $data['casesWithUsers'] = $project->notBackendcases()->with('user')->get();

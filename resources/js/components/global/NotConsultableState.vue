@@ -7,7 +7,7 @@
         <path d="M7 11V7a5 5 0 0 1 10 0v4" />
       </svg>
     </div>
-    <h3 :style="headingStyle">Case is not consultable yet</h3>
+    <h3 :style="headingStyle">{{ trans('Case is not consultable yet') }}</h3>
     <p :style="bodyStyle">
       {{ message }}
     </p>
@@ -16,6 +16,7 @@
 
 <script setup>
 import { computed } from 'vue';
+import { trans } from '@/utils/trans';
 
 /**
  * NotConsultableState — shown when a case exists but its entries can't be
@@ -42,9 +43,9 @@ const props = defineProps({
 
 const message = computed(() => {
   if (props.reason === 'mart-active') {
-    return 'Mobile-app cases can only be inspected after the participant completes them.';
+    return trans('Mobile-app cases can only be inspected after the participant completes them.');
   }
-  return "Entries become visible once the case ends. While the participant is filling it in, the dashboard hides them to avoid showing partial data.";
+  return trans("Entries become visible once the case ends. While the participant is filling it in, the dashboard hides them to avoid showing partial data.");
 });
 
 const containerStyle = {

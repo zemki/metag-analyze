@@ -1,15 +1,15 @@
 <template>
   <div class="fixed z-50 inset-0 overflow-y-auto" @click.self="close">
-    <div class="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+    <div class="flex items-center justify-center min-h-screen p-2 sm:p-4">
       <!-- Background overlay -->
       <div class="fixed inset-0 bg-gray-500/75 transition-opacity z-40"></div>
 
       <!-- Modal panel -->
-      <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-6xl sm:w-full relative z-50">
+      <div class="flex flex-col w-full sm:w-[80vw] max-w-none h-[94vh] bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all relative z-50">
         <!-- Header -->
-        <div class="bg-white px-6 py-4 border-b border-gray-200">
+        <div class="shrink-0 bg-white px-4 py-2 border-b border-gray-200">
           <div class="flex items-center justify-between">
-            <h3 class="text-lg leading-6 font-medium text-gray-900">
+            <h3 class="text-base leading-6 font-medium text-gray-900">
               {{ isEditMode ? trans('Edit Questionnaire') : trans('Add Questionnaire') }}
             </h3>
             <button
@@ -24,7 +24,7 @@
         </div>
 
         <!-- Body -->
-        <div class="bg-white px-6 py-4 max-h-[70vh] overflow-y-auto">
+        <div class="flex-1 min-h-0 bg-white px-6 py-4 overflow-y-auto">
           <!-- Warning for edit mode -->
           <div v-if="isEditMode" class="mb-6 p-4 bg-yellow-50 border border-yellow-200 rounded-md">
             <div class="flex">
@@ -34,7 +34,7 @@
               <div>
                 <h4 class="text-sm font-medium text-yellow-800 mb-1">{{ trans('Editing Mid-Study') }}</h4>
                 <p class="text-sm text-yellow-700">
-                  {{ trans('Editing questions will increment the version number. Previous submissions are tracked with the old version for data analysis.') }}
+                  {{ trans('Editing items will increment the version number. Previous submissions are tracked with the old version for data analysis.') }}
                 </p>
                 <p class="text-sm text-yellow-700 mt-1">
                   {{ trans('Current version') }}: <strong>{{ schedule.questions_version || 1 }}</strong>
@@ -51,9 +51,10 @@
                 <label class="block text-sm font-medium text-gray-700">{{ trans('Questionnaire Name') }} *</label>
                 <input
                     v-model="formData.name"
+                    :class="errorBorder('name')"
                     type="text"
                     class="mt-1 block w-full px-4 py-3 rounded-md shadow-xs border-gray-300 focus:border-blue-500 focus:ring focus:ring-blue-200"
-                    :placeholder="trans('e.g., Daily Check-in, Morning Survey')"
+                    :placeholder="trans('e.g., Daily Check-in, Morning Questionnaire')"
                 />
               </div>
 
@@ -66,7 +67,7 @@
                     class="mt-1 block w-full px-4 py-3 rounded-md shadow-xs border-gray-300 focus:border-blue-500 focus:ring focus:ring-blue-200"
                     :placeholder="trans('Text to display at the top of this questionnaire')"
                 ></textarea>
-                <p class="mt-1 text-xs text-gray-500">{{ trans('This text will be shown at the top of the questionnaire before any questions.') }}</p>
+                <p class="mt-1 text-xs text-gray-500">{{ trans('This text will be shown at the top of the questionnaire before any items.') }}</p>
               </div>
 
               <!-- Questionnaire Type — hidden for data-donation questionnaires:
@@ -104,39 +105,8 @@
                 </div>
               </div>
 
-              <!-- Start on First Login Checkbox — hidden for data-donation
-                   questionnaires, which follow a regular questionnaire. -->
-              <div v-if="dataDonationType === 'none'" class="p-3 bg-green-50 rounded-lg border border-green-200">
-                <div class="flex items-center">
-                  <input
-                      v-model="formData.start_on_first_login"
-                      type="checkbox"
-                      id="start_on_first_login"
-                      class="h-4 w-4 text-green-600 focus:ring-green-400 border-gray-300 rounded"
-                  />
-                  <label for="start_on_first_login" class="ml-2 block text-sm text-green-900">
-                    {{ trans('Start after participant logs in') }}
-                  </label>
-                </div>
-                <!-- Hours delay input - shown when checkbox is checked -->
-                <div v-if="formData.start_on_first_login" class="mt-3 ml-6 flex items-center space-x-2">
-                  <label class="text-sm text-green-800">{{ trans('Delay after login:') }}</label>
-                  <input
-                      v-model.number="formData.start_hours_after_login"
-                      type="number"
-                      min="0"
-                      max="168"
-                      class="w-20 px-2 py-1 text-sm border border-green-300 rounded-md focus:ring-green-500 focus:border-green-500"
-                  />
-                  <span class="text-sm text-green-800">{{ trans('hours') }}</span>
-                  <span class="text-xs text-green-600">({{ trans('0 = immediately') }})</span>
-                </div>
-                <p v-if="!formData.start_on_first_login" class="mt-1 ml-6 text-xs text-green-700">
-                  {{ trans('Each participant will have their own start date based on their first login') }}
-                </p>
-              </div>
-
-              <!-- Show After Repeating Questionnaire - Only for single, non-donation questionnaires -->
+              <!-- Show After Repeating Questionnaire - Only for single, non-donation questionnaires.
+                   When checked, the login start and the start date are hidden. -->
               <div v-if="formData.type === 'single' && dataDonationType === 'none' && repeatingQuestionnaires.length > 0" class="space-y-3 p-4 bg-purple-50 rounded-lg border border-purple-200">
                 <div class="flex items-center">
                   <input
@@ -158,6 +128,7 @@
                     <label class="block text-sm font-medium text-purple-800">{{ trans('Select Repeating Questionnaire') }}</label>
                     <select
                         v-model="formData.show_after_repeating_quest_id"
+                        :class="errorBorder('show_after_repeating_quest_id')"
                         class="mt-1 block w-full px-3 py-2 border border-purple-300 rounded-md shadow-xs focus:ring-purple-500 focus:border-purple-500 bg-white"
                     >
                       <option :value="null" disabled>{{ trans('Select a questionnaire...') }}</option>
@@ -166,7 +137,7 @@
                           :key="q.questionnaire_id"
                           :value="q.questionnaire_id"
                       >
-                        {{ q.name }} (ID: {{ q.questionnaire_id }})
+                        {{ q.name }} ({{ trans('ID') }}: {{ q.questionnaire_id }})
                       </option>
                     </select>
                   </div>
@@ -175,10 +146,13 @@
                     <label class="block text-sm font-medium text-purple-800">{{ trans('Minimum completions required') }}</label>
                     <input
                         v-model.number="formData.show_after_amount"
+                        :class="errorBorder('show_after_amount')"
                         type="number"
                         min="1"
+                        step="1"
                         class="mt-1 block w-full px-3 py-2 border border-purple-300 rounded-md shadow-xs focus:ring-purple-500 focus:border-purple-500"
                     />
+                    <p v-if="!isWholeNumber(formData.show_after_amount)" class="mt-1 text-xs text-red-600">{{ trans('Enter a whole number.') }}</p>
                     <p class="mt-1 text-xs text-purple-600">
                       {{ trans('This questionnaire will appear after the participant completes at least this many submissions.') }}
                     </p>
@@ -186,21 +160,18 @@
                 </div>
               </div>
 
-              <!-- Date/Time Settings — hidden for data-donation questionnaires:
-                   the app never receives their dates. -->
-              <div v-if="dataDonationType === 'none'" class="space-y-3">
+
+              <!-- Date/Time Settings — hidden for data-donation questionnaires,
+                   which the app never sends dates for, and for a single
+                   questionnaire shown after a repeating one. -->
+              <div v-if="dataDonationType === 'none' && !showsAfterRepeating" class="space-y-3">
                 <div class="flex justify-between items-center">
                   <h4 class="text-sm font-medium text-gray-900">{{ trans('Schedule Dates') }}</h4>
                   <button
+                      v-if="!formData.start_on_first_login"
                       type="button"
                       @click="useProjectDates"
-                      :disabled="formData.start_on_first_login"
-                      :class="[
-                        'inline-flex items-center px-3 py-1 text-xs font-medium rounded-md focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-blue-500',
-                        formData.start_on_first_login
-                          ? 'text-gray-400 bg-gray-100 cursor-not-allowed'
-                          : 'text-blue-700 bg-blue-50 hover:bg-blue-100'
-                      ]"
+                      class="inline-flex items-center px-3 py-1 text-xs font-medium rounded-md focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 text-blue-700 bg-blue-50 hover:bg-blue-100"
                   >
                     <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2" />
@@ -209,49 +180,65 @@
                   </button>
                 </div>
 
-                <div class="grid grid-cols-2 gap-4">
-                  <div>
-                    <label class="block text-sm font-medium text-gray-700">
-                      {{ trans('Start Date') }}
-                      <span v-if="!formData.start_on_first_login">*</span>
-                      <span v-else class="text-xs text-green-600 font-normal ml-1">({{ trans('Set on first login') }})</span>
+                <!-- Start after login: hides the start date and time. -->
+                <div class="p-3 bg-green-50 rounded-lg border border-green-200">
+                  <div class="flex items-center">
+                    <input
+                        v-model="formData.start_on_first_login"
+                        type="checkbox"
+                        id="start_on_first_login"
+                        class="h-4 w-4 text-green-600 focus:ring-green-400 border-gray-300 rounded"
+                    />
+                    <label for="start_on_first_login" class="ml-2 block text-sm text-green-900">
+                      {{ trans('Start after participant logs in') }}
                     </label>
+                  </div>
+                  <div v-if="formData.start_on_first_login" class="mt-3 ml-6">
+                    <div class="flex items-center space-x-2">
+                      <label for="start_hours_after_login" class="text-sm text-green-800">{{ trans('Delay after login:') }}</label>
+                      <input
+                          v-model.number="formData.start_hours_after_login"
+                          :class="errorBorder('start_hours_after_login')"
+                          type="number"
+                          id="start_hours_after_login"
+                          min="0"
+                          max="168"
+                          step="1"
+                          class="w-20 px-2 py-1 text-sm border border-green-300 rounded-md focus:ring-green-500 focus:border-green-500"
+                      />
+                      <span class="text-sm text-green-800">{{ trans('hours') }}</span>
+                      <span class="text-xs text-green-600">({{ trans('0 = immediately') }})</span>
+                    </div>
+                    <p v-if="!isWholeNumber(formData.start_hours_after_login)" class="mt-1 text-xs text-red-600">{{ trans('Enter a whole number.') }}</p>
+                    <p class="mt-1 text-xs text-green-600">
+                      {{ trans('Starts at the participant\'s first login time plus the delay') }}
+                    </p>
+                  </div>
+                  <p v-else class="mt-1 ml-6 text-xs text-green-700">
+                    {{ trans('Each participant will have their own start date based on their first login') }}
+                  </p>
+                </div>
+
+                <div v-if="!formData.start_on_first_login" id="start-date-fields" class="grid grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-sm font-medium text-gray-700">{{ trans('Start Date') }} *</label>
                     <input
                         v-model="formData.start_date_time.date"
+                        :class="errorBorder('start_date')"
                         type="date"
-                        :disabled="formData.start_on_first_login"
-                        :placeholder="formData.start_on_first_login ? trans('Set on first login') : ''"
-                        :class="[
-                          'mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-xs',
-                          formData.start_on_first_login
-                            ? 'bg-gray-100 cursor-not-allowed text-gray-500'
-                            : 'focus:ring-blue-500 focus:border-blue-500'
-                        ]"
+                        class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-xs focus:ring-blue-500 focus:border-blue-500"
                     />
                   </div>
                   <div>
-                    <label class="block text-sm font-medium text-gray-700">
-                      {{ trans('Start Time') }}
-                      <span v-if="!formData.start_on_first_login">*</span>
-                    </label>
+                    <label class="block text-sm font-medium text-gray-700">{{ trans('Start Time') }} *</label>
                     <input
                         v-model="formData.start_date_time.time"
                         type="time"
-                        :disabled="formData.start_on_first_login"
-                        :class="[
-                          'mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-xs',
-                          formData.start_on_first_login
-                            ? 'bg-gray-100 cursor-not-allowed text-gray-500'
-                            : 'focus:ring-blue-500 focus:border-blue-500'
-                        ]"
+                        class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-xs focus:ring-blue-500 focus:border-blue-500"
                     />
-                    <p v-if="formData.start_on_first_login" class="mt-1 text-xs text-green-600">
-                      {{ trans('Will use daily start time when participant logs in') }}
-                    </p>
                   </div>
                 </div>
               </div>
-
               <!-- Calculate End Date Dynamically Checkbox -->
               <div v-if="formData.type === 'repeating'" class="space-y-2">
                 <div class="flex items-center">
@@ -293,7 +280,7 @@
                     </p>
                     <div class="font-mono text-sm text-blue-900 space-y-1">
                       <div class="flex items-center gap-2">
-                        <span class="text-blue-600">Duration</span>
+                        <span class="text-blue-600">{{ trans('Duration') }}</span>
                         <span>=</span>
                         <span class="text-blue-500 font-bold">[</span>
                         <span class="px-2 py-0.5 bg-white rounded border border-blue-200" :class="formData.max_total_submits ? 'text-blue-900' : 'text-gray-400'">
@@ -310,7 +297,7 @@
                         </span>
                       </div>
                       <div class="flex items-center gap-2 pt-1">
-                        <span class="text-blue-600">End</span>
+                        <span class="text-blue-600">{{ trans('End') }}</span>
                         <span>=</span>
                         <span class="px-2 py-0.5 bg-white rounded border border-blue-200" :class="formData.start_on_first_login ? 'text-amber-600 italic' : (formData.start_date_time.date ? 'text-blue-900' : 'text-gray-400')">
                           {{ formData.start_on_first_login ? trans('First Login') : formatStartDateTime }}
@@ -337,12 +324,14 @@
                 <div>
                   <label class="block text-sm font-medium text-gray-700">
                     {{ trans('End Date') }} *
+                    <span v-if="formData.start_on_first_login && !formData.use_dynamic_end_date" class="text-xs text-amber-600 font-normal ml-1">({{ trans('Same cutoff for everyone') }})</span>
                   </label>
                   <input
                       v-model="formData.end_date_time.date"
                       type="date"
                       :disabled="formData.use_dynamic_end_date && !!calculatedEndDate"
                       :class="[
+                        errorBorder('end_date'),
                         'mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-xs',
                         formData.use_dynamic_end_date && calculatedEndDate
                           ? 'bg-gray-100 cursor-not-allowed text-gray-500'
@@ -369,7 +358,7 @@
 
               <!-- Repeating Questionnaire Options -->
               <div v-if="formData.type === 'repeating'" class="space-y-4 p-4 bg-gray-50 rounded-lg border border-gray-200">
-                <h4 class="text-sm font-medium text-gray-900">{{ trans('Repeating Questionnaire Options') }}</h4>
+                <h4 class="text-sm font-medium text-gray-900">{{ trans('Scheduling') }}</h4>
 
                 <!-- Daily Start/End Time (moved to top) -->
                 <div class="grid grid-cols-2 gap-4">
@@ -381,8 +370,7 @@
                         class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-xs focus:ring-blue-500 focus:border-blue-500"
                     />
                     <p class="mt-1 text-xs text-gray-500">
-                      {{ trans('Beginning of the daily active window.') }}
-                      <span class="block mt-0.5 text-gray-400">{{ trans('Example: 09:00 - questionnaires available from this time') }}</span>
+                      {{ trans('Questionnaires available from {time} each day').replace('{time}', formData.daily_start_time || '09:00') }}
                     </p>
                   </div>
                   <div>
@@ -393,8 +381,7 @@
                         class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-xs focus:ring-blue-500 focus:border-blue-500"
                     />
                     <p class="mt-1 text-xs text-gray-500">
-                      {{ trans('End of the daily active window.') }}
-                      <span class="block mt-0.5 text-gray-400">{{ trans('Example: 21:00 - last interval ends at this time') }}</span>
+                      {{ trans('Questionnaires available until {time} each day').replace('{time}', formData.daily_end_time || '21:00') }}
                     </p>
                   </div>
                 </div>
@@ -405,40 +392,49 @@
                     <label class="block text-sm font-medium text-gray-700">{{ trans('Interval duration (hours)') }}</label>
                     <input
                         v-model.number="formData.daily_interval_duration"
+                        :class="errorBorder('daily_interval_duration')"
                         type="number"
                         min="1"
                         max="24"
+                        step="1"
                         class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-xs focus:ring-blue-500 focus:border-blue-500"
                     />
+                    <p v-if="!isWholeNumber(formData.daily_interval_duration)" class="mt-1 text-xs text-red-600">{{ trans('Enter a whole number.') }}</p>
                     <p class="mt-1 text-xs text-gray-500">
                       {{ trans('Day divided into intervals. Only 1 questionnaire per interval.') }}
                       <span class="block mt-0.5 text-gray-400">{{ trans('Example: 3 intervals = 4 hours each for 12 daily active hours') }}</span>
                     </p>
                   </div>
                   <div>
-                    <label class="block text-sm font-medium text-gray-700">{{ trans('Minimum Break Between Surveys (minutes)') }}</label>
+                    <label class="block text-sm font-medium text-gray-700">{{ trans('Minimum Break Between Questionnaires (minutes)') }}</label>
                     <input
                         v-model.number="formData.min_break_between"
+                        :class="errorBorder('min_break_between')"
                         type="number"
                         min="0"
+                        step="1"
                         class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-xs focus:ring-blue-500 focus:border-blue-500"
                     />
+                    <p v-if="!isWholeNumber(formData.min_break_between)" class="mt-1 text-xs text-red-600">{{ trans('Enter a whole number.') }}</p>
                     <p class="mt-1 text-xs text-gray-500">
                       {{ trans('Minimum time between submissions to avoid overlapping time frames in experience sampling.') }}
                     </p>
                   </div>
                   <div>
                     <label class="block text-sm font-medium text-gray-700">
-                      {{ trans('Maximum Submitted Surveys per Day') }}
+                      {{ trans('Maximum Submissions per Day') }}
                       <span v-if="numberOfIntervals > 0" class="text-xs font-normal text-gray-500 ml-1">({{ trans('max') }}: {{ numberOfIntervals }})</span>
                     </label>
                     <input
                         v-model.number="formData.max_daily_submits"
+                        :class="errorBorder('max_daily_submits')"
                         type="number"
                         min="1"
                         :max="numberOfIntervals || undefined"
+                        step="1"
                         class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-xs focus:ring-blue-500 focus:border-blue-500"
                     />
+                    <p v-if="!isWholeNumber(formData.max_daily_submits)" class="mt-1 text-xs text-red-600">{{ trans('Enter a whole number.') }}</p>
                     <p v-if="formData.max_daily_submits > numberOfIntervals && numberOfIntervals > 0" class="mt-1 text-xs text-red-600">
                       {{ trans('Cannot exceed number of intervals') }} ({{ numberOfIntervals }})
                     </p>
@@ -450,17 +446,20 @@
                     <label class="block text-sm font-medium text-gray-700">{{ trans('Submission Opportunities per Participant') }}</label>
                     <input
                         v-model.number="formData.max_total_submits"
+                        :class="errorBorder('max_total_submits')"
                         type="number"
                         min="1"
+                        step="1"
                         class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-xs focus:ring-blue-500 focus:border-blue-500"
                     />
+                    <p v-if="!isWholeNumber(formData.max_total_submits)" class="mt-1 text-xs text-red-600">{{ trans('Enter a whole number.') }}</p>
                     <p class="mt-1 text-xs text-gray-500">
                       {{ trans('Total submission opportunities each participant will have across all days.') }}
                       <span class="block mt-0.5 text-gray-400">{{ trans('End date will be calculated based on this value') }}</span>
                     </p>
                   </div>
                   <div>
-                    <label class="block text-sm font-medium text-gray-700">{{ trans('Quest Available At') }}</label>
+                    <label class="block text-sm font-medium text-gray-700">{{ trans('Questionnaire Available At') }}</label>
                     <select
                         v-model="formData.quest_available_at"
                         class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-xs focus:ring-blue-500 focus:border-blue-500"
@@ -474,6 +473,20 @@
                     </p>
                   </div>
                 </div>
+
+                <!-- Schedule Preview -->
+                <SchedulePreview
+                  :type="formData.type"
+                  :daily-interval-duration="formData.daily_interval_duration"
+                  :daily-start-time="formData.daily_start_time"
+                  :daily-end-time="formData.daily_end_time"
+                  :min-break-between="formData.min_break_between"
+                  :max-daily-submits="formData.max_daily_submits"
+                  :max-total-submits="formData.max_total_submits"
+                  :quest-available-at="formData.quest_available_at"
+                  :start-on-first-login="formData.start_on_first_login"
+                  :use-dynamic-end-date="formData.use_dynamic_end_date"
+                />
               </div>
 
               <!-- Notification Settings — hidden for data-donation questionnaires:
@@ -519,8 +532,9 @@
                 </div>
               </div>
 
-              <!-- Data Donation Settings (only for single questionnaires) -->
-              <div v-if="formData.type === 'single'" class="space-y-3 p-4 bg-purple-50 rounded-lg border border-purple-200">
+              <!-- Data Donation Settings: single questionnaires of a project
+                   that collects data donations, or one already marked. -->
+              <div v-if="formData.type === 'single' && (collectDataDonations || dataDonationType !== 'none')" id="data-donation-settings" class="space-y-3 p-4 bg-purple-50 rounded-lg border border-purple-200">
                 <h4 class="text-sm font-medium text-gray-900">{{ trans('Data Donation Settings') }}</h4>
                 <p class="text-xs text-gray-600">{{ trans('Mark this questionnaire as a data donation questionnaire for device statistics collection. Only one questionnaire per project can be marked for each platform.') }}</p>
 
@@ -581,31 +595,17 @@
               </div>
             </div>
 
-            <!-- Schedule Preview -->
-            <SchedulePreview
-              :type="formData.type"
-              :daily-interval-duration="formData.daily_interval_duration"
-              :daily-start-time="formData.daily_start_time"
-              :daily-end-time="formData.daily_end_time"
-              :min-break-between="formData.min_break_between"
-              :max-daily-submits="formData.max_daily_submits"
-              :max-total-submits="formData.max_total_submits"
-              :quest-available-at="formData.quest_available_at"
-              :start-on-first-login="formData.start_on_first_login"
-              :use-dynamic-end-date="formData.use_dynamic_end_date"
-            />
-
             <!-- Questions Builder -->
             <div class="pt-6 border-t border-gray-200">
               <div class="mb-4">
-                <h4 class="text-md font-medium text-gray-900">{{ trans('Questions') }}</h4>
+                <h4 class="text-md font-medium text-gray-900">{{ trans('Items') }}</h4>
                 <p v-if="orderLocked" id="question-order-locked-note" class="mt-1 text-xs text-gray-600">
-                  {{ trans('This questionnaire already has answers, so saved questions keep their places: the app matches answers to questions by position. New questions go at the end and can be moved among themselves.') }}
+                  {{ trans('This questionnaire already has answers, so saved items keep their places: the app matches answers to items by position. New items go at the end and can be moved among themselves.') }}
                 </p>
                 <!-- The app counts a jump's items and a randomization group's
                      members by position. A warning only: the move is saved. -->
                 <p v-if="jumpMovedOver" id="question-order-jump-warning" class="mt-1 text-xs text-amber-700">
-                  {{ trans('A move changed which questions a jump skips: the app counts the items to skip by position. Check the jump settings.') }}
+                  {{ trans('A move changed which items a jump skips: the app counts the items to skip by position. Check the jump settings.') }}
                 </p>
                 <p v-if="groupMovedApart" id="question-order-group-warning" class="mt-1 text-xs text-amber-700">
                   {{ trans('A move split a randomization group: the app only shuffles consecutive items with the same group number. Keep the group\'s items together.') }}
@@ -617,7 +617,7 @@
                 <svg class="mx-auto h-10 w-10 text-gray-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
-                <p class="text-sm">{{ trans('No questions added yet. Click "Add Question" to get started.') }}</p>
+                <p class="text-sm">{{ trans('No items added yet. Click "Add Item" to get started.') }}</p>
               </div>
 
               <div v-else class="space-y-4">
@@ -625,7 +625,7 @@
                     v-for="(question, index) in formData.questions"
                     :key="questionKey(question)"
                     class="border-2 border-gray-200 rounded-lg p-4 space-y-4 hover:border-blue-300 transition-colors duration-150"
-                    :class="{'border-red-300 bg-red-50': saveAttempted && hasQuestionError(index)}"
+                    :class="{'border-red-300! bg-red-50': saveAttempted && hasQuestionError(index)}"
                 >
                   <!-- Question Header -->
                   <div class="flex justify-between items-start">
@@ -633,7 +633,7 @@
                       <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-blue-100 text-blue-800 text-xs font-semibold">
                         {{ index + 1 }}
                       </span>
-                      <span class="text-sm font-medium text-gray-700">{{ trans('Question') }}</span>
+                      <span class="text-sm font-medium text-gray-700">{{ trans('Item') }}</span>
                       <!-- The app's itemId is the item's place in the questionnaire;
                            a text-only item has none, but keeps its place. -->
                       <span
@@ -641,7 +641,7 @@
                           class="text-xs font-mono text-gray-500"
                           :title="trans('The app files answers under the itemId: the item\'s place in the questionnaire. Text-only items have none.')"
                       >{{ question.type === 'display' ? trans('No itemId') : 'itemId ' + (index + 1) }}</span>
-                      <span v-if="question.uuid" class="text-xs text-gray-400" :title="trans('Existing question with UUID')">
+                      <span v-if="question.uuid" class="text-xs text-gray-400" :title="trans('Existing item with UUID')">
                         <svg class="w-3 h-3 inline" fill="currentColor" viewBox="0 0 20 20">
                           <path fill-rule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
                         </svg>
@@ -654,7 +654,7 @@
                           @click="moveQuestion(index, -1)"
                           :disabled="!canMoveQuestion(index, -1)"
                           class="text-gray-500 hover:text-gray-900 hover:bg-gray-100 p-1 rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent"
-                          :title="trans('Move question up')"
+                          :title="trans('Move item up')"
                       >
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path>
@@ -666,7 +666,7 @@
                           @click="moveQuestion(index, 1)"
                           :disabled="!canMoveQuestion(index, 1)"
                           class="text-gray-500 hover:text-gray-900 hover:bg-gray-100 p-1 rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent"
-                          :title="trans('Move question down')"
+                          :title="trans('Move item down')"
                       >
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
@@ -676,7 +676,7 @@
                           type="button"
                           @click="removeQuestion(index)"
                           class="text-red-600 hover:text-red-900 hover:bg-red-50 p-1 rounded transition-colors"
-                          :title="trans('Delete question')"
+                          :title="trans('Delete item')"
                       >
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
@@ -687,12 +687,13 @@
 
                   <!-- Question Text -->
                   <div>
-                    <label class="block text-sm font-medium text-gray-700">{{ trans('Question Text') }} *</label>
+                    <label class="block text-sm font-medium text-gray-700">{{ trans('Item Text') }} *</label>
                     <textarea
                         v-model="question.text"
+                        :class="itemErrorBorder(index, 'text')"
                         rows="2"
                         class="mt-1 block w-full px-4 py-3 rounded-md shadow-xs border-gray-300 focus:border-blue-500 focus:ring focus:ring-blue-200"
-                        :placeholder="trans('Enter your question')"
+                        :placeholder="trans('Enter your item text')"
                     ></textarea>
                     <p class="mt-1 text-xs text-gray-500">{{ trans('HTML formatting supported (e.g., <b>, <i>, <br>)') }}</p>
                   </div>
@@ -708,7 +709,7 @@
                           :placeholder="trans('https://example.com/image.jpg')"
                       />
                       <p class="mt-1 text-xs text-gray-500">
-                        {{ trans('Image shown above the question') }}
+                        {{ trans('Image shown above the item') }}
                       </p>
                     </div>
                     <div>
@@ -720,7 +721,7 @@
                           :placeholder="trans('https://example.com/video.mp4')"
                       />
                       <p class="mt-1 text-xs text-gray-500">
-                        {{ trans('Video shown above the question') }}
+                        {{ trans('Video shown above the item') }}
                       </p>
                     </div>
                     <!-- Saved only with a video: the app shows it on the video. -->
@@ -739,46 +740,45 @@
                     </div>
                   </div>
 
-                  <!-- Randomization Group -->
-                  <div>
-                    <label class="block text-sm font-medium text-gray-700">{{ trans('Randomization Group (Optional)') }}</label>
-                    <input
-                        type="number"
-                        v-model.number="question.randomizationGroupId"
-                        min="0"
-                        class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-xs focus:ring-blue-500 focus:border-blue-500"
-                        :placeholder="trans('e.g., 1')"
-                    />
-                    <p class="mt-1 text-xs text-gray-500">
-                      {{ trans('Items with same group number will be randomized together. Leave empty for no randomization.') }}
-                    </p>
-                  </div>
-
-                  <!-- Random Position Within Questionnaire -->
-                  <div>
-                    <div class="flex items-center">
-                      <input
-                          type="checkbox"
-                          :id="'random-position-' + index"
-                          v-model="question.randomPositionWithinQuestionnaire"
-                          class="h-4 w-4 text-blue-500 focus:ring-blue-400 border-gray-300 rounded"
-                      />
-                      <label :for="'random-position-' + index" class="ml-2 block text-sm text-gray-700">
-                        {{ trans('Random position within questionnaire') }}
+                  <!-- Randomization: none, a random position, or a randomization
+                       group. The app ignores the random position of an item in a
+                       group, so the two are exclusive. -->
+                  <div :id="'randomization-' + index">
+                    <span class="block text-sm font-medium text-gray-700">{{ trans('Randomization') }}</span>
+                    <div class="mt-1 flex flex-wrap gap-x-6 gap-y-1">
+                      <label v-for="mode in randomizationModes" :key="mode.value" class="inline-flex items-center text-sm text-gray-700">
+                        <input
+                            type="radio"
+                            :id="'randomization-' + mode.value + '-' + index"
+                            :name="'randomization-' + index"
+                            :value="mode.value"
+                            :checked="question.randomizationMode === mode.value"
+                            @change="setRandomizationMode(question, mode.value)"
+                            class="h-4 w-4 text-blue-500 focus:ring-blue-400 border-gray-300"
+                        />
+                        <span class="ml-2">{{ trans(mode.label) }}</span>
                       </label>
                     </div>
-                    <p class="mt-1 text-xs text-gray-500">
+                    <p v-if="question.randomizationMode === 'position'" class="mt-1 text-xs text-gray-500">
                       {{ trans('The app moves this item to a random place between the first and the last item.') }}
                     </p>
-                    <!-- The app reads the random position only for an item
-                         without a randomization group. -->
-                    <p
-                        v-if="question.randomPositionWithinQuestionnaire && question.randomizationGroupId"
-                        :id="'random-position-hint-' + index"
-                        class="mt-1 text-xs text-amber-700"
-                    >
-                      {{ trans('The app ignores the random position of an item in a randomization group: it shuffles the item within its group instead.') }}
-                    </p>
+                    <div v-if="question.randomizationMode === 'group'" class="mt-2">
+                      <label :for="'randomization-group-number-' + index" class="block text-sm font-medium text-gray-700">{{ trans('Randomization group') }} *</label>
+                      <input
+                          type="number"
+                          :id="'randomization-group-number-' + index"
+                          v-model.number="question.randomizationGroupId"
+                          :class="itemErrorBorder(index, 'randomizationGroupId')"
+                          min="1"
+                          step="1"
+                          class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-xs focus:ring-blue-500 focus:border-blue-500"
+                          :placeholder="trans('e.g., 1')"
+                      />
+                      <p v-if="!isWholeNumber(question.randomizationGroupId)" class="mt-1 text-xs text-red-600">{{ trans('Enter a whole number.') }}</p>
+                      <p class="mt-1 text-xs text-gray-500">
+                        {{ trans('Items with same group number will be randomized together.') }}
+                      </p>
+                    </div>
                   </div>
 
                   <!-- Item Group -->
@@ -791,7 +791,7 @@
                         :placeholder="trans('e.g., 1 or intro')"
                     />
                     <p class="mt-1 text-xs text-gray-500">
-                      {{ trans('Items with same group value will be shown together on one page. Leave empty to show separately.') }}
+                      {{ trans('Items with same group value will be shown together on one page. Leave empty to show this item only on a single page.') }}
                     </p>
                   </div>
 
@@ -804,15 +804,16 @@
                         class="h-4 w-4 text-blue-500 focus:ring-blue-400 border-gray-300 rounded"
                     />
                     <label :for="'mandatory-' + index" class="ml-2 block text-sm text-gray-700">
-                      {{ trans('Mandatory question') }}
+                      {{ trans('Mandatory item') }}
                     </label>
                   </div>
 
                   <!-- Question Type -->
                   <div>
-                    <label class="block text-sm font-medium text-gray-700">{{ trans('Question Type') }} *</label>
+                    <label class="block text-sm font-medium text-gray-700">{{ trans('Item Type') }} *</label>
                     <select
                         v-model="question.type"
+                        :class="itemErrorBorder(index, 'type')"
                         @change="question.defaultValue = ''"
                         class="mt-1 block w-full px-4 py-3 rounded-md shadow-xs border-gray-300 focus:border-blue-500 focus:ring focus:ring-blue-200"
                     >
@@ -836,7 +837,8 @@
 
                     <!-- Answer options shown disabled, as Directus can. The app greys
                          out the options of an item without an itemId. -->
-                    <div v-if="question.type === 'display'" class="mt-3 space-y-2">
+                    <!-- Hidden for now (26.11 meeting); set showDisplaySelectionSetting to bring it back. -->
+                    <div v-if="question.type === 'display' && showDisplaySelectionSetting" class="mt-3 space-y-2">
                       <div class="flex items-center">
                         <input
                             type="checkbox"
@@ -846,7 +848,7 @@
                             class="h-4 w-4 text-blue-500 focus:ring-blue-400 border-gray-300 rounded"
                         />
                         <label :for="'display-selection-' + index" class="ml-2 block text-sm text-gray-700">
-                          {{ trans('Show answer options (disabled)') }}
+                          {{ trans('Show answering options (disabled)') }}
                         </label>
                       </div>
                       <div v-if="question.displaySelection" class="ml-6">
@@ -859,7 +861,7 @@
                           <option value="checkbox">{{ trans('Multiple Choice') }}</option>
                         </select>
                         <p class="mt-1 text-xs text-gray-500">
-                          {{ trans('Participants see the options but cannot pick one, and nothing is recorded.') }}
+                          {{ trans('Participants see the answering options but cannot pick one, and nothing is recorded.') }}
                         </p>
                       </div>
                     </div>
@@ -888,28 +890,37 @@
                         <input
                             type="number"
                             v-model.number="question.config.minValue"
+                            step="1"
+                            :class="itemErrorBorder(index, 'minValue')"
                             class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-xs focus:ring-blue-500 focus:border-blue-500"
                             :placeholder="trans('e.g., 0')"
                         />
+                    <p v-if="!isWholeNumber(question.config.minValue)" class="mt-1 text-xs text-red-600">{{ trans('Enter a whole number.') }}</p>
                       </div>
                       <div>
                         <label class="block text-sm font-medium text-gray-700">{{ trans('Max Value') }}</label>
                         <input
                             type="number"
                             v-model.number="question.config.maxValue"
+                            step="1"
+                            :class="itemErrorBorder(index, 'maxValue')"
                             class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-xs focus:ring-blue-500 focus:border-blue-500"
                             :placeholder="trans('e.g., 100')"
                         />
+                    <p v-if="!isWholeNumber(question.config.maxValue)" class="mt-1 text-xs text-red-600">{{ trans('Enter a whole number.') }}</p>
                       </div>
                       <div>
                         <label class="block text-sm font-medium text-gray-700">{{ trans('Max Digits (Optional)') }}</label>
                         <input
                             type="number"
                             v-model.number="question.config.maxDigits"
+                            step="1"
+                            :class="itemErrorBorder(index, 'maxDigits')"
                             min="1"
                             class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-xs focus:ring-blue-500 focus:border-blue-500"
                             :placeholder="trans('e.g., 5')"
                         />
+                    <p v-if="!isWholeNumber(question.config.maxDigits)" class="mt-1 text-xs text-red-600">{{ trans('Enter a whole number.') }}</p>
                       </div>
                     </div>
                     <p class="mt-1 text-xs text-gray-500">
@@ -924,16 +935,22 @@
                       <input
                           type="number"
                           v-model.number="question.config.minValue"
+                          step="1"
+                          :class="itemErrorBorder(index, 'minValue')"
                           class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-xs focus:ring-blue-500 focus:border-blue-500"
                       />
+                  <p v-if="!isWholeNumber(question.config.minValue)" class="mt-1 text-xs text-red-600">{{ trans('Enter a whole number.') }}</p>
                     </div>
                     <div>
                       <label class="block text-sm font-medium text-gray-700">{{ trans('Max Value') }}</label>
                       <input
                           type="number"
                           v-model.number="question.config.maxValue"
+                          step="1"
+                          :class="itemErrorBorder(index, 'maxValue')"
                           class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-xs focus:ring-blue-500 focus:border-blue-500"
                       />
+                  <p v-if="!isWholeNumber(question.config.maxValue)" class="mt-1 text-xs text-red-600">{{ trans('Enter a whole number.') }}</p>
                     </div>
                     <div>
                       <label class="block text-sm font-medium text-gray-700">{{ trans('Steps') }}</label>
@@ -949,7 +966,7 @@
                        item's disabled options) -->
                   <div v-if="showsOptions(question)" class="space-y-3">
                     <label class="block text-sm font-medium text-gray-700">
-                      {{ question.type === 'rangeValues' ? trans('Labels') : trans('Options') }}
+                      {{ question.type === 'rangeValues' ? trans('Labels') : trans('Answering Options') }}
                     </label>
                     <p v-if="question.type === 'rangeValues'" class="text-xs text-gray-500">
                       {{ trans('One label per slider step, from left to right. A label can be blank. At least 2 steps.') }}
@@ -961,8 +978,9 @@
                       <input
                           type="text"
                           v-model="question.answers[aIndex]"
+                          :class="itemErrorBorder(index, 'answers')"
                           class="flex-1 px-3 py-2 border border-gray-300 rounded-md shadow-xs focus:ring-blue-500 focus:border-blue-500"
-                          :placeholder="trans('Enter option text')"
+                          :placeholder="trans('Enter answering option text')"
                       />
                       <button
                           v-if="question.answers.length > 1"
@@ -981,7 +999,7 @@
                       <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                       </svg>
-                      {{ trans('Add Option') }}
+                      {{ trans('Add Answering Option') }}
                     </button>
 
                     <!-- Randomize Answers Checkbox (choices only: not for a slider
@@ -994,7 +1012,7 @@
                           class="h-4 w-4 text-blue-500 focus:ring-blue-400 border-gray-300 rounded"
                       />
                       <label :for="'randomize-answers-' + index" class="ml-2 block text-sm text-gray-700">
-                        {{ trans('Randomize answer options') }}
+                        {{ trans('Randomize answering options') }}
                       </label>
                     </div>
 
@@ -1007,12 +1025,12 @@
                           class="h-4 w-4 text-blue-500 focus:ring-blue-400 border-gray-300 rounded"
                       />
                       <label :for="'include-other-' + index" class="ml-2 block text-sm text-gray-700">
-                        {{ trans('Include "Other" option with text field') }}
+                        {{ trans('Include "Other" answering option with text field') }}
                       </label>
                     </div>
                     <!-- Custom label for "Other" option -->
                     <div v-if="question.includeOtherOption && question.type !== 'rangeValues'" class="mt-2 ml-6">
-                      <label class="block text-sm font-medium text-gray-700">{{ trans('"Other" Option Label') }}</label>
+                      <label class="block text-sm font-medium text-gray-700">{{ trans('"Other" Answering Option Label') }}</label>
                       <input
                           type="text"
                           v-model="question.otherOptionLabel"
@@ -1020,7 +1038,7 @@
                           :placeholder="trans('e.g., Other, Sonstiges, Autre...')"
                       />
                       <p class="mt-1 text-xs text-gray-500">
-                        {{ trans('Custom label text shown for the "Other" option. Leave empty for default.') }}
+                        {{ trans('Custom label text shown for the "Other" answering option. Leave empty for default.') }}
                       </p>
                       <label class="mt-3 block text-sm font-medium text-gray-700">{{ trans('"Other" Text Field') }}</label>
                       <select
@@ -1078,7 +1096,7 @@
                         class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-xs focus:ring-blue-500 focus:border-blue-500"
                     />
                     <p class="mt-1 text-xs text-gray-500">
-                      {{ trans('Answer already filled in when the question opens.') }}
+                      {{ trans('Answer already filled in when the item opens.') }}
                     </p>
                     <p v-if="question.type === 'rangeValues'" class="mt-1 text-xs text-gray-500">
                       {{ trans('Without a default, nothing is recorded until the participant moves the slider.') }}
@@ -1107,12 +1125,15 @@
                         <input
                             type="number"
                             v-model.number="question.timerSeconds"
+                            step="1"
+                            :class="itemErrorBorder(index, 'timerSeconds')"
                             min="1"
                             class="mt-1 block w-full px-3 py-2 border border-amber-300 rounded-md shadow-xs focus:ring-amber-500 focus:border-amber-500"
                             :placeholder="trans('e.g., 30')"
                         />
+                    <p v-if="!isWholeNumber(question.timerSeconds)" class="mt-1 text-xs text-red-600">{{ trans('Enter a whole number.') }}</p>
                         <p class="mt-1 text-xs text-amber-700">
-                          {{ trans('Number of seconds allowed to answer this question.') }}
+                          {{ trans('Number of seconds allowed to answer this item.') }}
                         </p>
                       </div>
 
@@ -1161,11 +1182,14 @@
                       <input
                           type="number"
                           v-model.number="question.config.photoUploadOptions.quality"
+                          step="1"
+                          :class="itemErrorBorder(index, 'quality')"
                           min="1"
                           max="100"
                           class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-xs focus:ring-blue-500 focus:border-blue-500"
                           :placeholder="trans('e.g., 90')"
                       />
+                  <p v-if="!isWholeNumber(question.config.photoUploadOptions.quality)" class="mt-1 text-xs text-red-600">{{ trans('Enter a whole number.') }}</p>
                       <p class="mt-1 text-xs text-gray-500">{{ trans('90 ≈ 1.5MB, 50 ≈ 0.5MB. Leave blank for the mobile default.') }}</p>
                     </div>
                   </div>
@@ -1201,10 +1225,13 @@
                         <input
                             type="number"
                             v-model.number="question.config.audioUploadOptions.maxAudioLength"
+                            step="1"
+                            :class="itemErrorBorder(index, 'maxAudioLength')"
                             min="1"
                             class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-xs focus:ring-blue-500 focus:border-blue-500"
                             :placeholder="trans('e.g., 60')"
                         />
+                    <p v-if="!isWholeNumber(question.config.audioUploadOptions.maxAudioLength)" class="mt-1 text-xs text-red-600">{{ trans('Enter a whole number.') }}</p>
                       </div>
                     </div>
                   </div>
@@ -1230,10 +1257,13 @@
                         <input
                             type="number"
                             v-model.number="question.config.videoUploadOptions.maxVideoLength"
+                            step="1"
+                            :class="itemErrorBorder(index, 'maxVideoLength')"
                             min="1"
                             class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-xs focus:ring-blue-500 focus:border-blue-500"
                             :placeholder="trans('e.g., 30')"
                         />
+                    <p v-if="!isWholeNumber(question.config.videoUploadOptions.maxVideoLength)" class="mt-1 text-xs text-red-600">{{ trans('Enter a whole number.') }}</p>
                       </div>
                       <div>
                         <label class="block text-sm font-medium text-gray-700">{{ trans('Max file size (MB, optional)') }}</label>
@@ -1258,6 +1288,7 @@
                           type="number"
                           :id="'file_max_size_' + index"
                           v-model.number="question.config.fileUploadOptions.maxFileSize"
+                          :class="itemErrorBorder(index, 'maxFileSize')"
                           min="1"
                           :max="maxFileSizeMb"
                           class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-xs focus:ring-blue-500 focus:border-blue-500"
@@ -1267,7 +1298,7 @@
                         {{ trans('From 1 to 50 MB. The app refuses a larger file before it is sent.') }}
                       </p>
                     </div>
-                    <div>
+                    <div :class="{'p-2 border rounded-md border-red-500!': itemErrorBorder(index, 'allowedFormats')}">
                       <span class="block text-sm font-medium text-gray-700">{{ trans('Allowed formats') }} *</span>
                       <div v-for="group in fileUploadFormats" :key="group.label" class="mt-2">
                         <p class="text-xs font-medium text-gray-500">{{ trans(group.label) }}</p>
@@ -1310,12 +1341,15 @@
                         <input
                             type="number"
                             v-model.number="question.jumpCondition"
+                            :class="itemErrorBorder(index, 'jumpCondition')"
                             min="1"
+                            step="1"
                             class="mt-1 block w-full px-3 py-2 border border-purple-300 rounded-md shadow-xs focus:ring-purple-500 focus:border-purple-500"
                             :placeholder="trans('e.g., 1')"
                         />
+                        <p v-if="!isWholeNumber(question.jumpCondition)" class="mt-1 text-xs text-red-600">{{ trans('Enter a whole number.') }}</p>
                         <p class="mt-1 text-xs text-purple-700">
-                          {{ trans('Enter the option number (shown to the left of each option) that triggers the jump.') }}
+                          {{ trans('Enter the answering option number (shown to the left of each answering option) that triggers the jump.') }}
                         </p>
                       </div>
 
@@ -1324,10 +1358,13 @@
                         <input
                             type="number"
                             v-model.number="question.jumpOver"
+                            :class="itemErrorBorder(index, 'jumpOver')"
                             min="1"
+                            step="1"
                             class="mt-1 block w-full px-3 py-2 border border-purple-300 rounded-md shadow-xs focus:ring-purple-500 focus:border-purple-500"
                             :placeholder="trans('e.g., 1')"
                         />
+                        <p v-if="!isWholeNumber(question.jumpOver)" class="mt-1 text-xs text-red-600">{{ trans('Enter a whole number.') }}</p>
                         <p class="mt-1 text-xs text-purple-700">
                           {{ trans('Number of items to skip when condition is met.') }}
                         </p>
@@ -1347,7 +1384,7 @@
                   <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
                   </svg>
-                  {{ trans('Add Question') }}
+                  {{ trans('Add Item') }}
                 </button>
               </div>
             </div>
@@ -1355,26 +1392,35 @@
         </div>
 
         <!-- Footer -->
-        <div class="bg-gray-50 px-6 py-4 border-t border-gray-200 flex justify-end space-x-3">
-          <button
-              type="button"
-              @click="close"
-              class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-          >
-            {{ trans('Cancel') }}
-          </button>
-          <button
-              type="button"
-              @click="save"
-              :disabled="saving || !isValid"
-              class="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-          >
-            <svg v-if="saving" class="w-4 h-4 mr-2 animate-spin" fill="none" viewBox="0 0 24 24">
-              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-            </svg>
-            {{ isEditMode ? trans('Update Questionnaire') : trans('Create Questionnaire') }}
-          </button>
+        <div class="shrink-0 bg-gray-50 px-4 py-2 border-t border-gray-200">
+          <!-- What still blocks the save, listed after a save attempt. -->
+          <div v-if="saveAttempted && validationErrors.length" id="validation-errors" class="mb-2 p-2 max-h-32 overflow-y-auto bg-red-50 border border-red-200 rounded-md" role="alert">
+            <p class="text-sm font-medium text-red-800">{{ trans('Please fix the following before saving:') }}</p>
+            <ul class="mt-1 list-disc list-inside text-sm text-red-700">
+              <li v-for="(error, errorIndex) in validationErrors" :key="errorIndex">{{ error }}</li>
+            </ul>
+          </div>
+          <div class="flex justify-end space-x-3">
+            <button
+                type="button"
+                @click="close"
+                class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+            >
+              {{ trans('Cancel') }}
+            </button>
+            <button
+                type="button"
+                @click="save"
+                :disabled="saving"
+                class="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+            >
+              <svg v-if="saving" class="w-4 h-4 mr-2 animate-spin" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+              {{ isEditMode ? trans('Update Questionnaire') : trans('Create Questionnaire') }}
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -1405,6 +1451,14 @@ function normaliseFileFormat(format) {
 
   return extension === '' ? null : `.${extension}`;
 }
+
+// An item's randomization choices. Saved as config.randomPositionWithinQuestionnaire
+// or config.randomizationGroupId, never both.
+const RANDOMIZATION_MODES = [
+  { value: 'none', label: 'None' },
+  { value: 'position', label: 'Randomize position' },
+  { value: 'group', label: 'Randomization group' },
+];
 
 // MartFile::MAX_FILE_SIZE, the most the server takes.
 const MAX_FILE_SIZE_MB = 50;
@@ -1442,15 +1496,25 @@ export default {
     allSchedules: {
       type: Array,
       default: () => []
+    },
+    // The project's "Collect data donations" setting: single questionnaires
+    // show the data donation settings only when it is on.
+    collectDataDonations: {
+      type: Boolean,
+      default: false
     }
   },
 
   data() {
     return {
+      // "Show answering options (disabled)" on text-only items is hidden for
+      // now; the code stays so it can come back.
+      showDisplaySelectionSetting: false,
       saving: false,
       showFormula: false,
       saveAttempted: false,
       fileUploadFormats: FILE_UPLOAD_FORMATS,
+      randomizationModes: RANDOMIZATION_MODES,
       maxFileSizeMb: MAX_FILE_SIZE_MB,
       // Question keys in the order the dialog opened with.
       openedOrder: [],
@@ -1544,38 +1608,33 @@ export default {
       });
     },
 
+    // A single questionnaire shown after a repeating one: it has no start
+    // date or login start of its own.
+    showsAfterRepeating() {
+      return this.formData.type === 'single' &&
+          this.dataDonationType === 'none' &&
+          this.repeatingQuestionnaires.length > 0 &&
+          !!this.formData.use_show_after_repeating;
+    },
+
+    // What blocks the save, one message each. Listed under the form after a
+    // save attempt.
+    validationErrors() {
+      return [...new Set(this.validationIssues().map(issue => issue.message))];
+    },
+
+    // The first message for each field that blocks the save.
+    fieldErrors() {
+      const errors = {};
+      for (const issue of this.validationIssues()) {
+        if (!(issue.field in errors)) errors[issue.field] = issue.message;
+      }
+
+      return errors;
+    },
+
     isValid() {
-      if (this.formData.questions.length === 0) return false;
-
-      for (const question of this.formData.questions) {
-        if (!question.text || !question.type) return false;
-
-        if (this.showsOptions(question) && this.optionCount(question) < 2) {
-          return false;
-        }
-
-        if (question.type === 'fileUpload' && this.fileUploadLimitsMissing(question)) {
-          return false;
-        }
-      }
-
-      if (!this.isEditMode) {
-        if (!this.formData.name) return false;
-        // Start date is required only if not using "start on first login".
-        // A data donation questionnaire hides the date fields, and the
-        // server never sends its start date to the app, so it needs none.
-        if (this.dataDonationType === 'none' && !this.formData.start_on_first_login && !this.formData.start_date_time.date) return false;
-        if (this.formData.type === 'repeating' && !this.formData.use_dynamic_end_date && !this.formData.end_date_time.date) return false;
-
-        // Validate max_daily_submits doesn't exceed number of intervals
-        if (this.formData.type === 'repeating' && this.numberOfIntervals > 0) {
-          if (this.formData.max_daily_submits > this.numberOfIntervals) {
-            return false;
-          }
-        }
-      }
-
-      return true;
+      return this.validationErrors.length === 0;
     },
 
     calculatedDurationDays() {
@@ -1714,8 +1773,6 @@ export default {
 
     setTypeRepeating() {
       this.formData.type = 'repeating';
-      // Reset settings not applicable for repeating questionnaires
-      this.formData.start_on_first_login = false;
       // Reset data donation since it's only for single questionnaires
       this.formData.is_ios_data_donation = false;
       this.formData.is_android_data_donation = false;
@@ -1746,6 +1803,11 @@ export default {
           randomizationGroupId: config.randomizationGroupId || null,
           randomizeAnswers: config.randomizeAnswers || false,
           randomPositionWithinQuestionnaire: !!config.randomPositionWithinQuestionnaire,
+          // The radio's choice; not sent.
+          randomizationMode: this.randomizationModeOf({
+            randomizationGroupId: config.randomizationGroupId,
+            randomPositionWithinQuestionnaire: config.randomPositionWithinQuestionnaire,
+          }),
           includeOtherOption: config.includeOtherOption || false,
           otherOptionLabel: config.otherOptionLabel || '',
           otherTextType: config.otherTextType || 'text',
@@ -1966,6 +2028,7 @@ export default {
         randomizationGroupId: null,
         randomizeAnswers: false,
         randomPositionWithinQuestionnaire: false,
+        randomizationMode: 'none',
         includeOtherOption: false,
         otherOptionLabel: '',
         otherTextType: 'text',
@@ -2041,12 +2104,14 @@ export default {
     // Without a size and a format the app takes any file. When the server
     // refuses it, the app stops the whole submit with a message that is
     // usually off screen.
-    fileUploadLimitsMissing(question) {
-      const options = question.config?.fileUploadOptions || {};
-      const size = options.maxFileSize;
+    fileUploadSizeMissing(question) {
+      const size = question.config?.fileUploadOptions?.maxFileSize;
 
-      return typeof size !== 'number' || size < 1 || size > MAX_FILE_SIZE_MB ||
-          this.offeredFileFormats(options.allowedFormats).length === 0;
+      return typeof size !== 'number' || size < 1 || size > MAX_FILE_SIZE_MB;
+    },
+
+    fileUploadFormatsMissing(question) {
+      return this.offeredFileFormats(question.config?.fileUploadOptions?.allowedFormats).length === 0;
     },
 
     removeQuestion(index) {
@@ -2259,7 +2324,7 @@ export default {
           // Item-level options belong in config. Sent as siblings they were
           // dropped by the validator, which only allows text/image_url/
           // video_url/type/mandatory/config.
-          if (q.randomizationGroupId) {
+          if (q.randomizationMode === 'group' && q.randomizationGroupId) {
             config.randomizationGroupId = q.randomizationGroupId;
           }
           // Only radio and checkbox have the checkbox, and the app only
@@ -2267,7 +2332,7 @@ export default {
           if (q.randomizeAnswers && (q.type === 'radio' || q.type === 'checkbox')) {
             config.randomizeAnswers = true;
           }
-          if (q.randomPositionWithinQuestionnaire) {
+          if (q.randomizationMode === 'position') {
             config.randomPositionWithinQuestionnaire = true;
           }
           if (q.itemGroup) {
@@ -2352,19 +2417,162 @@ export default {
       }
     },
 
+    // What blocks the save, as {field, message}. The field names the input
+    // that turns red, the message goes in the list under the form. A method,
+    // so specs can call it on a plain object.
+    validationIssues() {
+      const issues = [];
+      const add = (field, message) => issues.push({ field, message });
+      const wholeNumber = (field, label) => {
+        if (!this.isWholeNumber(this.formData[field])) {
+          add(field, `${this.trans(label)}: ${this.trans('Enter a whole number.')}`);
+        }
+      };
+
+      if (!this.isEditMode && !this.formData.name) {
+        add('name', this.trans('Enter a questionnaire name.'));
+      }
+
+      if (this.showsAfterRepeating) {
+        if (!this.formData.show_after_repeating_quest_id) {
+          add('show_after_repeating_quest_id', this.trans('Select the repeating questionnaire to show this one after.'));
+        }
+        wholeNumber('show_after_amount', 'Minimum completions required');
+      } else if (this.dataDonationType === 'none') {
+        // A data donation questionnaire hides the date fields, and the
+        // server never sends its start date to the app, so it needs none.
+        if (this.formData.start_on_first_login) {
+          wholeNumber('start_hours_after_login', 'Delay after login (hours)');
+        } else if (!this.isEditMode && !this.formData.start_date_time.date) {
+          add('start_date', this.trans('Enter a start date, or start after the participant logs in.'));
+        }
+      }
+
+      if (this.formData.type === 'repeating') {
+        if (!this.isEditMode && !this.formData.use_dynamic_end_date && !this.formData.end_date_time.date) {
+          add('end_date', this.trans('Enter an end date.'));
+        }
+        wholeNumber('daily_interval_duration', 'Interval duration (hours)');
+        wholeNumber('min_break_between', 'Minimum Break Between Questionnaires (minutes)');
+        wholeNumber('max_daily_submits', 'Maximum Submissions per Day');
+        wholeNumber('max_total_submits', 'Submission Opportunities per Participant');
+        if (!this.isEditMode && this.numberOfIntervals > 0 && this.formData.max_daily_submits > this.numberOfIntervals) {
+          add('max_daily_submits', `${this.trans('Maximum Submissions per Day')}: ${this.trans('Cannot exceed number of intervals')} (${this.numberOfIntervals})`);
+        }
+      }
+
+      if (this.formData.questions.length === 0) {
+        add('questions', this.trans('Add at least one item.'));
+      }
+      this.formData.questions.forEach((question, index) => {
+        const item = this.trans('Item {number}').replace('{number}', index + 1);
+        for (const issue of this.questionIssues(question, index)) {
+          add(issue.field, `${item}: ${issue.message}`);
+        }
+      });
+
+      return issues;
+    },
+
+    // The red border of an input whose field blocks the save, after a save
+    // attempt and while the field is wrong. Important, so it wins over the
+    // input's own border colour.
+    errorBorder(field) {
+      return this.saveAttempted && this.fieldErrors[field] ? 'border-red-500!' : '';
+    },
+
+    itemErrorBorder(index, name) {
+      return this.errorBorder(`questions.${index}.${name}`);
+    },
+
     hasQuestionError(index) {
-      const question = this.formData.questions[index];
-      if (!question.text || !question.type) return true;
+      return this.questionIssues(this.formData.questions[index], index).length > 0;
+    },
+
+    // What blocks saving this question, as {field, message}. A whole number
+    // is only checked where save() sends the value.
+    questionIssues(question, index) {
+      const issues = [];
+      const add = (name, message) => issues.push({ field: `questions.${index}.${name}`, message });
+      const config = question.config || {};
+      const wholeNumber = (name, value, label) => {
+        if (!this.isWholeNumber(value)) {
+          add(name, `${this.trans(label)}: ${this.trans('Enter a whole number.')}`);
+        }
+      };
+
+      if (!question.text) add('text', this.trans('Enter the item text.'));
+      if (!question.type) add('type', this.trans('Choose an item type.'));
 
       if (this.showsOptions(question) && this.optionCount(question) < 2) {
-        return true;
+        add('answers', question.type === 'rangeValues'
+          ? this.trans('Add at least 2 labels.')
+          : this.trans('Add at least 2 answering options.'));
       }
 
-      if (question.type === 'fileUpload' && this.fileUploadLimitsMissing(question)) {
-        return true;
+      if (question.type === 'fileUpload') {
+        const message = this.trans('Set a maximum file size and at least one file format.');
+        if (this.fileUploadSizeMissing(question)) add('maxFileSize', message);
+        if (this.fileUploadFormatsMissing(question)) add('allowedFormats', message);
       }
 
-      return false;
+      if (question.type === 'number' || question.type === 'range') {
+        wholeNumber('minValue', config.minValue, 'Min Value');
+        wholeNumber('maxValue', config.maxValue, 'Max Value');
+      }
+      if (question.type === 'number' && config.maxDigits) {
+        wholeNumber('maxDigits', config.maxDigits, 'Max Digits (Optional)');
+      }
+      if (question.useTimer && (question.type !== 'display' || this.showsDisabledOptions(question))) {
+        wholeNumber('timerSeconds', question.timerSeconds, 'Time limit (seconds)');
+      }
+      if (question.type === 'photoUpload') {
+        wholeNumber('quality', config.photoUploadOptions?.quality, 'Quality (optional)');
+      }
+      if (question.type === 'audioUpload') {
+        wholeNumber('maxAudioLength', config.audioUploadOptions?.maxAudioLength, 'Max audio length (seconds, optional)');
+      }
+      if (question.type === 'videoUpload') {
+        wholeNumber('maxVideoLength', config.videoUploadOptions?.maxVideoLength, 'Max video length (seconds, optional)');
+      }
+
+      if (this.savesJump(question)) {
+        wholeNumber('jumpCondition', question.jumpCondition, 'Jump Condition (answer value)');
+        wholeNumber('jumpOver', question.jumpOver, 'Jump Over (number of items)');
+      }
+
+      if (question.randomizationMode === 'group' &&
+          !(Number.isInteger(question.randomizationGroupId) && question.randomizationGroupId >= 1)) {
+        add('randomizationGroupId', this.trans('Enter a whole number of at least 1 as the randomization group.'));
+      }
+
+      return issues;
+    },
+
+    // Empty counts as whole: an empty count field is optional. A saved value
+    // can come back as a string of digits.
+    isWholeNumber(value) {
+      if (value === '' || value === null || value === undefined) return true;
+      if (typeof value === 'string') return /^\s*-?\d+\s*$/.test(value);
+
+      return Number.isInteger(value);
+    },
+
+    // A group wins over a random position: the app ignores the position of
+    // an item in a group.
+    randomizationModeOf(question) {
+      if (question.randomizationGroupId) return 'group';
+      if (question.randomPositionWithinQuestionnaire) return 'position';
+      return 'none';
+    },
+
+    // Picking one randomization clears the other.
+    setRandomizationMode(question, mode) {
+      question.randomizationMode = mode;
+      question.randomPositionWithinQuestionnaire = mode === 'position';
+      if (mode !== 'group') {
+        question.randomizationGroupId = null;
+      }
     },
 
     async useProjectDates() {

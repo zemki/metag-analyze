@@ -133,7 +133,7 @@
 
         <!-- Fallback for unknown types -->
         <div v-else :style="readOnlyStyle">
-          <em>{{ trans('No editor for type') }} "{{ input.type }}"</em>
+          <em>{{ trans('No editor for type ":type"', { type: input.type }) }}</em>
         </div>
       </div>
 
@@ -151,6 +151,7 @@
 import { computed, reactive, ref, watch } from 'vue';
 import moment from 'moment';
 import Modal from './modal.vue';
+import { trans } from '@/utils/trans';
 import {
   scaleMin,
   scaleMax,
@@ -182,7 +183,7 @@ const props = defineProps({
   caseId: { type: [Number, String], required: true },
   projectInputs: { type: Array, default: () => [] },
   isMartProject: { type: Boolean, default: false },
-  entityLabel: { type: String, default: 'Media' },
+  entityLabel: { type: String, default: () => trans('Media') },
 });
 
 const emit = defineEmits(['close', 'saved']);
@@ -203,14 +204,6 @@ const errorMessage = ref('');
 const visibleInputs = computed(() =>
   (props.projectInputs ?? []).filter((i) => i && i.name && i.type !== 'mart')
 );
-
-function trans(key) {
-  if (typeof window.trans === 'undefined' || typeof window.trans[key] === 'undefined') {
-    return key;
-  }
-  if (window.trans[key] === '') return key;
-  return window.trans[key];
-}
 
 function cleanAnswers(input) {
   return (input.answers || []).filter((a) => a && String(a).trim() !== '');
@@ -265,7 +258,7 @@ function rightHint(input) {
   if (input.type === 'multiple choice') {
     const arr = form.inputs[input.name];
     const n = Array.isArray(arr) ? arr.filter((x) => x !== '' && x != null).length : 0;
-    return n > 0 ? `${n} selected` : '';
+    return n > 0 ? trans(':count selected', { count: n }) : '';
   }
   if (input.type === 'scale') {
     const v = form.inputs[input.name];

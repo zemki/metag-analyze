@@ -6,6 +6,7 @@
 import Highcharts from 'highcharts';
 import _ from 'lodash'; // Make sure this is installed
 import { mapState, useStore } from 'vuex';
+import { trans } from '@/utils/trans';
 
 // We don't need to import these modules here as they're already
 // loaded in app.js and available globally
@@ -204,7 +205,7 @@ export default {
                                Highcharts.dateFormat('%H:%M', e.point.high);
                   
                   // You can replace this with a custom modal or details panel
-                  alert(`Entry: ${entry.id}\nTime: ${time}`);
+                  alert(trans('Entry: :id\nTime: :time', { id: entry.id, time }));
                 }
               }
             }
@@ -269,18 +270,18 @@ export default {
           buttons: [{
             type: 'day',
             count: 1,
-            text: '1d'
+            text: trans('1d')
           }, {
             type: 'day',
             count: 3,
-            text: '3d'
+            text: trans('3d')
           }, {
             type: 'week',
             count: 1,
-            text: '1w'
+            text: trans('1w')
           }, {
             type: 'all',
-            text: 'All'
+            text: trans('All')
           }]
         },
         annotations: [{
@@ -473,7 +474,7 @@ export default {
           from: weekend,
           to: weekend + 2 * 24 * 60 * 60 * 1000,
           label: {
-            text: 'Weekend',
+            text: trans('Weekend'),
             style: {
               color: '#999',
               fontStyle: 'italic'
@@ -496,7 +497,7 @@ export default {
         dashStyle: 'Dash',
         zIndex: 5,
         label: {
-          text: 'Now',
+          text: trans('Now'),
           align: 'right',
           style: {
             color: '#f00',

@@ -24,7 +24,9 @@ class StatsOverview extends StatsOverviewWidget
         $cacheKey = 'dashboard_stats';
         $cacheDuration = 300; // 5 minutes
 
-        return Cache::remember($cacheKey, $cacheDuration, function () {
+        // Only the numbers are cached: the labels are built per request in
+        // the viewer's language.
+        $counts = Cache::remember($cacheKey, $cacheDuration, function () {
             // Get user counts by role
             $roles = Role::withCount('users')->get();
             $usersByRole = $roles->map(function ($role) {
@@ -68,7 +70,7 @@ class StatsOverview extends StatsOverviewWidget
             // Get media/files count
             $filesCount = Media::count();
 
-            return $this->buildStats(
+            return [
                 $totalUsers,
                 $userRolesDescription,
                 $totalProjects,
@@ -76,9 +78,18 @@ class StatsOverview extends StatsOverviewWidget
                 $nonMartProjectsCount,
                 $casesCount,
                 $entriesCount,
-                $filesCount
-            );
+                $filesCount,
+            ];
         });
+
+        // An entry holding anything other than the counts is rebuilt.
+        if (! is_array($counts) || ! is_int($counts[0] ?? null)) {
+            Cache::forget($cacheKey);
+
+            return $this->getStats();
+        }
+
+        return $this->buildStats(...$counts);
     }
 
     protected function buildStats(
@@ -93,25 +104,25 @@ class StatsOverview extends StatsOverviewWidget
     ): array {
 
         return [
-            Stat::make('Total Users', $totalUsers)
+            Stat::make(__('Total Users'), $totalUsers)
                 ->description($userRolesDescription)
                 ->descriptionIcon('heroicon-m-user-group')
                 ->color('success'),
 
-            Stat::make('Total Projects', $totalProjects)
-                ->description("MART: {$martProjectsCount} | Non-MART: {$nonMartProjectsCount}")
+            Stat::make(__('Total Projects'), $totalProjects)
+                ->description(__('MART: :mart | Non-MART: :nonMart', ['mart' => $martProjectsCount, 'nonMart' => $nonMartProjectsCount]))
                 ->descriptionIcon('heroicon-m-folder')
                 ->color('primary'),
 
-            Stat::make('Total Cases', $casesCount)
+            Stat::make(__('Total Cases'), $casesCount)
                 ->descriptionIcon('heroicon-m-clipboard-document-list')
                 ->color('warning'),
 
-            Stat::make('Total Entries', $entriesCount)
+            Stat::make(__('Total Entries'), $entriesCount)
                 ->descriptionIcon('heroicon-m-document-text')
                 ->color('info'),
 
-            Stat::make('Total Media Items', $filesCount)
+            Stat::make(__('Total Media Items'), $filesCount)
                 ->descriptionIcon('heroicon-m-paper-clip')
                 ->color('gray'),
         ];

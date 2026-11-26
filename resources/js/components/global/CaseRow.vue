@@ -32,10 +32,10 @@
             <circle cx="3.5" cy="12" r="1" />
             <circle cx="3.5" cy="18" r="1" />
           </svg>
-          {{ entryCount }} {{ entryCount === 1 ? 'entry' : 'entries' }}
+          {{ entryCount === 1 ? trans(':count entry', { count: entryCount }) : trans(':count entries', { count: entryCount }) }}
         </span>
         <span style="font-variant-numeric: tabular-nums;">
-          Created {{ formattedDate }}
+          {{ trans('Created :date', { date: formattedDate }) }}
         </span>
       </div>
     </div>
@@ -43,7 +43,7 @@
     <!-- Right side: action icons -->
     <div :style="actionsStyle" @click.stop>
       <!-- View (eye) — same as clicking the row -->
-      <CaseAction title="View case" tone="neutral" :disabled="!consultable" @click="onSelect">
+      <CaseAction :title="trans('View case')" tone="neutral" :disabled="!consultable" @click="onSelect">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
           <circle cx="12" cy="12" r="3" />
@@ -53,7 +53,7 @@
       <!-- Export -->
       <CaseAction
         v-if="canExport"
-        title="Export entries"
+        :title="trans('Export entries')"
         tone="neutral"
         @click="$emit('export', caseItem)"
       >
@@ -67,7 +67,7 @@
       <!-- QR (regular projects only) -->
       <CaseAction
         v-if="capabilities.showQRAction && caseItem.user"
-        :title="caseItem.qr_token_revoked_at ? 'QR code (revoked) — manage' : 'QR code'"
+        :title="caseItem.qr_token_revoked_at ? trans('QR code (revoked) — manage') : trans('QR code')"
         tone="neutral"
         @click="$emit('qr', caseItem)"
       >
@@ -85,7 +85,7 @@
       <!-- Close Early (regular projects, creator-only, non-completed) -->
       <CaseAction
         v-if="canCloseEarly"
-        title="Close case early"
+        :title="trans('Close case early')"
         tone="warning"
         @click="$emit('close-early', caseItem)"
       >
@@ -96,7 +96,7 @@
       </CaseAction>
 
       <!-- Delete -->
-      <CaseAction title="Delete case" tone="danger" @click="$emit('delete', caseItem)">
+      <CaseAction :title="trans('Delete case')" tone="danger" @click="$emit('delete', caseItem)">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M3 6h18" />
           <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
@@ -111,6 +111,7 @@
 
 <script setup>
 import { computed, ref } from 'vue';
+import { trans } from '@/utils/trans';
 import { useProjectCapabilities } from '../../utils/useProjectCapabilities.js';
 import StatusPill from './StatusPill.vue';
 import IDPill from './IDPill.vue';
@@ -180,7 +181,7 @@ const canCloseEarly = computed(() =>
 const userDisplayName = computed(() => {
   const u = props.caseItem.user;
   if (!u) return '—';
-  return u.email || u.name || `User #${u.id}`;
+  return u.email || u.name || trans('User #:id', { id: u.id });
 });
 
 const entryCount = computed(() => {

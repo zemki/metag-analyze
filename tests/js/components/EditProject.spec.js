@@ -5,6 +5,7 @@ import EditProject from '@/components/editproject.vue';
 // these specs cover the project settings around it.
 jest.mock('@/components/mart/MartQuestionnaireManager.vue', () => ({
   name: 'MartQuestionnaireManager',
+  props: ['projectId', 'editable', 'collectDataDonations'],
   render: () => null,
 }));
 
@@ -49,14 +50,14 @@ describe('EditProject minimum breaks', () => {
   });
 
   it('shows both minimum breaks on a MART project', () => {
-    const wrapper = mountWith(martInputs({ collectAndroidStats: true }));
+    const wrapper = mountWith(martInputs({ collectAndroidStats: true, collectDataDonations: true }));
 
     expect(androidBreak(wrapper).exists()).toBe(true);
     expect(donationBreak(wrapper).exists()).toBe(true);
   });
 
   it('shows the data donation break while Android stats are off', () => {
-    const wrapper = mountWith(martInputs({ collectAndroidStats: false }));
+    const wrapper = mountWith(martInputs({ collectAndroidStats: false, collectDataDonations: true }));
 
     expect(androidBreak(wrapper).exists()).toBe(false);
     expect(donationBreak(wrapper).exists()).toBe(true);
@@ -70,7 +71,7 @@ describe('EditProject minimum breaks', () => {
   });
 
   it('leaves both minimum breaks blank on a project without them', () => {
-    const wrapper = mountWith(martInputs({ collectAndroidStats: true }));
+    const wrapper = mountWith(martInputs({ collectAndroidStats: true, collectDataDonations: true }));
 
     expect(androidBreak(wrapper).element.value).toBe('');
     expect(donationBreak(wrapper).element.value).toBe('');
@@ -88,7 +89,7 @@ describe('EditProject minimum breaks', () => {
   });
 
   it('saves the minimum breaks as numbers', async () => {
-    const wrapper = mountWith(martInputs({ collectAndroidStats: true }));
+    const wrapper = mountWith(martInputs({ collectAndroidStats: true, collectDataDonations: true }));
     await donationBreak(wrapper).setValue('1.5');
     await androidBreak(wrapper).setValue('6');
 
@@ -123,7 +124,7 @@ describe('EditProject minimum breaks', () => {
   });
 
   it('loads back what it saved', async () => {
-    const wrapper = mountWith(martInputs({ collectAndroidStats: true }));
+    const wrapper = mountWith(martInputs({ collectAndroidStats: true, collectDataDonations: true }));
     await donationBreak(wrapper).setValue('2.5');
     await androidBreak(wrapper).setValue('4');
     await wrapper.vm.save();
@@ -235,5 +236,71 @@ describe('EditProject project ID', () => {
     const wrapper = mountWith(metagInputs);
 
     expect(wrapper.find('[data-test="project-id"]').exists()).toBe(false);
+  });
+});
+
+describe('EditProject collect data donations', () => {
+  const checkbox = (wrapper) => wrapper.find('input#collect-data-donations');
+  const manager = (wrapper) => wrapper.findComponent({ name: 'MartQuestionnaireManager' });
+
+  beforeEach(() => {
+    window.axios = { patch: jest.fn().mockResolvedValue({ data: 'Project updated' }) };
+  });
+
+  it('hides the data donation break while it is off', () => {
+    const wrapper = mountWith(martInputs({ collectDataDonations: false }));
+
+    expect(donationBreak(wrapper).exists()).toBe(false);
+  });
+
+  it('shows the data donation break when it is checked', async () => {
+    const wrapper = mountWith(martInputs({ collectDataDonations: false }));
+    await checkbox(wrapper).setValue(true);
+
+    expect(donationBreak(wrapper).exists()).toBe(true);
+  });
+
+  it('is off for a project without a break or a data donation questionnaire', () => {
+    const wrapper = mountWith(martInputs({}));
+
+    expect(checkbox(wrapper).element.checked).toBe(false);
+  });
+
+  it('is on for a project with a data donation break', () => {
+    const wrapper = mountWith(martInputs({ minBreakBetweenDataDonationQuestionnaires: 2 }));
+
+    expect(checkbox(wrapper).element.checked).toBe(true);
+  });
+
+  it('is on for a project with a data donation questionnaire', async () => {
+    const wrapper = mountWith(martInputs({}));
+    manager(wrapper).vm.$emit('loaded', [{ id: 1, is_android_data_donation: true }]);
+    await wrapper.vm.$nextTick();
+
+    expect(checkbox(wrapper).element.checked).toBe(true);
+  });
+
+  it('keeps a saved off over a data donation questionnaire', async () => {
+    const wrapper = mountWith(martInputs({ collectDataDonations: false }));
+    manager(wrapper).vm.$emit('loaded', [{ id: 1, is_ios_data_donation: true }]);
+    await wrapper.vm.$nextTick();
+
+    expect(checkbox(wrapper).element.checked).toBe(false);
+  });
+
+  it('passes the setting to the questionnaire manager', async () => {
+    const wrapper = mountWith(martInputs({}));
+    await checkbox(wrapper).setValue(true);
+
+    expect(manager(wrapper).props('collectDataDonations')).toBe(true);
+  });
+
+  it('saves the setting in the project options', async () => {
+    const wrapper = mountWith(martInputs({}));
+    await checkbox(wrapper).setValue(true);
+
+    const projectOptions = await savedProjectOptions(wrapper);
+
+    expect(projectOptions.collectDataDonations).toBe(true);
   });
 });

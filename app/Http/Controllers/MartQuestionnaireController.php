@@ -86,16 +86,18 @@ class MartQuestionnaireController extends Controller
             'notification_text' => 'nullable|string',
             'is_ios_data_donation' => 'nullable|boolean',
             'is_android_data_donation' => 'nullable|boolean',
-            'daily_interval_duration' => 'nullable|integer',
-            'min_break_between' => 'nullable|integer',
-            'max_daily_submits' => 'nullable|integer',
-            'max_total_submits' => 'nullable|integer',
+            'daily_interval_duration' => 'nullable|integer|min:1|max:24',
+            'min_break_between' => 'nullable|integer|min:0',
+            'max_daily_submits' => 'nullable|integer|min:1',
+            'max_total_submits' => 'nullable|integer|min:1',
             'daily_start_time' => 'nullable|string',
             'daily_end_time' => 'nullable|string',
             'quest_available_at' => 'nullable|in:startOfInterval,randomTimeWithinInterval',
             'show_after_repeating' => 'nullable|array',
+            'show_after_repeating.repeatingQuestId' => 'nullable|integer',
+            'show_after_repeating.showAfterAmount' => 'nullable|integer|min:1',
             'questions' => 'required|array',
-            'questions.*' => [$this->rangeValuesHaveTwoOptions(), $this->fileUploadHasLimits(), $this->displaySelectionHasTwoOptions(), $this->posterUrlIsAUrl(), $this->randomPositionIsABoolean()],
+            'questions.*' => [$this->rangeValuesHaveTwoOptions(), $this->fileUploadHasLimits(), $this->displaySelectionHasTwoOptions(), $this->posterUrlIsAUrl(), $this->randomPositionIsABoolean(), $this->configCountsAreWholeNumbers()],
             'questions.*.text' => 'required|string',
             'questions.*.image_url' => 'nullable|url|max:2048',
             'questions.*.video_url' => 'nullable|url|max:2048',
@@ -110,15 +112,7 @@ class MartQuestionnaireController extends Controller
         if ($isIos && $isAndroid) {
             return response()->json([
                 'success' => false,
-                'message' => 'A questionnaire can only be designated as iOS OR Android data donation, not both.',
-            ], 422);
-        }
-
-        // Reject start_on_first_login for repeating questionnaires
-        if ($validated['type'] === 'repeating' && ($validated['start_on_first_login'] ?? false)) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Start on first login is not supported for repeating questionnaires.',
+                'message' => __('A questionnaire can only be designated as iOS OR Android data donation, not both.'),
             ], 422);
         }
 
@@ -229,7 +223,7 @@ class MartQuestionnaireController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to create questionnaire: '.$e->getMessage(),
+                'message' => __('Failed to create questionnaire: :error', ['error' => $e->getMessage()]),
             ], 500);
         }
     }
@@ -247,7 +241,7 @@ class MartQuestionnaireController extends Controller
         if (! $mainProject) {
             return response()->json([
                 'success' => false,
-                'message' => 'Main project not found',
+                'message' => __('Main project not found'),
             ], 404);
         }
 
@@ -267,16 +261,18 @@ class MartQuestionnaireController extends Controller
             'notification_text' => 'nullable|string',
             'is_ios_data_donation' => 'nullable|boolean',
             'is_android_data_donation' => 'nullable|boolean',
-            'daily_interval_duration' => 'nullable|integer',
-            'min_break_between' => 'nullable|integer',
-            'max_daily_submits' => 'nullable|integer',
-            'max_total_submits' => 'nullable|integer',
+            'daily_interval_duration' => 'nullable|integer|min:1|max:24',
+            'min_break_between' => 'nullable|integer|min:0',
+            'max_daily_submits' => 'nullable|integer|min:1',
+            'max_total_submits' => 'nullable|integer|min:1',
             'daily_start_time' => 'nullable|string',
             'daily_end_time' => 'nullable|string',
             'quest_available_at' => 'nullable|in:startOfInterval,randomTimeWithinInterval',
             'show_after_repeating' => 'nullable|array',
+            'show_after_repeating.repeatingQuestId' => 'nullable|integer',
+            'show_after_repeating.showAfterAmount' => 'nullable|integer|min:1',
             'questions' => 'required|array',
-            'questions.*' => [$this->rangeValuesHaveTwoOptions(), $this->fileUploadHasLimits(), $this->displaySelectionHasTwoOptions(), $this->posterUrlIsAUrl(), $this->randomPositionIsABoolean()],
+            'questions.*' => [$this->rangeValuesHaveTwoOptions(), $this->fileUploadHasLimits(), $this->displaySelectionHasTwoOptions(), $this->posterUrlIsAUrl(), $this->randomPositionIsABoolean(), $this->configCountsAreWholeNumbers()],
             'questions.*.uuid' => 'nullable|string',
             'questions.*.text' => 'required|string',
             'questions.*.image_url' => 'nullable|url|max:2048',
@@ -292,17 +288,7 @@ class MartQuestionnaireController extends Controller
         if ($isIos && $isAndroid) {
             return response()->json([
                 'success' => false,
-                'message' => 'A questionnaire can only be designated as iOS OR Android data donation, not both.',
-            ], 422);
-        }
-
-        // Reject start_on_first_login for repeating questionnaires
-        $effectiveType = $validated['type'] ?? $schedule->type;
-        $effectiveStartOnLogin = $validated['start_on_first_login'] ?? ($schedule->timing_config['start_on_first_login'] ?? false);
-        if ($effectiveType === 'repeating' && $effectiveStartOnLogin) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Start on first login is not supported for repeating questionnaires.',
+                'message' => __('A questionnaire can only be designated as iOS OR Android data donation, not both.'),
             ], 422);
         }
 
@@ -315,7 +301,7 @@ class MartQuestionnaireController extends Controller
         if ($schedule->entries()->exists() && $this->movesSavedQuestions($schedule, $validated['questions'])) {
             return response()->json([
                 'success' => false,
-                'message' => 'This questionnaire already has answers, so its saved questions can\'t be moved: the app matches answers to questions by their position. Add new questions at the end.',
+                'message' => __('This questionnaire already has answers, so its saved items can\'t be moved: the app matches answers to items by their position. Add new items at the end.'),
             ], 422);
         }
 
@@ -388,7 +374,7 @@ class MartQuestionnaireController extends Controller
                     $question = MartQuestion::find($questionData['uuid']);
 
                     if (! $question || $question->schedule_id !== $schedule->id) {
-                        throw new \Exception("Question {$questionData['uuid']} not found in this schedule");
+                        throw new \Exception(__('Item :uuid not found in this questionnaire', ['uuid' => $questionData['uuid']]));
                     }
 
                     // Update question (automatically creates history and increments version)
@@ -402,7 +388,7 @@ class MartQuestionnaireController extends Controller
                     ]);
 
                     if (!$saved) {
-                        throw new \Exception("Failed to save question {$questionData['uuid']}");
+                        throw new \Exception(__('Failed to save item :uuid', ['uuid' => $questionData['uuid']]));
                     }
 
                     // Update position
@@ -502,7 +488,7 @@ class MartQuestionnaireController extends Controller
 
             $options = $question['config']['options'] ?? null;
             if (! is_array($options) || count($options) < 2) {
-                $fail('A slider with labels needs at least 2 options.');
+                $fail(__('A slider with labels needs at least 2 labels.'));
             }
         };
     }
@@ -531,19 +517,19 @@ class MartQuestionnaireController extends Controller
             $maxFileSize = $options['maxFileSize'] ?? null;
             $serverLimit = MartFile::MAX_FILE_SIZE / 1024 / 1024;
             if (! is_numeric($maxFileSize) || $maxFileSize < 1 || $maxFileSize > $serverLimit) {
-                $fail("A file upload needs a maximum file size from 1 to {$serverLimit} MB.");
+                $fail(__('A file upload needs a maximum file size from 1 to :limit MB.', ['limit' => $serverLimit]));
             }
 
             $formats = $options['allowedFormats'] ?? null;
             if (! is_array($formats) || $formats === []) {
-                $fail('A file upload needs at least one file format.');
+                $fail(__('A file upload needs at least one file format.'));
 
                 return;
             }
 
             foreach ($formats as $format) {
                 if (! in_array(MartFile::normaliseFileFormat($format), MartFile::FILE_UPLOAD_EXTENSIONS, true)) {
-                    $fail('A file upload can only allow ' . implode(', ', MartFile::FILE_UPLOAD_EXTENSIONS) . '.');
+                    $fail(__('A file upload can only allow :formats.', ['formats' => implode(', ', MartFile::FILE_UPLOAD_EXTENSIONS)]));
 
                     return;
                 }
@@ -574,7 +560,7 @@ class MartQuestionnaireController extends Controller
             }
 
             if (MartQuestion::displaySelectionType($config) === null) {
-                $fail('Answer options on a text-only item are single or multiple choice.');
+                $fail(__('Answering options on a text-only item are single or multiple choice.'));
 
                 return;
             }
@@ -582,7 +568,7 @@ class MartQuestionnaireController extends Controller
             $options = (array) ($config['options'] ?? []);
             $filledIn = array_filter($options, fn ($option) => is_string($option) && trim($option) !== '');
             if (count($options) < 2 || count($filledIn) !== count($options)) {
-                $fail('Answer options on a text-only item need at least 2 options, none of them blank.');
+                $fail(__('Answering options on a text-only item need at least 2 answering options, none of them blank.'));
             }
         };
     }
@@ -609,7 +595,7 @@ class MartQuestionnaireController extends Controller
             }
 
             if (! is_string($posterUrl) || ! Str::isUrl($posterUrl) || mb_strlen($posterUrl) > 2048) {
-                $fail('The poster image needs a valid URL of at most 2048 characters.');
+                $fail(__('The poster image needs a valid URL of at most 2048 characters.'));
             }
         };
     }
@@ -631,7 +617,40 @@ class MartQuestionnaireController extends Controller
 
             $randomPosition = $question['config']['randomPositionWithinQuestionnaire'] ?? null;
             if ($randomPosition !== null && ! is_bool($randomPosition)) {
-                $fail('Random position within questionnaire must be true or false.');
+                $fail(__('Random position within questionnaire must be true or false.'));
+            }
+        };
+    }
+
+    /**
+     * The config values the app reads as whole numbers: number and slider
+     * limits, max digits, timer seconds, photo quality, audio and video
+     * length, the jump and the randomization group. A whole-number string
+     * passes, as the editor sends jumpCondition as one ("0"). Slider step
+     * size, defaults and file sizes in MB can be decimals and aren't checked.
+     *
+     * On the whole question, like rangeValuesHaveTwoOptions(), so the other
+     * config keys are kept.
+     */
+    private function configCountsAreWholeNumbers(): \Closure
+    {
+        return function (string $attribute, $question, \Closure $fail) {
+            if (! is_array($question) || ! is_array($question['config'] ?? null)) {
+                return;
+            }
+
+            $fields = [
+                'min', 'max', 'maxDigits', 'timer.time',
+                'photoUploadOptions.quality', 'audioUploadOptions.maxAudioLength', 'videoUploadOptions.maxVideoLength',
+                'jump.jumpCondition', 'jump.jumpOver', 'randomizationGroupId',
+            ];
+            $number = (int) Str::afterLast($attribute, '.') + 1;
+
+            foreach ($fields as $field) {
+                $value = data_get($question['config'], $field);
+                if ($value !== null && (is_bool($value) || filter_var($value, FILTER_VALIDATE_INT) === false)) {
+                    $fail(__('Item :number: :field must be a whole number.', ['number' => $number, 'field' => $field]));
+                }
             }
         };
     }
@@ -649,7 +668,7 @@ class MartQuestionnaireController extends Controller
         if (! $mainProject) {
             return response()->json([
                 'success' => false,
-                'message' => 'Main project not found',
+                'message' => __('Main project not found'),
             ], 404);
         }
 
@@ -686,7 +705,7 @@ class MartQuestionnaireController extends Controller
         if (! $mainProject) {
             return response()->json([
                 'success' => false,
-                'message' => 'Main project not found',
+                'message' => __('Main project not found'),
             ], 404);
         }
 
@@ -713,7 +732,7 @@ class MartQuestionnaireController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Questionnaire deleted successfully',
+                'message' => __('Questionnaire deleted successfully'),
             ]);
         } catch (\Exception $e) {
             DB::connection('mart')->rollBack();
@@ -725,7 +744,7 @@ class MartQuestionnaireController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to delete questionnaire: ' . $e->getMessage(),
+                'message' => __('Failed to delete questionnaire: :error', ['error' => $e->getMessage()]),
             ], 500);
         }
     }

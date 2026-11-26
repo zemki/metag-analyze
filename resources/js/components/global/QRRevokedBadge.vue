@@ -1,5 +1,5 @@
 <template>
-  <span :style="badgeStyle" title="QR token revoked">QR revoked</span>
+  <span :style="badgeStyle" :title="trans('QR token revoked')">{{ trans('QR revoked') }}</span>
 </template>
 
 <script setup>

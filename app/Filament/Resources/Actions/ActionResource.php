@@ -23,17 +23,17 @@ class ActionResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return 'Activity Log';
+        return __('Activity Log');
     }
 
     public static function getModelLabel(): string
     {
-        return 'Action';
+        return __('Action');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return 'Actions';
+        return __('Actions');
     }
 
     public static function form(Schema $schema): Schema

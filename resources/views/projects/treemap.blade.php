@@ -3,7 +3,7 @@
 @section('content')
 <div class="container mx-auto px-4">
     <div class="mb-6">
-        <h1 class="text-3xl font-bold text-gray-800 mb-2">{{ $project->name }} - Treemap Visualization</h1>
+        <h1 class="text-3xl font-bold text-gray-800 mb-2">{{ __(':name - Treemap Visualization', ['name' => $project->name]) }}</h1>
         <p class="text-gray-600">{{ $project->description }}</p>
     </div>
 
@@ -19,28 +19,28 @@
     </div>
 
     <div class="mt-6 bg-gray-50 rounded-lg p-6">
-        <h2 class="text-xl font-semibold mb-4">About This Visualization</h2>
+        <h2 class="text-xl font-semibold mb-4">{{ __('About This Visualization') }}</h2>
         <div class="grid md:grid-cols-2 gap-6">
             <div>
-                <h3 class="font-semibold text-gray-700 mb-2">View Modes</h3>
+                <h3 class="font-semibold text-gray-700 mb-2">{{ __('View Modes') }}</h3>
                 <ul class="text-sm text-gray-600 space-y-1">
-                    <li>• <strong>Project Overview:</strong> Hierarchical view from project → cases → entities</li>
-                    <li>• <strong>Entity Type:</strong> Group data by {{ $project->use_entity ? ($project->entity_name ?: 'entity') : 'media' }} types</li>
-                    <li>• <strong>Temporal:</strong> Organize data by time periods (months → days)</li>
-                    <li>• <strong>Participant:</strong> View data grouped by participants/cases</li>
+                    <li>• <strong>{{ __('Project Overview:') }}</strong> {{ __('Hierarchical view from project → cases → entities') }}</li>
+                    <li>• <strong>{{ __('Entity Type:') }}</strong> {{ __('Group data by :type types', ['type' => $project->use_entity ? ($project->entity_name ?: __('entity')) : __('media')]) }}</li>
+                    <li>• <strong>{{ __('Temporal:') }}</strong> {{ __('Organize data by time periods (months → days)') }}</li>
+                    <li>• <strong>{{ __('Participant:') }}</strong> {{ __('View data grouped by participants/cases') }}</li>
                 </ul>
             </div>
             <div>
-                <h3 class="font-semibold text-gray-700 mb-2">Metrics</h3>
+                <h3 class="font-semibold text-gray-700 mb-2">{{ __('Metrics') }}</h3>
                 <ul class="text-sm text-gray-600 space-y-1">
-                    <li>• <strong>Entry Count:</strong> Number of data entries</li>
-                    <li>• <strong>Total Duration:</strong> Combined time span of entries</li>
-                    <li>• <strong>Unique Participants:</strong> Number of distinct cases/participants</li>
+                    <li>• <strong>{{ __('Entry Count:') }}</strong> {{ __('Number of data entries') }}</li>
+                    <li>• <strong>{{ __('Total Duration:') }}</strong> {{ __('Combined time span of entries') }}</li>
+                    <li>• <strong>{{ __('Unique Participants:') }}</strong> {{ __('Number of distinct cases/participants') }}</li>
                 </ul>
             </div>
         </div>
         <p class="text-sm text-gray-500 mt-4">
-            <strong>Tip:</strong> Click on any rectangle to drill down into more detailed data. Use the "Back" button to return to the previous level.
+            <strong>{{ __('Tip:') }}</strong> {{ __('Click on any rectangle to drill down into more detailed data. Use the "Back" button to return to the previous level.') }}
         </p>
     </div>
 
@@ -49,7 +49,7 @@
             <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
             </svg>
-            Back to Project
+            {{ __('Back to Project') }}
         </a>
         
         <div class="space-x-2">
@@ -57,19 +57,19 @@
                 <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                 </svg>
-                Export PNG
+                {{ __('Export PNG') }}
             </button>
             <button onclick="exportChart('pdf')" class="inline-flex items-center px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700">
                 <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                 </svg>
-                Export PDF
+                {{ __('Export PDF') }}
             </button>
             <button onclick="window.print()" class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
                 <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
                 </svg>
-                Print Page
+                {{ __('Print Page') }}
             </button>
         </div>
     </div>
@@ -99,10 +99,10 @@ function exportChart(format) {
                     scale: 2
                 });
             } else {
-                alert('Chart not ready for export. Please wait for the visualization to load.');
+                alert(@json(__('Chart not ready for export. Please wait for the visualization to load.')));
             }
         } else {
-            alert('Chart export functionality not available.');
+            alert(@json(__('Chart export functionality not available.')));
         }
     }
 }

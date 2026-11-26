@@ -10,12 +10,12 @@
       </svg>
     </div>
     <h3 :style="headingStyle">
-      {{ filtered ? 'No cases match your filters' : 'No cases yet' }}
+      {{ filtered ? trans('No cases match your filters') : trans('No cases yet') }}
     </h3>
     <p :style="bodyStyle">
       {{ filtered
-          ? 'Try clearing your search or status filter to see all cases in this project.'
-          : 'Create your first case to invite a participant. Each case generates a unique QR code so the participant can join via the MeTag App.'
+          ? trans('Try clearing your search or status filter to see all cases in this project.')
+          : trans('Create your first case to invite a participant. Each case generates a unique QR code so the participant can join via the MeTag App.')
       }}
     </p>
     <a v-if="!filtered && createUrl"
@@ -26,7 +26,7 @@
         <path d="M12 5v14" />
         <path d="M5 12h14" />
       </svg>
-      Create your first case
+      {{ trans('Create your first case') }}
     </a>
   </div>
 </template>

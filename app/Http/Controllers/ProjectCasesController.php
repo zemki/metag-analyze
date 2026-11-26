@@ -144,7 +144,7 @@ class ProjectCasesController extends Controller
         }
         $data['breadcrumb'] = [
             url($project->path()) => strlen($project->name) > 20 ? substr($project->name, 0, 20) . '...' : $project->name,
-            '#' => 'Create Case',
+            '#' => __('Create Case'),
         ];
         $data['project'] = $project;
 
@@ -191,8 +191,8 @@ class ProjectCasesController extends Controller
                 // The case is created either way; only say the invitation was
                 // delivered when it actually was.
                 $message .= $user->invitationMailFailed
-                    ? $user->email . " was added, but the invitation email could NOT be sent. \n"
-                    : $user->email . " has been invited. \n";
+                    ? __(':email was added, but the invitation email could NOT be sent.', ['email' => $user->email]) . " \n"
+                    : __(':email has been invited.', ['email' => $user->email]) . " \n";
             }
 
             foreach ($project->getInputs() as $object) {
@@ -296,10 +296,10 @@ class ProjectCasesController extends Controller
         if ($project->created_by == auth()->user()->id) {
             $case->delete();
         } else {
-            return response()->json(['message' => 'You can\'t delete this case'], 401);
+            return response()->json(['message' => __('You can\'t delete this case')], 401);
         }
 
-        return response()->json([self::MESSAGE => 'Case Deleted.'], 200);
+        return response()->json([self::MESSAGE => __('Case Deleted.')], 200);
     }
 
     /**
@@ -403,7 +403,7 @@ class ProjectCasesController extends Controller
             url('/') => 'Metag',
 
             $slug . $project->path() => $project->name,
-            '#' => 'Graph',
+            '#' => __('Graph'),
         ];
 
         return $data;
@@ -421,23 +421,23 @@ class ProjectCasesController extends Controller
 
         // Authorize user owns project
         if (auth()->user()->notOwnerNorInvited($project) && !auth()->user()->isAdmin()) {
-            return response()->json(['error' => 'Unauthorized'], 403);
+            return response()->json(['error' => __('Unauthorized')], 403);
         }
 
         // Validate project is NOT MART
         if ($project->isMartProject()) {
-            return response()->json(['error' => 'QR codes not available for MART projects'], 403);
+            return response()->json(['error' => __('QR codes not available for MART projects')], 403);
         }
 
         // Validate project is API v2
         $apiV2CutoffDate = \App\Setting::get('api_v2_cutoff_date');
         if ($apiV2CutoffDate && $project->created_at < $apiV2CutoffDate) {
-            return response()->json(['error' => 'QR codes only available for API v2 projects'], 403);
+            return response()->json(['error' => __('QR codes only available for API v2 projects')], 403);
         }
 
         // Validate case has assigned user
         if (!$case->user_id || !$case->user) {
-            return response()->json(['error' => 'Cannot generate QR code for case without assigned user'], 400);
+            return response()->json(['error' => __('Cannot generate QR code for case without assigned user')], 400);
         }
 
         // Check if any QR token already exists (valid or revoked), return it
@@ -510,7 +510,7 @@ class ProjectCasesController extends Controller
 
         // Authorize user owns project
         if (auth()->user()->notOwnerNorInvited($project) && !auth()->user()->isAdmin()) {
-            return response()->json(['error' => 'Unauthorized'], 403);
+            return response()->json(['error' => __('Unauthorized')], 403);
         }
 
         // Revoke existing QR if valid
@@ -534,7 +534,7 @@ class ProjectCasesController extends Controller
 
         // Authorize user owns project
         if (auth()->user()->notOwnerNorInvited($project) && !auth()->user()->isAdmin()) {
-            return response()->json(['error' => 'Unauthorized'], 403);
+            return response()->json(['error' => __('Unauthorized')], 403);
         }
 
         $reason = request('reason', 'Manually revoked');
@@ -546,7 +546,7 @@ class ProjectCasesController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'QR code revoked successfully'
+            'message' => __('QR code revoked successfully')
         ]);
     }
 
@@ -562,16 +562,16 @@ class ProjectCasesController extends Controller
 
         // Authorize user owns project
         if (auth()->user()->notOwnerNorInvited($project) && !auth()->user()->isAdmin()) {
-            return response()->json(['error' => 'Unauthorized'], 403);
+            return response()->json(['error' => __('Unauthorized')], 403);
         }
 
         // Check if QR code exists and is revoked
         if (!$case->qr_token_uuid) {
-            return response()->json(['error' => 'No QR code exists for this case'], 400);
+            return response()->json(['error' => __('No QR code exists for this case')], 400);
         }
 
         if (is_null($case->qr_token_revoked_at)) {
-            return response()->json(['error' => 'QR code is not revoked'], 400);
+            return response()->json(['error' => __('QR code is not revoked')], 400);
         }
 
         $case->update([
@@ -581,7 +581,7 @@ class ProjectCasesController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'QR code re-enabled successfully'
+            'message' => __('QR code re-enabled successfully')
         ]);
     }
 
@@ -598,12 +598,12 @@ class ProjectCasesController extends Controller
 
         // Authorize user owns project or is admin
         if (auth()->user()->notOwnerNorInvited($project) && !auth()->user()->isAdmin()) {
-            return response()->json(['error' => 'Unauthorized'], 403);
+            return response()->json(['error' => __('Unauthorized')], 403);
         }
 
         // Block MART projects (similar to QR code feature)
         if ($project->isMartProject()) {
-            return response()->json(['error' => 'Cannot close MART project cases early'], 403);
+            return response()->json(['error' => __('Cannot close MART project cases early')], 403);
         }
 
         // Validate math challenge answer
@@ -614,7 +614,7 @@ class ProjectCasesController extends Controller
         ]);
 
         if ((int)$request->math_answer !== (int)$request->expected_answer) {
-            return response()->json(['error' => 'Incorrect math answer'], 422);
+            return response()->json(['error' => __('Incorrect math answer')], 422);
         }
 
         // Parse the current duration string
@@ -646,7 +646,7 @@ class ProjectCasesController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Case closed successfully',
+            'message' => __('Case closed successfully'),
             'new_last_day' => $yesterday,
             'status' => $case->fresh()->getStatus()->value
         ]);

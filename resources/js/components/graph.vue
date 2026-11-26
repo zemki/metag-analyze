@@ -7,6 +7,7 @@
 import Highcharts from 'highcharts';
 import { v4 as uuidv4 } from 'uuid';
 import _ from 'lodash'; // Make sure this is installed
+import { trans } from '@/utils/trans';
 
 // We don't need to import these modules here as they're already
 // loaded in app.js and available globally
@@ -28,7 +29,7 @@ export default {
     },
     title: {
       type: String,
-      default: 'Chart'
+      default: () => trans('Chart')
     },
     availabledata: {
       type: [Array, Object],
@@ -189,11 +190,11 @@ export default {
           formatter: function() {
             return `<div style="min-width: 150px; padding: 5px;">
                       <b>${this.point.name}</b><br>
-                      <span style="color: #666;">Start:</span> ${Highcharts.dateFormat('%d %b %Y, %H:%M', this.point.start)}<br>
-                      <span style="color: #666;">End:</span> ${Highcharts.dateFormat('%d %b %Y, %H:%M', this.point.end)}<br>
-                      <span style="color: #666;">Duration:</span> ${this.point.duration}<br>
+                      <span style="color: #666;">${trans('Start:')}</span> ${Highcharts.dateFormat('%d %b %Y, %H:%M', this.point.start)}<br>
+                      <span style="color: #666;">${trans('End:')}</span> ${Highcharts.dateFormat('%d %b %Y, %H:%M', this.point.end)}<br>
+                      <span style="color: #666;">${trans('Duration:')}</span> ${this.point.duration}<br>
                       ${this.point.completed > 0 ? 
-                        `<span style="color: #666;">Progress:</span> 
+                        `<span style="color: #666;">${trans('Progress:')}</span> 
                          <div style="background:#eee;height:10px;border-radius:3px;margin:3px 0">
                            <div style="background:#50B432;height:10px;border-radius:3px;width:${this.point.completed}%"></div>
                          </div>` : ''}
@@ -227,18 +228,18 @@ export default {
           buttons: [{
             type: 'day',
             count: 1,
-            text: '1 day'
+            text: trans('1 day')
           }, {
             type: 'day',
             count: 3,
-            text: '3 days'
+            text: trans('3 days')
           }, {
             type: 'week',
             count: 1,
-            text: '1 week'
+            text: trans('1 week')
           }, {
             type: 'all',
-            text: 'All'
+            text: trans('All')
           }]
         },
         series: [{
@@ -309,7 +310,7 @@ export default {
           to: weekendEnd,
           color: 'rgba(240, 240, 240, 0.5)',
           label: {
-            text: 'Weekend',
+            text: trans('Weekend'),
             style: {
               color: '#999',
               fontStyle: 'italic'

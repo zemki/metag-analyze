@@ -34,6 +34,8 @@
 </template>
 
 <script>
+import { trans } from '@/utils/trans';
+
 export default {
     props: {
         title: {
@@ -46,11 +48,11 @@ export default {
         },
         confirmText: {
             type: String,
-            default: 'Confirm',
+            default: () => trans('Confirm'),
         },
         cancelText: {
             type: String,
-            default: 'Cancel',
+            default: () => trans('Cancel'),
         },
         danger: {
             type: Boolean,

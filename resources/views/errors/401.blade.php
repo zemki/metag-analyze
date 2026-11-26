@@ -1,11 +1,11 @@
 @extends('errors::minimal')
 
-@section('title', 'Error')
+@section('title', __('Error'))
 
 
 @section('message')
 <div class="w-1/3 p-2">
-    <img src="images/undraw_warning_cyit.svg" style="max-width: 150px;" alt="Warning!">
+    <img src="images/undraw_warning_cyit.svg" style="max-width: 150px;" alt="{{ __('Warning!') }}">
 </div>
 <p>
     <a class="btn btn--ios" href="https://apps.apple.com/de/app/metag/id1478391926">
@@ -21,7 +21,7 @@
         C14.0778809,8.4837646,14.5608521,12.7279663,17.5640259,13.8623047z M12.4625244,3.8076782
         c0.5775146-0.741333,1.0163574-1.7880859,0.8571167-2.857666c-0.9436035,0.0653076-2.0470581,0.6651611-2.6912842,1.4477539 C10.0437012,3.107605,9.56073,4.1605835,9.7486572,5.1849365C10.7787476,5.2164917,11.8443604,4.6011963,12.4625244,3.8076782z" />
         </svg>
-        <span class="btn__text">Download on the</span>
+        <span class="btn__text">{{ __('Download on the') }}</span>
         <span class="btn__storename">App Store</span>
     </a>
     <a class="btn btn--android"
@@ -34,7 +34,7 @@
             C17.7927856,10.8155518,17.9656372,10.5287476,18,10.2279053C17.9656372,9.927063,17.7927856,9.6402588,17.4795532,9.4819336z
              M13.3649292,7.1592407L4.1452026,1.954834l6.8656616,7.609314L13.3649292,7.1592407z" />
         </svg>
-        <span class="btn__text">Get it on</span>
+        <span class="btn__text">{{ __('Get it on') }}</span>
         <span class="btn__storename">Google Play</span>
     </a>
 </p>

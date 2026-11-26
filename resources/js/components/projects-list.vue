@@ -3,7 +3,7 @@
     <!-- Leave Project Modal -->
     <Modal
         v-if="showLeaveProjectModal"
-        title="Confirm Leave"
+        :title="trans('Confirm Leave')"
         :visible="showLeaveProjectModal"
         @confirm="detachUser"
         @cancel="closeLeaveProjectModal"
@@ -14,19 +14,19 @@
     <!-- Duplicate Project Modal -->
     <Modal
         v-if="showDuplicateProjectModal"
-        title="Confirm Duplicate"
+        :title="trans('Confirm Duplicate')"
         :visible="showDuplicateProjectModal"
         @confirm="duplicatestudy"
         @cancel="closeDuplicateModal"
     >
-      {{ trans('Do you want to duplicate the project ') }} {{ duplicateProjectName }} ?
+      {{ trans('Do you want to duplicate the project :name ?', { name: duplicateProjectName }) }}
     </Modal>
     <!-- Delete Project Modal -->
     <Modal
         v-if="showDeleteProjectModal"
-        title="Confirm Delete"
+        :title="trans('Confirm Delete')"
         :visible="showDeleteProjectModal"
-        confirm-text="Delete Project"
+        :confirm-text="trans('Delete Project')"
         :danger="true"
         @confirm="deleteStudy"
         @cancel="closeDeleteProjectModal"
@@ -67,7 +67,7 @@
             <input v-model="onlyInvitation" id="invites" aria-describedby="invites-description"
                    name="invites" type="checkbox"
                    class="w-4 h-4 text-blue-500 border-gray-300 rounded focus:ring-blue-500"/>
-            <label for="invites" class="ml-2 text-sm font-medium text-gray-700">Only Invitations</label>
+            <label for="invites" class="ml-2 text-sm font-medium text-gray-700">{{ trans('Only Invitations') }}</label>
           </div>
           <div class="w-64">
             <label for="search-studies" class="sr-only">{{ trans("Search Projects") }}</label>
@@ -110,7 +110,7 @@
                   <svg class="-ml-0.5 mr-1.5 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
                   </svg>
-                  MART Project
+                  {{ trans('MART Project') }}
                 </span>
                 <span 
                   v-else
@@ -119,7 +119,7 @@
                   <svg class="-ml-0.5 mr-1.5 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
                   </svg>
-                  Standard Project
+                  {{ trans('Standard Project') }}
                 </span>
               </div>
             </div>
@@ -136,8 +136,8 @@
             <div
                 class="max-w-sm p-2 text-sm text-left text-gray-500 lex bg-zinc-100"
             >
-              Cases N°: {{ Project.casescount }}<br/>
-              Overall Entries N°: {{ Project.entries }}
+              {{ trans('Cases N°: :count', { count: Project.casescount ?? '' }) }}<br/>
+              {{ trans('Overall Entries N°: :count', { count: Project.entries ?? '' }) }}
             </div>
             <span
                 v-if="!Project.authiscreator"
@@ -150,14 +150,14 @@
               >
                 <circle cx="4" cy="4" r="3"/>
               </svg>
-              {{ trans("Invited By") }} {{ Project.owner }}
+              {{ trans("Invited By :owner", { owner: Project.owner }) }}
             </span>
           </div>
 
           <div class="flex flex-col items-end space-y-3 flex-shrink-0 sm:flex z-40">
             <div class="space-y-2 w-full">
               <a
-                  title="manage Project"
+                  :title="trans('manage Project')"
                   :href="productionUrl + '/projects/' + Project.id"
                   class="block text-center w-full px-3 py-1.5 text-sm font-medium text-white bg-blue-500 border border-transparent rounded-md shadow-xs cursor-pointer hover:bg-blue-700 hover:text-indigo-200 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
               >
@@ -195,6 +195,7 @@
 <script>
 import Modal from "./global/modal.vue";
 import { emitter } from '../emitter.js';
+import { trans } from '@/utils/trans';
 
 export default {
   name: "ProjectsList",
@@ -251,15 +252,7 @@ export default {
   mounted() {
   },
   methods: {
-    trans(key) {
-      // Translation helper
-      if (typeof window.trans === 'undefined' || typeof window.trans[key] === 'undefined') {
-        return key;
-      } else {
-        if (window.trans[key] === "") return key;
-        return window.trans[key];
-      }
-    },
+    trans,
     confirmLeaveProject(userToDetach, studyId) {
       this.leaveProjectStudyId = studyId;
       this.leaveProjectUserId = userToDetach.id;
@@ -283,7 +276,7 @@ export default {
           })
           .catch((error) => {
             self.showSnackbarMessage(
-                "There was an error during the request - refresh page and try again"
+                self.trans("There was an error during the request - refresh page and try again")
             );
           });
     },
@@ -320,7 +313,7 @@ export default {
             console.error(error);
             self.loading = false;
             self.showSnackbarMessage(
-                "There was an error during the request - refresh page and try again"
+                self.trans("There was an error during the request - refresh page and try again")
             );
           });
     },
@@ -350,7 +343,7 @@ export default {
           })
           .catch((error) => {
             self.loading = false;
-            self.showSnackbarMessage(error.response?.data || "Error deleting project");
+            self.showSnackbarMessage(error.response?.data || self.trans("Error deleting project"));
           });
     },
     closeDeleteProjectModal() {

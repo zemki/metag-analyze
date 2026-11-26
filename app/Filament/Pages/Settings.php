@@ -24,6 +24,12 @@ class Settings extends Page implements HasForms
 
     public ?array $data = [];
 
+    /** Second lock next to the panel's admin check, on every Livewire request too. */
+    public static function canAccess(): bool
+    {
+        return (bool) auth()->user()?->isAdmin();
+    }
+
     public static function getNavigationIcon(): ?string
     {
         return 'heroicon-o-cog-6-tooth';
@@ -31,12 +37,12 @@ class Settings extends Page implements HasForms
 
     public static function getNavigationLabel(): string
     {
-        return 'Settings';
+        return __('Settings');
     }
 
     public function getTitle(): string
     {
-        return 'Settings';
+        return __('Settings');
     }
 
     public function mount(): void
@@ -59,66 +65,66 @@ class Settings extends Page implements HasForms
                 Grid::make(2)
                     ->schema([
                         Checkbox::make('mart_enabled')
-                            ->label('Enable MART Projects')
-                            ->helperText('Allow users to create MART (Mobile Assessment Research Tool) projects'),
+                            ->label(__('Enable MART Projects'))
+                            ->helperText(__('Allow users to create MART (Mobile Assessment Research Tool) projects')),
 
                         Placeholder::make('mart_warning')
                             ->label('')
                             ->content(new HtmlString('
                                 <div class="rounded-lg border border-warning-400 bg-warning-50 dark:bg-warning-950 dark:border-warning-700 p-4 text-sm">
-                                    <p class="font-semibold text-warning-700 dark:text-warning-400">⚠️ Database Required</p>
-                                    <p class="mt-1 text-warning-600 dark:text-warning-500">MART requires a separate database. Before enabling:</p>
+                                    <p class="font-semibold text-warning-700 dark:text-warning-400">⚠️ ' . e(__('Database Required')) . '</p>
+                                    <p class="mt-1 text-warning-600 dark:text-warning-500">' . e(__('MART requires a separate database. Before enabling:')) . '</p>
                                     <ol class="list-decimal ml-5 mt-2 text-warning-600 dark:text-warning-500 space-y-1">
-                                        <li>Create a new MySQL database for MART</li>
-                                        <li>Configure DB_MART_* variables in .env</li>
-                                        <li>Run: php artisan migrate</li>
+                                        <li>' . e(__('Create a new MySQL database for MART')) . '</li>
+                                        <li>' . e(__('Configure DB_MART_* variables in .env')) . '</li>
+                                        <li>' . e(__('Run: php artisan migrate')) . '</li>
                                     </ol>
                                 </div>
                             ')),
                     ]),
 
                 TextInput::make('max_studies_per_user')
-                    ->label('Max Studies Per User')
-                    ->helperText('Maximum number of projects a user can create')
+                    ->label(__('Max Studies Per User'))
+                    ->helperText(__('Maximum number of projects a user can create'))
                     ->numeric()
                     ->minValue(1)
                     ->maxValue(1000)
                     ->required(),
 
                 DatePicker::make('api_v2_cutoff_date')
-                    ->label('API V2 Cutoff Date')
-                    ->helperText('Projects created before this date use API v1 (media field), after use API v2 (entity field)')
+                    ->label(__('API V2 Cutoff Date'))
+                    ->helperText(__('Projects created before this date use API v1 (media field), after use API v2 (entity field)'))
                     ->required()
                     ->displayFormat('Y-m-d')
                     ->format('Y-m-d'),
 
                 TextInput::make('api_max_login_attempts')
-                    ->label('API Max Login Attempts')
-                    ->helperText('Maximum failed login attempts before lockout (applies to web and standard API login)')
+                    ->label(__('API Max Login Attempts'))
+                    ->helperText(__('Maximum failed login attempts before lockout (applies to web and standard API login)'))
                     ->numeric()
                     ->minValue(3)
                     ->maxValue(20)
                     ->required(),
 
                 TextInput::make('api_lockout_duration')
-                    ->label('API Lockout Duration (minutes)')
-                    ->helperText('How long users are locked out after exceeding max API login attempts')
+                    ->label(__('API Lockout Duration (minutes)'))
+                    ->helperText(__('How long users are locked out after exceeding max API login attempts'))
                     ->numeric()
                     ->minValue(5)
                     ->maxValue(120)
                     ->required(),
 
                 TextInput::make('mart_max_login_attempts')
-                    ->label('MART Max Login Attempts')
-                    ->helperText('Maximum failed login attempts before lockout for MART mobile app login')
+                    ->label(__('MART Max Login Attempts'))
+                    ->helperText(__('Maximum failed login attempts before lockout for MART mobile app login'))
                     ->numeric()
                     ->minValue(3)
                     ->maxValue(20)
                     ->required(),
 
                 TextInput::make('mart_lockout_duration')
-                    ->label('MART Lockout Duration (minutes)')
-                    ->helperText('How long MART users are locked out after exceeding max login attempts')
+                    ->label(__('MART Lockout Duration (minutes)'))
+                    ->helperText(__('How long MART users are locked out after exceeding max login attempts'))
                     ->numeric()
                     ->minValue(5)
                     ->maxValue(120)
@@ -144,8 +150,8 @@ class Settings extends Page implements HasForms
 
         Notification::make()
             ->success()
-            ->title('Settings saved')
-            ->body('Your settings have been saved successfully.')
+            ->title(__('Settings saved'))
+            ->body(__('Your settings have been saved successfully.'))
             ->send();
     }
 }

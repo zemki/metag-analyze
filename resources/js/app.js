@@ -18,6 +18,7 @@ import gantt from "highcharts/modules/gantt";
 import stock from "highcharts/modules/stock";
 import treemap from "highcharts/modules/treemap";
 import { emitter } from "./emitter";
+import { trans } from "./utils/trans";
 
 // The global event emitter lives in ./emitter.js; import it from there, never
 // from this entry file (see the note in emitter.js).
@@ -84,10 +85,10 @@ const app = createApp({
       selectedEntriesData: [],
       showentriestable: false,
       errormessages: {
-        namemissing: "name is required. <br>",
-        inputnamemissing: "input name is required. <br>",
-        inputtypemissing: "input type is required. <br>",
-        multipleinputnoanswer: "provide a valid number of answers. <br>",
+        namemissing: trans("name is required.") + " <br>",
+        inputnamemissing: trans("input name is required.") + " <br>",
+        inputtypemissing: trans("input type is required.") + " <br>",
+        multipleinputnoanswer: trans("provide a valid number of answers.") + " <br>",
       },
       newcase: {
         name: "",
@@ -252,10 +253,10 @@ const app = createApp({
         .then((response) => {
           this.newuser.emailexist = response.data;
           if (response.data) {
-            this.newuser.emailexistmessage = "This user will be invited.";
+            this.newuser.emailexistmessage = this.trans("This user will be invited.");
           } else {
             this.newuser.emailexistmessage =
-              "This user is not registered, an invitation email will be sent.";
+              this.trans("This user is not registered, an invitation email will be sent.");
           }
         })
         .catch((error) => {
@@ -748,10 +749,10 @@ const app = createApp({
       const self = this;
       self.newcase.response = "";
       if (this.newcase.name === "") {
-        this.newcase.response += "Enter a case name <br>";
+        this.newcase.response += this.trans("Enter a case name") + " <br>";
       }
       if (this.newcase.name.length > 200) {
-        this.newcase.response += "Case name is too long <br>";
+        this.newcase.response += this.trans("Case name is too long") + " <br>";
       }
       if (this.newcase.response !== "") {
         e.preventDefault();
@@ -761,19 +762,19 @@ const app = createApp({
       const self = this;
       self.newproject.response = "";
       if (this.newproject.name === "") {
-        this.newproject.response += "Enter a project name <br>";
+        this.newproject.response += this.trans("Enter a project name") + " <br>";
       }
 
       if (this.newproject.name.length > 200) {
-        this.newproject.response += "Project name is too long <br>";
+        this.newproject.response += this.trans("Project name is too long") + " <br>";
       }
 
       if (this.newproject.description === "") {
-        this.newproject.response += "Enter a project description <br>";
+        this.newproject.response += this.trans("Enter a project description") + " <br>";
       }
 
       if (this.newproject.description.length > 255) {
-        this.newproject.response += "Description is too long <br>";
+        this.newproject.response += this.trans("Description is too long") + " <br>";
       }
 
       // if(this.newproject.media.length === 0 || this.newproject.media[0] === "")this.newproject.response +="Enter the list of media<br>";
@@ -788,7 +789,7 @@ const app = createApp({
       );
 
       if (onlyOneAudio.length > 1)
-        this.newproject.response += "Please pick only one audio<br>";
+        this.newproject.response += this.trans("Please pick only one audio") + "<br>";
 
       // Replace _.forEach with native forEach
       this.newproject.inputs.forEach((value) => {
@@ -798,11 +799,11 @@ const app = createApp({
           value.type !== "scale" &&
           value.type !== "audio recording"
         ) {
-          self.newproject.response += "Enter answers for each input<br>";
+          self.newproject.response += self.trans("Enter answers for each input") + "<br>";
         }
 
         if (value.name === "") {
-          self.newproject.response += "Enter a name for each input. <br>";
+          self.newproject.response += self.trans("Enter a name for each input.") + " <br>";
         }
       });
 
@@ -838,7 +839,9 @@ const app = createApp({
         })
         .catch((error) => {
           self.showSnackbarMessage(
-            "There was an error during the request - refresh page and try again"
+            self.trans(
+              "There was an error during the request - refresh page and try again"
+            )
           );
         });
     },
@@ -854,25 +857,7 @@ const app = createApp({
     switchFormatter() {
       this.$store.commit("switchFormatter", false);
     },
-    trans(key) {
-      // Ensure window.trans exists and is an object
-      if (!window.trans || typeof window.trans !== "object") {
-        window.trans = {};
-      }
-
-      if (typeof key !== "string") {
-        return "";
-      }
-
-      // Return the translation if available, otherwise return the key itself
-      if (
-        typeof window.trans[key] === "undefined" ||
-        window.trans[key] === ""
-      ) {
-        return key;
-      }
-      return window.trans[key];
-    },
+    trans,
   },
   provide() {
     return {
@@ -884,22 +869,7 @@ const app = createApp({
 // Add global properties for Vue 3
 app.config.globalProperties.productionUrl = getProductionUrl();
 app.config.globalProperties.emitter = emitter;
-app.config.globalProperties.trans = function (key) {
-  // Ensure window.trans exists and is an object
-  if (!window.trans || typeof window.trans !== "object") {
-    window.trans = {};
-  }
-
-  if (typeof key !== "string") {
-    return "";
-  }
-
-  // Return the translation if available, otherwise return the key itself
-  if (typeof window.trans[key] === "undefined" || window.trans[key] === "") {
-    return key;
-  }
-  return window.trans[key];
-};
+app.config.globalProperties.trans = trans;
 
 // Use the store
 app.use(store);

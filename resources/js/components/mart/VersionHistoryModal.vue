@@ -11,7 +11,7 @@
           <div class="flex items-center justify-between">
             <div>
               <h3 class="text-lg leading-6 font-medium text-gray-900">
-                {{ trans('Question Version History') }}
+                {{ trans('Item Version History') }}
               </h3>
               <p class="mt-1 text-sm text-gray-500">
                 {{ schedule.name }}
@@ -73,7 +73,7 @@
                   </span>
                 </div>
                 <span class="text-xs text-gray-600">
-                  {{ schedule.questions ? schedule.questions.length : 0 }} {{ trans('questions') }}
+                  {{ schedule.questions ? schedule.questions.length : 0 }} {{ trans('items') }}
                 </span>
               </div>
 
@@ -98,7 +98,7 @@
                           {{ trans('Required') }}
                         </span>
                         <span v-if="question.config && question.config.options" class="inline-flex items-center px-2 py-0.5 rounded bg-blue-100 text-blue-700">
-                          {{ question.config.options.length }} {{ trans('options') }}
+                          {{ question.config.options.length }} {{ trans('answering options') }}
                         </span>
                       </div>
                     </div>
@@ -110,7 +110,7 @@
                   @click="toggleExpand(currentVersion)"
                   class="mt-3 text-sm text-blue-600 hover:text-blue-800 font-medium"
               >
-                {{ expandedVersion === currentVersion ? trans('Hide Questions') : trans('Show Questions') }}
+                {{ expandedVersion === currentVersion ? trans('Hide Items') : trans('Show Items') }}
               </button>
             </div>
 
@@ -130,7 +130,7 @@
                   </span>
                 </div>
                 <span class="text-xs text-gray-600">
-                  {{ entry.questions ? entry.questions.length : 0 }} {{ trans('questions') }}
+                  {{ entry.questions ? entry.questions.length : 0 }} {{ trans('items') }}
                 </span>
               </div>
 
@@ -152,7 +152,7 @@
                           {{ trans('Required') }}
                         </span>
                         <span v-if="question.config && question.config.options" class="inline-flex items-center px-2 py-0.5 rounded bg-blue-100 text-blue-700">
-                          {{ question.config.options.length }} {{ trans('options') }}
+                          {{ question.config.options.length }} {{ trans('answering options') }}
                         </span>
                       </div>
                     </div>
@@ -164,7 +164,7 @@
                   @click="toggleExpand(entry.version)"
                   class="mt-3 text-sm text-blue-600 hover:text-blue-800 font-medium"
               >
-                {{ expandedVersion === entry.version ? trans('Hide Questions') : trans('Show Questions') }}
+                {{ expandedVersion === entry.version ? trans('Hide Items') : trans('Show Items') }}
               </button>
             </div>
           </div>
@@ -290,7 +290,7 @@ export default {
     },
 
     formatDate(dateString) {
-      if (!dateString) return 'N/A';
+      if (!dateString) return this.trans('N/A');
 
       try {
         const date = new Date(dateString);

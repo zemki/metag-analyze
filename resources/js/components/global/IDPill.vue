@@ -1,5 +1,5 @@
 <template>
-  <span :style="pillStyle">ID: {{ id }}</span>
+  <span :style="pillStyle">{{ trans('ID: :id', { id }) }}</span>
 </template>
 
 <script setup>

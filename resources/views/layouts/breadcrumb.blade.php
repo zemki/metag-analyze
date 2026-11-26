@@ -1,6 +1,6 @@
 @if($breadcrumb)
 <!-- This example requires Tailwind CSS v2.0+ -->
-<nav class="flex justify-center py-2" aria-label="Breadcrumb">
+<nav class="flex justify-center py-2" aria-label="{{ __('Breadcrumb') }}">
     <ol role="list" class="flex items-center space-x-4">
         <li>
             <div>
@@ -12,7 +12,7 @@
                             d="M9.293 2.293a1 1 0 011.414 0l7 7A1 1 0 0117 11h-1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-3a1 1 0 00-1-1H9a1 1 0 00-1 1v3a1 1 0 01-1 1H5a1 1 0 01-1-1v-6H3a1 1 0 01-.707-1.707l7-7z"
                             clip-rule="evenodd" />
                     </svg>
-                    <span class="sr-only">Home</span>
+                    <span class="sr-only">{{ __('Home') }}</span>
                 </a>
             </div>
         </li>

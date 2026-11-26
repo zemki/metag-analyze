@@ -1,5 +1,7 @@
 // Import any global test utilities
 import '@testing-library/jest-dom';
+import { config } from '@vue/test-utils';
+import { trans } from '@/utils/trans';
 import { emitter, viteEnv } from './mocks/app';
 import { TextEncoder, TextDecoder } from 'util';
 
@@ -38,6 +40,9 @@ global.window.matchMedia = jest.fn().mockImplementation(query => ({
 
 // Mock window.trans
 global.window.trans = {};
+
+// Components call the global trans(key); in tests it returns the English key
+config.global.mocks = { ...config.global.mocks, trans };
 
 // Mock localStorage
 const localStorageMock = (function() {

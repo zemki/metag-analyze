@@ -33,10 +33,10 @@
 
         @endif
         <div>
-            <img class="w-auto h-24 mx-auto" src="{{config('utilities.base64logo')}}" alt="Mesort Logo">
+            <img class="w-auto h-24 mx-auto" src="{{config('utilities.base64logo')}}" alt="{{ __('Mesort Logo') }}">
             <h1 class="mt-6 text-3xl font-extrabold text-center text-gray-900">{{__('Reset Password')}}</h1>
             <p class="mt-2 text-sm text-center text-gray-600">
-                Or
+                {{ __('Or') }}
                 <a href="{{url('login')}}" class="font-medium text-blue-500 hover:text-blue-700"> {{__('Login')}}
                 </a>
             </p>

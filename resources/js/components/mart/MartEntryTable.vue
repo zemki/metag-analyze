@@ -3,12 +3,12 @@
     <table class="min-w-full text-sm text-gray-900">
       <thead class="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
         <tr>
-          <th class="w-10 px-2 py-2"><span class="sr-only">Answers</span></th>
-          <th class="px-3 py-2 text-left font-medium">Start</th>
-          <th class="px-3 py-2 text-left font-medium">End</th>
-          <th class="px-3 py-2 text-left font-medium">Duration</th>
-          <th class="px-3 py-2 text-left font-medium">Questionnaire</th>
-          <th class="px-3 py-2 text-left font-medium">Answered</th>
+          <th class="w-10 px-2 py-2"><span class="sr-only">{{ trans('Answers') }}</span></th>
+          <th class="px-3 py-2 text-left font-medium">{{ trans('Start') }}</th>
+          <th class="px-3 py-2 text-left font-medium">{{ trans('End') }}</th>
+          <th class="px-3 py-2 text-left font-medium">{{ trans('Duration') }}</th>
+          <th class="px-3 py-2 text-left font-medium">{{ trans('Questionnaire') }}</th>
+          <th class="px-3 py-2 text-left font-medium">{{ trans('Answered') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -19,7 +19,7 @@
                 type="button"
                 class="rounded p-1 text-gray-500 hover:bg-gray-100 hover:text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 :aria-expanded="isOpen(entry) ? 'true' : 'false'"
-                :aria-label="isOpen(entry) ? 'Hide answers' : 'Show answers'"
+                :aria-label="isOpen(entry) ? trans('Hide answers') : trans('Show answers')"
                 @click="toggle(entry)"
               >
                 <svg
@@ -56,7 +56,7 @@
                   </dd>
                 </div>
               </dl>
-              <p v-else class="text-sm text-gray-500">No answers stored for this submission.</p>
+              <p v-else class="text-sm text-gray-500">{{ trans('No answers stored for this submission.') }}</p>
             </td>
           </tr>
         </template>

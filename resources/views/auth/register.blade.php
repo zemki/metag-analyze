@@ -5,11 +5,11 @@
     <div class="flex items-center justify-center min-h-screen bg-gray-50 px-4 py-12 sm:px-6 lg:px-8">
         <div class="max-w-md w-full space-y-8">
             <div>
-                <img class="mx-auto h-24 w-auto" src="{{ config('utilities.base64logo') }}" alt="Metag Analyze Logo">
+                <img class="mx-auto h-24 w-auto" src="{{ config('utilities.base64logo') }}" alt="{{ __('Metag Analyze Logo') }}">
                 <h2 class="mt-6 text-center text-3xl font-extrabold text-gray-900">{{ __('Register to Metag Analyze') }}</h2>
                 <p class="mt-2 text-center text-sm text-gray-600">
-                    Or
-                    <a href="{{ url('login') }}" class="font-medium text-blue-600 hover:text-blue-500"> Login </a>
+                    {{ __('Or') }}
+                    <a href="{{ url('login') }}" class="font-medium text-blue-600 hover:text-blue-500"> {{ __('Login') }} </a>
                 </p>
             </div>
             <form class="mt-8 space-y-6" action="{{ route('register') }}" method="POST">
@@ -21,7 +21,7 @@
                         <input id="email-address" name="email" type="email" autocomplete="email" required
                                value="{{ old('email') }}"
                                class="relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-t-md focus:outline-hidden focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm"
-                               placeholder="Email address">
+                               placeholder="{{ __('Email address') }}">
                     </div>
                     <div class="pt-2">
                         <label for="password" class="sr-only">{{ __('Password') }}</label>

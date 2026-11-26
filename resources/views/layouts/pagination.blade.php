@@ -39,7 +39,7 @@
 
     <a href="{{ $paginator->nextPageUrl() }}"
       class="relative inline-flex items-center px-2 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-r-md hover:bg-gray-50">
-      <span class="sr-only">Next</span>
+      <span class="sr-only">{{ __('Next') }}</span>
       <!-- Heroicon name: solid/chevron-right -->
       <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"
         aria-hidden="true">

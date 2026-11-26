@@ -5,7 +5,7 @@
       <div>
         <h3 class="text-lg font-medium text-gray-900">{{ trans('Questionnaires') }}</h3>
         <p class="mt-2 text-sm text-gray-600">
-          {{ trans('Manage multiple questionnaires with unique questions for each questionnaire.') }}
+          {{ trans('Manage multiple questionnaires with unique items for each questionnaire.') }}
         </p>
       </div>
       <button
@@ -74,7 +74,7 @@
                 <svg class="w-4 h-4 mr-1.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
-                {{ getQuestionCount(schedule) }} {{ trans('questions') }}
+                {{ getQuestionCount(schedule) }} {{ trans('items') }}
                 <span v-if="getMaxQuestionVersion(schedule) > 1" class="ml-3 inline-flex items-center">
                   <svg class="w-4 h-4 mr-1 text-amber-500" fill="currentColor" viewBox="0 0 20 20">
                     <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd" />
@@ -89,7 +89,7 @@
               <button
                   @click="openEditQuestionsDialog(schedule)"
                   class="inline-flex items-center px-3 py-2 border border-gray-300 shadow-xs text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-                  :title="trans('Edit Questions')"
+                  :title="trans('Edit Items')"
               >
                 <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
@@ -203,41 +203,20 @@
                     </span>
                   </template>
                   <span v-if="schedule.is_ios_data_donation" class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-gray-700 text-white">
-                    iOS Data Donation
+                    {{ trans('iOS Data Donation') }}
                   </span>
                   <span v-if="schedule.is_android_data_donation" class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-green-600 text-white">
-                    Android Data Donation
+                    {{ trans('Android Data Donation') }}
                   </span>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- Collapsible Schedule Timeline (for repeating schedules) -->
+          <!-- Schedule Timeline (for repeating schedules), always expanded -->
           <div v-if="schedule.type === 'repeating' && hasScheduleData(schedule)" class="mt-4">
-            <button
-              @click="toggleScheduleTimeline(schedule.id)"
-              class="w-full flex items-center justify-between px-4 py-3 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors"
-            >
-              <div class="flex items-center space-x-2">
-                <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                </svg>
-                <span>{{ expandedSchedules[schedule.id] ? trans('Hide Schedule Timeline') : trans('View Schedule Timeline') }}</span>
-              </div>
-              <svg
-                class="w-5 h-5 text-gray-400 transition-transform duration-200"
-                :class="{ 'rotate-180': expandedSchedules[schedule.id] }"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-              </svg>
-            </button>
-
             <!-- Schedule Preview Component (Lazy Loaded) -->
-            <div v-if="expandedSchedules[schedule.id]" class="mt-3">
+            <div class="mt-3">
               <Suspense>
                 <template #default>
                   <SchedulePreview
@@ -273,6 +252,7 @@
         :project-id="projectId"
         :next-questionnaire-id="getNextQuestionnaireId()"
         :all-schedules="schedules"
+        :collect-data-donations="collectDataDonations"
         @close="closeScheduleDialog"
         @saved="handleScheduleSaved"
     />
@@ -301,10 +281,10 @@
                 <div class="mt-2">
                   <p class="text-sm text-gray-500">
                     {{ trans('Are you sure you want to delete') }} "<strong>{{ scheduleToDelete?.name }}</strong>"?
-                    {{ trans('This will permanently delete all questions in this questionnaire. This action cannot be undone.') }}
+                    {{ trans('This will permanently delete all items in this questionnaire. This action cannot be undone.') }}
                   </p>
                   <p class="mt-2 text-sm text-amber-600">
-                    <strong>{{ trans('Note') }}:</strong> {{ trans('Question history will be preserved for data analysis purposes.') }}
+                    <strong>{{ trans('Note') }}:</strong> {{ trans('Item history will be preserved for data analysis purposes.') }}
                   </p>
                 </div>
               </div>
@@ -366,6 +346,11 @@ export default {
     editable: {
       type: Boolean,
       default: false
+    },
+    // The project's "Collect data donations" setting, for the dialog.
+    collectDataDonations: {
+      type: Boolean,
+      default: false
     }
   },
 
@@ -376,7 +361,6 @@ export default {
       showScheduleDialog: false,
       showHistoryModal: false,
       selectedSchedule: null,
-      expandedSchedules: {}, // Track which schedules have timeline expanded
       // Delete confirmation
       showDeleteConfirm: false,
       scheduleToDelete: null,
@@ -401,6 +385,7 @@ export default {
       try {
         const response = await window.axios.get(`/projects/${this.projectId}/questionnaires`);
         this.schedules = response.data.questionnaires || [];
+        this.$emit('loaded', this.schedules);
       } catch (error) {
         // Check if it's a MART project not found error (project not fully set up yet)
         if (error.response?.status === 404 && error.response?.data?.message === 'MART project not found') {
@@ -470,19 +455,6 @@ export default {
       }
     },
 
-    toggleScheduleTimeline(scheduleId) {
-      if (!scheduleId) {
-        console.error('toggleScheduleTimeline called without scheduleId');
-        return;
-      }
-      try {
-        // Vue 3: Direct assignment is reactive
-        this.expandedSchedules[scheduleId] = !this.expandedSchedules[scheduleId];
-      } catch (error) {
-        console.error('Error toggling schedule timeline:', error);
-      }
-    },
-
     handleScheduleSaved() {
       this.closeScheduleDialog();
       this.loadSchedules();
@@ -537,16 +509,16 @@ export default {
     },
 
     formatDateTime(dateTime) {
-      if (!dateTime) return 'N/A';
+      if (!dateTime) return this.trans('N/A');
       if (typeof dateTime === 'string') return dateTime;
       if (typeof dateTime === 'object' && dateTime.date && dateTime.time) {
         return `${dateTime.date} ${dateTime.time}`;
       }
-      return 'N/A';
+      return this.trans('N/A');
     },
 
     formatDateTimeCompact(dateTime) {
-      if (!dateTime) return 'N/A';
+      if (!dateTime) return this.trans('N/A');
       if (typeof dateTime === 'string') {
         // Parse date string like "2025-01-15" or "15.01.2025"
         const parts = dateTime.includes('-') ? dateTime.split('-') : dateTime.split('.');
@@ -568,7 +540,7 @@ export default {
         }
         return dateTime.time ? `${date} ${dateTime.time}` : date;
       }
-      return 'N/A';
+      return this.trans('N/A');
     }
   }
 };

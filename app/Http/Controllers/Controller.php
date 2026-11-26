@@ -18,6 +18,6 @@ class Controller extends BaseController
      */
     protected function refuseMartCase(Cases $case): void
     {
-        abort_if($case->project?->isMartProject(), 403, 'Entries of a MART case come from the mobile app.');
+        abort_if($case->project?->isMartProject(), 403, __('Entries of a MART case come from the mobile app.'));
     }
 }

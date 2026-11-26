@@ -124,6 +124,22 @@ return [
     'locale' => 'en',
 
     /*
+    | Languages the researcher interface offers, with the name the switch shows.
+    */
+
+    'locales' => [
+        'en' => 'English',
+        'de' => 'Deutsch',
+    ],
+
+    /*
+    | Where translations imported from a spreadsheet (admin Translations page
+    | or translations:import) are stored. They override resources/lang/*.json.
+    */
+
+    'translations_path' => storage_path('app/lang'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Fallback Locale
     |--------------------------------------------------------------------------

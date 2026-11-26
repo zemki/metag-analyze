@@ -86,7 +86,7 @@ class EntryController extends Controller
             $appToken = request()->header('x-file-token');
             $clientFileTokenIsSameWithServer = strcmp(Crypt::decryptString($case->file_token), $appToken) !== 0;
             if ($clientFileTokenIsSameWithServer) {
-                return response('You are not authorized!', 403);
+                return response(__('You are not authorized!'), 403);
             } else {
                 if (request()->has('audio') && ! empty(request()->input('audio'))) {
                     // save file!
@@ -170,7 +170,7 @@ class EntryController extends Controller
             $clientFileTokenIsSameWithServer = strcmp(Crypt::decryptString($case->file_token), $appToken) !== 0;
             $keepExistingAudioFile = request()->has('audio') && empty(request()->input('audio') && property_exists($oldInputs, 'file'));
             if ($clientFileTokenIsSameWithServer) {
-                return response('You are not authorized!', 403);
+                return response(__('You are not authorized!'), 403);
             } else {
                 if (request()->has('audio') && ! empty(request()->input('audio'))) {
                     // update file!
@@ -225,10 +225,10 @@ class EntryController extends Controller
         } catch (Exception $error) {
             echo 'Caught exception: ', $error->getMessage(), "\n";
 
-            return response('error!', 500);
+            return response(__('error!'), 500);
         }
 
-        return response('entry deleted', 200);
+        return response(__('entry deleted'), 200);
     }
 
     /**

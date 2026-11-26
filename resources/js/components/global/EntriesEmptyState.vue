@@ -9,9 +9,9 @@
         <path d="M3 10h18" />
       </svg>
     </div>
-    <h3 :style="headingStyle">No entries yet</h3>
+    <h3 :style="headingStyle">{{ trans('No entries yet') }}</h3>
     <p :style="bodyStyle">
-      Once the participant submits an entry from the MeTag App, it will appear here.
+      {{ trans('Once the participant submits an entry from the MeTag App, it will appear here.') }}
     </p>
   </div>
 </template>

@@ -15,25 +15,25 @@ class ActionsTable
         return $table
             ->columns([
                 TextColumn::make('id')
-                    ->label('ID')
+                    ->label(__('ID'))
                     ->sortable()
                     ->searchable(),
 
                 TextColumn::make('user.email')
-                    ->label('User')
+                    ->label(__('User'))
                     ->sortable()
                     ->searchable()
-                    ->default('System'),
+                    ->default(__('System')),
 
                 TextColumn::make('name')
-                    ->label('Action')
+                    ->label(__('Action'))
                     ->sortable()
                     ->searchable()
                     ->badge()
                     ->color('primary'),
 
                 TextColumn::make('description')
-                    ->label('Description')
+                    ->label(__('Description'))
                     ->limit(50)
                     ->searchable()
                     ->tooltip(function (TextColumn $column): ?string {
@@ -45,7 +45,7 @@ class ActionsTable
                     }),
 
                 TextColumn::make('url')
-                    ->label('URL')
+                    ->label(__('URL'))
                     ->limit(40)
                     ->searchable()
                     ->url(fn ($record) => $record->url, shouldOpenInNewTab: true)
@@ -58,20 +58,20 @@ class ActionsTable
                     }),
 
                 TextColumn::make('time')
-                    ->label('Time')
+                    ->label(__('Time'))
                     ->dateTime('M d, Y H:i:s')
                     ->sortable()
                     ->default(fn ($record) => $record->created_at),
 
                 TextColumn::make('created_at')
-                    ->label('Logged At')
+                    ->label(__('Logged At'))
                     ->dateTime('M d, Y H:i:s')
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 SelectFilter::make('user_id')
-                    ->label('User')
+                    ->label(__('User'))
                     ->relationship('user', 'email')
                     ->searchable()
                     ->preload(),
@@ -79,9 +79,9 @@ class ActionsTable
                 Filter::make('created_at')
                     ->form([
                         \Filament\Forms\Components\DatePicker::make('created_from')
-                            ->label('From'),
+                            ->label(__('From')),
                         \Filament\Forms\Components\DatePicker::make('created_until')
-                            ->label('Until'),
+                            ->label(__('Until')),
                     ])
                     ->query(function (Builder $query, array $data): Builder {
                         return $query

@@ -8,18 +8,15 @@
       <div>
         <div>
           <h1 class="text-4xl font-extrabold text-gray-900 sm:text-5xl sm:tracking-tight lg:text-6xl">
-            Create a Project
+            {{ trans('Create a Project') }}
           </h1>
         </div>
         <div>
           <p class="mt-5 text-xl text-gray-500" v-if="projectType === 'standard'">
-            The predefined inputs are Begin Date/Time, End Date/Time, and {{ newProject.entityName || 'Entity' }} used.
-            You can enter up to 3 additional inputs giving them name and details,
-            this will be reflected in the mobile app.
+            {{ trans('The predefined inputs are Begin Date/Time, End Date/Time, and :entity used. You can enter up to 3 additional inputs giving them name and details, this will be reflected in the mobile app.', { entity: newProject.entityName || trans('Entity') }) }}
           </p>
           <p class="mt-5 text-xl text-gray-500" v-if="projectType === 'mart'">
-            MART projects use advanced questionnaire builders with unlimited questions.
-            Create custom questionnaires and instruction pages for the MART mobile app.
+            {{ trans('MART projects use advanced questionnaire builders with unlimited questions. Create custom questionnaires and instruction pages for the MART mobile app.') }}
           </p>
         </div>
       </div>
@@ -28,7 +25,7 @@
     <!-- Project Type Selection -->
     <div class="mx-auto pt-10">
       <div class="p-6 bg-gray-50 rounded-lg border border-gray-200 mb-8">
-        <label class="block text-sm font-medium text-gray-700 mb-4">Project Type</label>
+        <label class="block text-sm font-medium text-gray-700 mb-4">{{ trans('Project Type') }}</label>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <button
               type="button"
@@ -43,8 +40,8 @@
             <svg class="w-12 h-12 mb-3" :class="projectType === 'standard' ? 'text-blue-600' : 'text-gray-400'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
             </svg>
-            <span class="block text-sm font-medium" :class="projectType === 'standard' ? 'text-blue-900' : 'text-gray-900'">Standard Project</span>
-            <span class="block text-xs text-center mt-1" :class="projectType === 'standard' ? 'text-blue-700' : 'text-gray-500'">Uses the mobile MetaG app for data collection</span>
+            <span class="block text-sm font-medium" :class="projectType === 'standard' ? 'text-blue-900' : 'text-gray-900'">{{ trans('Standard Project') }}</span>
+            <span class="block text-xs text-center mt-1" :class="projectType === 'standard' ? 'text-blue-700' : 'text-gray-500'">{{ trans('Uses the mobile MetaG app for data collection') }}</span>
           </button>
           
           <button
@@ -63,9 +60,9 @@
             <svg class="w-12 h-12 mb-3" :class="!martEnabled ? 'text-gray-300' : projectType === 'mart' ? 'text-blue-600' : 'text-gray-400'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
             </svg>
-            <span class="block text-sm font-medium" :class="!martEnabled ? 'text-gray-400' : projectType === 'mart' ? 'text-blue-900' : 'text-gray-900'">MART (Mobile Assessment Research Tool) Project</span>
+            <span class="block text-sm font-medium" :class="!martEnabled ? 'text-gray-400' : projectType === 'mart' ? 'text-blue-900' : 'text-gray-900'">{{ trans('MART (Mobile Assessment Research Tool) Project') }}</span>
             <span class="block text-xs text-center mt-1" :class="!martEnabled ? 'text-gray-400' : projectType === 'mart' ? 'text-blue-700' : 'text-gray-500'">
-              {{ martEnabled ? 'Uses the modular MART App for Surveys, Experience Sampling, Android Event Logging, and Data Donations' : 'MART projects are currently disabled by administrator' }}
+              {{ martEnabled ? trans('Uses the modular MART App for Surveys, Experience Sampling, Android Event Logging, and Data Donations') : trans('MART projects are currently disabled by administrator') }}
             </span>
           </button>
         </div>
@@ -82,7 +79,7 @@
         <div class="space-y-8 divide-y-0">
           <!-- Project Name -->
           <div>
-            <label for="name" class="block text-sm font-medium text-gray-700">Name *</label>
+            <label for="name" class="block text-sm font-medium text-gray-700">{{ trans('Name') }} *</label>
             <div class="mt-1 relative">
               <input
                   type="text"
@@ -91,7 +88,7 @@
                   @keydown.enter.prevent
                   class="block w-full border-gray-300 rounded-md shadow-xs focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
                   maxlength="200"
-                  placeholder="Enter project name"
+                  :placeholder="trans('Enter project name')"
               />
               <span
                   :class="newProject.name.length > inputLength.name ? 'text-red-600 text-xs w-auto inline-flex float-right' : 'text-xs text-gray-500 w-auto inline-flex float-right'"
@@ -103,7 +100,7 @@
 
           <!-- Project Description -->
           <div>
-            <label for="description" class="block text-sm font-medium text-gray-700">Description *</label>
+            <label for="description" class="block text-sm font-medium text-gray-700">{{ trans('Description') }} *</label>
             <div class="mt-1 relative">
               <textarea
                   id="description"
@@ -111,7 +108,7 @@
                   rows="3"
                   class="block w-full border-gray-300 rounded-md shadow-xs focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
                   maxlength="255"
-                  placeholder="Enter project description"
+                  :placeholder="trans('Enter project description')"
               ></textarea>
               <span
                   :class="newProject.description.length > inputLength.description ? 'text-red-600 text-xs w-auto inline-flex float-right' : 'text-xs text-gray-500 w-auto inline-flex float-right'"
@@ -127,7 +124,7 @@
         <div>
           <div class="flex items-center justify-between">
             <label for="ninputs" class="block text-sm font-medium text-gray-700">
-              Number of additional inputs (0-3)
+              {{ trans('Number of additional inputs (0-3)') }}
             </label>
             <div class="flex items-center space-x-2 bg-gray-100 rounded-lg p-1">
               <button
@@ -159,7 +156,7 @@
         </div>
         <!-- Entity Name Field -->
         <div>
-          <label for="entityName" class="block text-sm font-medium text-gray-700">Entity Field Name</label>
+          <label for="entityName" class="block text-sm font-medium text-gray-700">{{ trans('Entity Field Name') }}</label>
           <div class="mt-1 relative">
             <input
                 type="text"
@@ -168,9 +165,9 @@
                 @keydown.enter.prevent
                 class="block w-full border-gray-300 rounded-md shadow-xs focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
                 maxlength="50"
-                placeholder="Enter name for entity field (default: 'entity')"
+                :placeholder="trans('Enter name for entity field (default: \'entity\')')"
             />
-            <span class="text-xs text-gray-500 mt-1 block">This name will be used in the mobile app. Default is 'entity' if left empty.</span>
+            <span class="text-xs text-gray-500 mt-1 block">{{ trans("This name will be used in the mobile app. Default is 'entity' if left empty.") }}</span>
           </div>
         </div>
         <!-- Entity Inputs Section -->
@@ -178,8 +175,7 @@
           <div class="flex items-center justify-between">
             <div class="flex items-center">
               <label for="useEntity"
-                     class="block text-sm font-medium text-gray-700">{{ newProject.entityName || 'Entity' }}
-                Field</label>
+                     class="block text-sm font-medium text-gray-700">{{ trans(':entity Field', { entity: newProject.entityName || trans('Entity') }) }}</label>
               <div class="ml-4 flex items-center">
                 <input
                     type="checkbox"
@@ -188,7 +184,7 @@
                     class="h-4 w-4 text-blue-500 focus:ring-blue-400 border-gray-300 rounded"
                 />
                 <label for="useEntity" class="ml-2 block text-sm text-gray-700">
-                  Include this field in the project
+                  {{ trans('Include this field in the project') }}
                 </label>
               </div>
             </div>
@@ -206,13 +202,13 @@
                   @keydown.enter.prevent
                   @keydown.tab.prevent
                   class="block w-64 p-2 border-b-2 border-blue-500 rounded-md shadow-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-                  :placeholder="`Enter ${newProject.entityName || 'entity'}`"
+                  :placeholder="trans('Enter :entity', { entity: newProject.entityName || trans('entity') })"
               />
               <button
                   v-if="newProject.media.length > 1"
                   @click="removeMedia(index)"
                   class="p-2 text-red-500 hover:bg-red-50 rounded-full transition-colors duration-150"
-                  aria-label="Remove Entity"
+                  :aria-label="trans('Remove Entity')"
               >
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"/>
@@ -221,7 +217,7 @@
             </div>
           </div>
           <p v-else class="text-xs text-gray-500">
-            This field won't be included in the mobile app.
+            {{ trans("This field won't be included in the mobile app.") }}
           </p>
         </div>
 
@@ -229,13 +225,13 @@
         <div v-for="(input, index) in newProject.inputs" :key="index" class="space-y-4">
           <!-- Input Name -->
           <div>
-            <label class="block text-sm font-medium text-gray-700">Input Name</label>
+            <label class="block text-sm font-medium text-gray-700">{{ trans('Input Name') }}</label>
             <div class="mt-1">
               <input
                   type="text"
                   v-model="input.name"
                   class="block w-full border-gray-300 rounded-md shadow-xs focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-                  placeholder="Enter input name"
+                  :placeholder="trans('Enter input name')"
               />
             </div>
           </div>
@@ -251,12 +247,12 @@
               />
             </div>
             <div class="ml-3 text-sm">
-              <label :for="'mandatory-' + index" class="font-medium text-gray-700">Mandatory</label>
+              <label :for="'mandatory-' + index" class="font-medium text-gray-700">{{ trans('Mandatory') }}</label>
             </div>
           </div>
 
           <!-- Input Type Dropdown -->
-          <label class="block text-sm font-medium text-gray-700">Type</label>
+          <label class="block text-sm font-medium text-gray-700">{{ trans('Type') }}</label>
           <div class="relative mt-1">
             <button
                 type="button"
@@ -264,7 +260,7 @@
                 :class="dropdownClass(input.type)"
                 aria-haspopup="listbox"
             >
-              <span class="block truncate">{{ input.type || 'Select Type' }}</span>
+              <span class="block truncate">{{ input.type ? trans(input.type) : trans('Select Type') }}</span>
               <span class="absolute inset-y-0 right-0 flex items-center pr-2 pointer-events-none">
                 <!-- Selector Icon -->
                 <svg class="w-5 h-5 text-gray-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"
@@ -293,7 +289,7 @@
                   @click="selectType(index, type)"
                   role="option"
               >
-                <span class="block font-normal truncate">{{ type }}</span>
+                <span class="block font-normal truncate">{{ trans(type) }}</span>
                 <span v-if="type === input.type" class="absolute inset-y-0 right-0 flex items-center pr-4 text-white">
                   <!-- Check Icon -->
                   <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"
@@ -311,7 +307,7 @@
 
           <!-- Conditional Answers Fields -->
           <div v-if="isChoiceType(input.type)" class="mt-1">
-            <label class="block text-sm font-medium text-gray-700">Answers</label>
+            <label class="block text-sm font-medium text-gray-700">{{ trans('Answers') }}</label>
             <div class="mt-2" v-for="(answer, answerIndex) in input.answers" :key="answerIndex">
               <input
                   type="text"
@@ -321,7 +317,7 @@
                   @keydown.enter.prevent
                   @keydown.tab.prevent
                   class="block w-64 p-2 border-b-2 border-blue-500 rounded-md shadow-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-                  placeholder="Enter answer"
+                  :placeholder="trans('Enter answer')"
               />
             </div>
           </div>
@@ -356,7 +352,7 @@
             @click="validateProject"
             class="inline-flex items-center px-6 py-3 text-base font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-xs hover:bg-blue-700 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
         >
-          Create Project
+          {{ trans('Create Project') }}
         </button>
       </div>
 
@@ -377,11 +373,11 @@
       <div class="p-2 space-y-8 bg-top divide-y divide-gray-200">
         <!-- Basic Project Info -->
         <div class="space-y-6">
-          <h3 class="text-lg font-medium leading-6 text-gray-900">MART Project Information</h3>
+          <h3 class="text-lg font-medium leading-6 text-gray-900">{{ trans('MART Project Information') }}</h3>
           
           <!-- Project Name -->
           <div>
-            <label for="mart-name" class="block text-sm font-medium text-gray-700">Project Name *</label>
+            <label for="mart-name" class="block text-sm font-medium text-gray-700">{{ trans('Project Name') }} *</label>
             <div class="mt-1 relative">
               <input
                   type="text"
@@ -389,7 +385,7 @@
                   v-model="martProject.name"
                   class="block w-full border-gray-300 rounded-md shadow-xs focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
                   maxlength="200"
-                  placeholder="Enter MART project name"
+                  :placeholder="trans('Enter MART project name')"
               />
               <span class="text-xs text-gray-500 w-auto inline-flex float-right">
                 {{ inputLength.name - martProject.name.length }}/{{ inputLength.name }}
@@ -399,7 +395,7 @@
 
           <!-- Project Description -->
           <div>
-            <label for="mart-description" class="block text-sm font-medium text-gray-700">Description *</label>
+            <label for="mart-description" class="block text-sm font-medium text-gray-700">{{ trans('Description') }} *</label>
             <div class="mt-1 relative">
               <textarea
                   id="mart-description"
@@ -407,7 +403,7 @@
                   rows="3"
                   class="block w-full border-gray-300 rounded-md shadow-xs focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
                   maxlength="255"
-                  placeholder="Enter MART project description"
+                  :placeholder="trans('Enter MART project description')"
               ></textarea>
               <span class="text-xs text-gray-500 w-auto inline-flex float-right">
                 {{ inputLength.description - martProject.description.length }}/{{ inputLength.description }}
@@ -418,15 +414,15 @@
 
         <!-- Project Availability Window (optional outer dates for the whole study) -->
         <div class="pt-8 space-y-6">
-          <h3 class="text-lg font-medium leading-6 text-gray-900">Project Availability Window</h3>
+          <h3 class="text-lg font-medium leading-6 text-gray-900">{{ trans('Project Availability Window') }}</h3>
           <p class="text-sm text-gray-600">
-            Optional outer window for the whole study. If a start is not set, the project is available right away. If an end is not set, it remains available indefinitely.
+            {{ trans('Optional outer window for the whole study. If a start is not set, the project is available right away. If an end is not set, it remains available indefinitely.') }}
           </p>
 
           <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
             <!-- Start Date -->
             <div>
-              <label for="mart-start-date" class="block text-sm font-medium text-gray-700">Start Date (optional)</label>
+              <label for="mart-start-date" class="block text-sm font-medium text-gray-700">{{ trans('Start Date (optional)') }}</label>
               <input
                   type="date"
                   id="mart-start-date"
@@ -437,7 +433,7 @@
 
             <!-- Start Time -->
             <div>
-              <label for="mart-start-time" class="block text-sm font-medium text-gray-700">Start Time</label>
+              <label for="mart-start-time" class="block text-sm font-medium text-gray-700">{{ trans('Start Time') }}</label>
               <input
                   type="time"
                   id="mart-start-time"
@@ -449,7 +445,7 @@
 
             <!-- End Date -->
             <div>
-              <label for="mart-end-date" class="block text-sm font-medium text-gray-700">End Date (optional)</label>
+              <label for="mart-end-date" class="block text-sm font-medium text-gray-700">{{ trans('End Date (optional)') }}</label>
               <input
                   type="date"
                   id="mart-end-date"
@@ -460,7 +456,7 @@
 
             <!-- End Time -->
             <div>
-              <label for="mart-end-time" class="block text-sm font-medium text-gray-700">End Time</label>
+              <label for="mart-end-time" class="block text-sm font-medium text-gray-700">{{ trans('End Time') }}</label>
               <input
                   type="time"
                   id="mart-end-time"
@@ -482,9 +478,9 @@
                 </svg>
               </div>
               <div class="ml-3">
-                <h3 class="text-sm font-medium text-blue-800">Next Steps</h3>
+                <h3 class="text-sm font-medium text-blue-800">{{ trans('Next Steps') }}</h3>
                 <div class="mt-2 text-sm text-blue-700">
-                  <p>After creating your project, you can add questionnaires and pages from the project edit page.</p>
+                  <p>{{ trans('After creating your project, you can add questionnaires and pages from the project edit page.') }}</p>
                 </div>
               </div>
             </div>
@@ -509,7 +505,7 @@
               <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
               <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
             </svg>
-            {{ isCreatingMartProject ? 'Creating Project...' : 'Create MART Project' }}
+            {{ isCreatingMartProject ? trans('Creating Project...') : trans('Create MART Project') }}
           </button>
         </div>
       </div>
@@ -529,6 +525,8 @@
 </template>
 
 <script>
+import { trans } from '@/utils/trans';
+
 export default {
   name: 'CreateProject',
   props: {
@@ -598,15 +596,7 @@ export default {
     }
   },
   methods: {
-    trans(key) {
-      // Translation helper
-      if (typeof window.trans === 'undefined' || typeof window.trans[key] === 'undefined') {
-        return key;
-      } else {
-        if (window.trans[key] === "") return key;
-        return window.trans[key];
-      }
-    },
+    trans,
 
     // Form Validation and Submission
     validateProject() {
@@ -673,10 +663,10 @@ export default {
                 this.newProject.response = errorMessages;
               } else {
                 // Single error message
-                this.newProject.response = error.response.data.message || 'An error occurred.';
+                this.newProject.response = error.response.data.message || this.trans('An error occurred.');
               }
             } else {
-              this.newProject.response = 'An unexpected error occurred.';
+              this.newProject.response = this.trans('An unexpected error occurred.');
             }
 
             // Scroll to error message
@@ -800,12 +790,12 @@ export default {
 
       // Basic validation
       if (!this.martProject.name.trim()) {
-        this.martProject.response = 'Project name is required';
+        this.martProject.response = this.trans('Project name is required');
         return;
       }
 
       if (!this.martProject.description.trim()) {
-        this.martProject.response = 'Project description is required';
+        this.martProject.response = this.trans('Project description is required');
         return;
       }
 
@@ -848,10 +838,10 @@ export default {
             this.martProject.response = errorMessages;
           } else {
             // Single error message
-            this.martProject.response = error.response.data.message || 'An error occurred while creating the project.';
+            this.martProject.response = error.response.data.message || this.trans('An error occurred while creating the project.');
           }
         } else {
-          this.martProject.response = 'An unexpected error occurred.';
+          this.martProject.response = this.trans('An unexpected error occurred.');
         }
 
         // Scroll to error message

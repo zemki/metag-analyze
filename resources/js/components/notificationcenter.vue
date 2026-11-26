@@ -2,7 +2,7 @@
   <div class="flex flex-col h-full bg-gray-50">
     <!-- Navigation Tabs -->
     <div class="bg-white shadow">
-      <nav class="flex space-x-1 p-2" aria-label="Tabs">
+      <nav class="flex space-x-1 p-2" :aria-label="trans('Tabs')">
         <button
             v-for="(tab, index) in [
             'Send Notification',
@@ -65,7 +65,7 @@
 
         <!-- Warning Messages -->
         <div v-if="oneCase.expired" class="bg-red-50 text-red-700 p-4 rounded-md font-medium">
-          {{ trans("This case is over, it ended " + oneCase.real_duration_readable) }}
+          {{ trans("This case is over, it ended :when", { when: oneCase.real_duration_readable }) }}
         </div>
 
         <div
@@ -114,7 +114,7 @@
 
           <!-- Device Info -->
           <div v-if="oneCase.user.deviceID.length !== 0" class="text-sm text-gray-600">
-            {{ oneCase.user.deviceID.length }} {{ trans(" registered device(s)") }}
+            {{ trans(":count registered device(s)", { count: oneCase.user.deviceID.length }) }}
           </div>
 
           <!-- Send/Plan Notification -->
@@ -122,7 +122,7 @@
             <div v-if="oneCase.user.profile && oneCase.user.profile.last_notification_at > yesterday"
                  class="bg-yellow-50 text-yellow-700 p-4 rounded-md">
               {{
-                trans("Notification already sent in the last 24h - " + oneCase.user.profile.last_notification_at_readable)
+                trans("Notification already sent in the last 24h - :time", { time: oneCase.user.profile.last_notification_at_readable })
               }}
             </div>
 
@@ -148,7 +148,7 @@
                     v-model="oneCase.selectedFrequency"
                     class="col-span-2 rounded-md border-gray-300 shadow-xs focus:border-blue-500 focus:ring-blue-500"
                 >
-                  <option v-for="f in frequency" :value="f">{{ f }}</option>
+                  <option v-for="f in frequency" :value="f">{{ trans(f) }}</option>
                 </select>
                 <div class="flex space-x-2 col-span-2">
                   <select
@@ -252,6 +252,7 @@
 <script>
 import moment from "moment";
 import { emitter } from '../emitter.js';
+import { trans } from '@/utils/trans';
 
 export default {
   props: {
@@ -319,12 +320,12 @@ export default {
         );
 
         if (cases.real_duration_readable === "Invalid date")
-          cases.real_duration_readable = "User didn't login yet.";
+          cases.real_duration_readable = this.trans("User didn't login yet.");
 
         cases.expired = cases.real_duration.isBefore(moment());
       } else {
         cases.expired = false;
-        cases.real_duration_readable = "User didn't login yet.";
+        cases.real_duration_readable = this.trans("User didn't login yet.");
       }
 
       if (cases.user.profile != null) {
@@ -383,15 +384,7 @@ export default {
     },
   },
   methods: {
-    trans(key) {
-      // Translation helper
-      if (typeof window.trans === 'undefined' || typeof window.trans[key] === 'undefined') {
-        return key;
-      } else {
-        if (window.trans[key] === "") return key;
-        return window.trans[key];
-      }
-    },
+    trans,
     showSnackbar(message) {
       emitter.emit('show-snackbar', message.message || message);
     },
