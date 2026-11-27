@@ -226,7 +226,7 @@ class MartApiTest extends TestCase
         $this->assertTrue($controller->submitEntry($request, $this->case)->getData(true)['success']);
 
         // Now test structure endpoint with participant_id
-        $structureRequest = \Illuminate\Http\Request::create('/test', 'GET', ['participant_id' => $this->case->name]);
+        $structureRequest = $this->structureRequest($this->project, ['participant_id' => $this->case->name]);
         $resource = $controller->getProjectStructure($structureRequest, $this->project);
         $structureArray = $resource->toArray(null);
 
@@ -322,7 +322,7 @@ class MartApiTest extends TestCase
             'last_updated' => now(),
         ]);
 
-        $request = \Illuminate\Http\Request::create('/test', 'GET', ['participant_id' => $name]);
+        $request = $this->structureRequest($this->project, ['participant_id' => $name]);
         $structure = (new \App\Http\Controllers\MartApiController)
             ->getProjectStructure($request, $this->project)
             ->toArray($request);
@@ -358,7 +358,7 @@ class MartApiTest extends TestCase
         ]);
 
         try {
-            $request = \Illuminate\Http\Request::create('/test', 'GET', ['participant_id' => $name]);
+            $request = $this->structureRequest($this->project, ['participant_id' => $name]);
             $structure = (new \App\Http\Controllers\MartApiController)
                 ->getProjectStructure($request, $this->project)
                 ->toArray($request);
@@ -470,7 +470,7 @@ class MartApiTest extends TestCase
             'timestamp' => $androidTimestamp,
         ]);
 
-        $request = \Illuminate\Http\Request::create('/test', 'GET', ['participant_id' => $this->case->name]);
+        $request = $this->structureRequest($this->project, ['participant_id' => $this->case->name]);
         $controller = new \App\Http\Controllers\MartApiController;
         $resource = $controller->getProjectStructure($request, $this->project);
         $structureArray = $resource->toArray(null);
@@ -522,7 +522,7 @@ class MartApiTest extends TestCase
             'is_ios_data_donation' => true,
         ]);
 
-        $request = \Illuminate\Http\Request::create('/test', 'GET', ['participant_id' => $this->case->name]);
+        $request = $this->structureRequest($this->project, ['participant_id' => $this->case->name]);
         $controller = new \App\Http\Controllers\MartApiController;
         $resource = $controller->getProjectStructure($request, $this->project);
         // `toArray()` returns the resource's top-level array but leaves
@@ -570,7 +570,7 @@ class MartApiTest extends TestCase
             'is_ios_data_donation' => true,
         ]);
 
-        $request = \Illuminate\Http\Request::create('/test', 'GET', ['participant_id' => $this->case->name]);
+        $request = $this->structureRequest($this->project, ['participant_id' => $this->case->name]);
         $controller = new \App\Http\Controllers\MartApiController;
         $resource = $controller->getProjectStructure($request, $this->project);
         // See sibling test for why `response()->getData(true)` rather than
@@ -612,7 +612,7 @@ class MartApiTest extends TestCase
                 ]],
             ])->assertOk();
 
-        $request = \Illuminate\Http\Request::create('/test', 'GET', ['participant_id' => $this->case->name]);
+        $request = $this->structureRequest($this->project, ['participant_id' => $this->case->name]);
         $structure = (new \App\Http\Controllers\MartApiController)
             ->getProjectStructure($request, $this->project)
             ->response()->getData(true)['data'];
@@ -755,62 +755,42 @@ class MartApiTest extends TestCase
     }
 
     /** @test */
-    public function it_auto_creates_case_when_structure_called_with_authenticated_user()
+    public function structure_refuses_an_account_without_a_case_in_the_project()
     {
-        // Create a new user without a case
-        $newUser = User::factory()->create();
-
-        // Verify user has no case in this project
-        $this->assertDatabaseMissing('cases', [
-            'user_id' => $newUser->id,
-            'project_id' => $this->project->id,
-        ]);
-
-        // Create request with authenticated user
         $request = \Illuminate\Http\Request::create('/test', 'GET');
-        $request->setUserResolver(fn() => $newUser);
+        $request->setUserResolver(fn () => User::factory()->create());
 
-        // Call controller directly
-        $controller = new \App\Http\Controllers\MartApiController;
-        $resource = $controller->getProjectStructure($request, $this->project);
+        $response = (new \App\Http\Controllers\MartApiController)->getProjectStructure($request, $this->project);
 
-        // Verify case was auto-created
-        $this->assertDatabaseHas('cases', [
-            'user_id' => $newUser->id,
-            'project_id' => $this->project->id,
-        ]);
-
-        // Verify case has correct format
-        $case = \App\Cases::where('user_id', $newUser->id)
-            ->where('project_id', $this->project->id)
-            ->first();
-
-        $this->assertNotNull($case);
-        $this->assertMatchesRegularExpression('/^P[A-F0-9]{6}$/', $case->name);
-        $this->assertNotNull($case->first_login_at);
+        $this->assertEquals(403, $response->getStatusCode());
     }
 
     /** @test */
-    public function it_does_not_create_duplicate_case_on_subsequent_structure_calls()
+    public function structure_creates_no_case_for_an_account_without_one()
     {
-        // Create a new user without a case
         $newUser = User::factory()->create();
-
-        // Create request with authenticated user
         $request = \Illuminate\Http\Request::create('/test', 'GET');
-        $request->setUserResolver(fn() => $newUser);
+        $request->setUserResolver(fn () => $newUser);
 
-        // Call controller twice
-        $controller = new \App\Http\Controllers\MartApiController;
-        $controller->getProjectStructure($request, $this->project);
-        $controller->getProjectStructure($request, $this->project);
+        (new \App\Http\Controllers\MartApiController)->getProjectStructure($request, $this->project);
 
-        // Verify only one case exists
-        $caseCount = \App\Cases::where('user_id', $newUser->id)
-            ->where('project_id', $this->project->id)
-            ->count();
+        $this->assertDatabaseMissing('cases', ['user_id' => $newUser->id, 'project_id' => $this->project->id]);
+    }
 
-        $this->assertEquals(1, $caseCount);
+    /** @test */
+    public function structure_hides_another_participants_case()
+    {
+        $other = \App\Cases::factory()->create([
+            'project_id' => $this->project->id,
+            'user_id' => User::factory()->create()->id,
+            'duration' => 'startDay:01.01.2025|',
+        ]);
+        $request = \Illuminate\Http\Request::create('/test', 'GET', ['participant_id' => $other->name]);
+        $request->setUserResolver(fn () => $this->user);
+
+        $response = (new \App\Http\Controllers\MartApiController)->getProjectStructure($request, $this->project);
+
+        $this->assertEquals(404, $response->getStatusCode());
     }
 
     /** @test */
@@ -974,7 +954,7 @@ class MartApiTest extends TestCase
             'version' => 1,
         ]);
 
-        $request = \Illuminate\Http\Request::create('/test', 'GET');
+        $request = $this->structureRequest($this->project);
         $resource = (new \App\Http\Controllers\MartApiController)
             ->getProjectStructure($request, $this->project);
         $structure = json_decode(json_encode($resource->toArray($request)), true);

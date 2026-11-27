@@ -185,7 +185,7 @@ class MartDemoSeedersTest extends TestCase
 
         foreach (self::DEMO_PROJECTS as $name) {
             $project = Project::where('name', $name)->latest('id')->firstOrFail();
-            $structure = (new MartApiController)->getProjectStructure(Request::create('/test'), $project)->toArray(null);
+            $structure = (new MartApiController)->getProjectStructure($this->structureRequest($project), $project)->toArray(null);
             $structure = json_decode(json_encode($structure), true);
             $scaleTypes = collect($structure['scales'])->pluck('options.type', 'scaleId');
 
@@ -272,7 +272,7 @@ class MartDemoSeedersTest extends TestCase
         $this->runStaging([['email' => 'tester@example.test', 'projects' => ['Staging A']]]);
         $project = Project::where('name', 'Staging A')->firstOrFail();
 
-        $structure = (new MartApiController)->getProjectStructure(Request::create('/test'), $project)->toArray(null);
+        $structure = (new MartApiController)->getProjectStructure($this->structureRequest($project), $project)->toArray(null);
 
         return json_decode(json_encode($structure['projectOptions']), true)['options'];
     }

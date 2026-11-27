@@ -263,10 +263,10 @@ per-participant data when `participant_id` is provided.
 **Query params:**
 - `participant_id` *(optional)* — when provided, the response also includes per-case data
   (submissions, device info) and applies per-case date overrides to schedules.
-  If omitted and the request is Bearer-authenticated, the controller falls back to the
-  authenticated user's case (auto-creating one if none exists).
-  **If a `participant_id` is provided but does not match any case in the project, the
-  endpoint returns `404`** (it does not silently fall back).
+  If omitted, the controller uses the Bearer account's case in the project.
+  **A `participant_id` that is not the Bearer account's case in this project returns `404`**,
+  the same as an unknown one. An account without a case in the project gets `403`: the case
+  is created only by `check-access`.
 
 **Per-participant fields in the response:**
 - All of them come from this project only, as in Directus (projectId + participantId).

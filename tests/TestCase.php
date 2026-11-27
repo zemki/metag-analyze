@@ -32,6 +32,23 @@ abstract class TestCase extends BaseTestCase
         return ['mysql'];
     }
 
+    /**
+     * A MART structure request as the app sends it: the bearer is $this->user,
+     * who gets a case in the project if they have none (as check-access does).
+     */
+    protected function structureRequest(Project $project, array $query = []): \Illuminate\Http\Request
+    {
+        Cases::firstOrCreate(
+            ['project_id' => $project->id, 'user_id' => $this->user->id],
+            ['name' => 'P'.strtoupper(substr(md5(uniqid()), 0, 6)), 'duration' => 'startDay:'.now()->format('d.m.Y').'|'],
+        );
+
+        $request = \Illuminate\Http\Request::create('/test', 'GET', $query);
+        $request->setUserResolver(fn () => $this->user);
+
+        return $request;
+    }
+
     protected function setUp(): void
     {
         parent::setUp();

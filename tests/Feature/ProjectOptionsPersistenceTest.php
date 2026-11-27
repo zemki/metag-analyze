@@ -47,7 +47,7 @@ class ProjectOptionsPersistenceTest extends TestCase
      */
     private function structureOptions(Project $project): array
     {
-        $resource = (new MartApiController)->getProjectStructure(Request::create('/test', 'GET'), $project->fresh());
+        $resource = (new MartApiController)->getProjectStructure($this->structureRequest($project), $project->fresh());
 
         return json_decode(json_encode($resource->toArray(null)), true)['projectOptions']['options'];
     }

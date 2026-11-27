@@ -48,7 +48,7 @@ class MartAllTypesStudySeederTest extends TestCase
     {
         $this->seedStudy();
 
-        $structure = (new MartApiController)->getProjectStructure(Request::create('/test'), $this->study())->toArray(null);
+        $structure = (new MartApiController)->getProjectStructure($this->structureRequest($study = $this->study()), $study)->toArray(null);
         $structure = json_decode(json_encode($structure), true);
         $scaleTypes = collect($structure['scales'])->pluck('options.type', 'scaleId');
         $items = collect($structure['questionnaires'][0]['items']);

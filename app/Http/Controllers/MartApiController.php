@@ -50,57 +50,37 @@ class MartApiController extends Controller
             $request->query("participant_id") ??
             $request->input("participant_id");
 
-        // Look up case for per-case date overrides
-        $case = null;
-        if ($participantId) {
-            $case = Cases::where("project_id", $project->id)
-                ->where("name", $participantId)
-                ->first();
+        // Only the bearer's own case in this project: check-access creates it
+        // (after the project password), so without one the project is closed.
+        $case = Cases::where("project_id", $project->id)
+            ->where("user_id", $request->user()?->id)
+            ->when($participantId, fn ($query) => $query->where("name", $participantId))
+            ->first();
 
-            // If a participant_id was explicitly provided but doesn't match any
-            // case in this project, fail loudly instead of silently falling back
-            // to the bearer-token user's case.
-            if (!$case) {
-                return response()->json(
-                    [
-                        "success" => false,
-                        "message" => "No case found for the provided participant_id",
-                    ],
-                    404,
-                );
-            }
+        // A participant_id that is not the bearer's case gets the same 404 as
+        // an unknown one, so other participants' IDs can't be probed.
+        if (!$case && $participantId) {
+            return response()->json(
+                [
+                    "success" => false,
+                    "message" => "No case found for the provided participant_id",
+                ],
+                404,
+            );
         }
 
-        // Fallback: find case by authenticated user if no participant_id
-        if (!$case && $request->user()) {
-            $case = Cases::where("project_id", $project->id)
-                ->where("user_id", $request->user()->id)
-                ->first();
-
-            // Auto-create case if authenticated user has no case in this project
-            // This supports bearer token testing without the 3-screen auth flow
-            if (!$case) {
-                $case = Cases::create([
-                    "name" => "P" . strtoupper(substr(md5(uniqid()), 0, 6)),
-                    "user_id" => $request->user()->id,
-                    "project_id" => $project->id,
-                    "duration" => "startDay:" . now()->format("d.m.Y") . "|",
-                    "first_login_at" => now(),
-                ]);
-
-                \Log::info("Auto-created MART case via structure endpoint", [
-                    "user_id" => $request->user()->id,
-                    "project_id" => $project->id,
-                    "case_id" => $case->id,
-                    "participant_id" => $case->name,
-                ]);
-
-                // Calculate dynamic dates for schedules with "start on login"
-                \App\Mart\MartCaseSchedule::calculateForCase($case);
-            }
-
-            $participantId = $case->name;
+        if (!$case) {
+            return response()->json(
+                [
+                    "success" => false,
+                    "message" => "No case for this account in this project",
+                    "hint" => "Call /api/mobile/auth/check-access for this project first.",
+                ],
+                403,
+            );
         }
+
+        $participantId = $case->name;
 
         $caseId = $case?->id;
 

@@ -97,8 +97,7 @@ class MartCaseSchedule extends Model
      * keeps that end date as a study-wide cutoff: participants who log in
      * later get fewer days, and anyone starting after it gets no prompts.
      *
-     * Called once, when first_login_at is set (MART check-access, or a
-     * structure fetch that auto-creates the case).
+     * Called once, when MART check-access sets first_login_at.
      */
     public static function calculateForCase(Cases $case): void
     {

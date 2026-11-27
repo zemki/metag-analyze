@@ -983,7 +983,7 @@ class MartScalePayloadTest extends TestCase
 
     private function structure(): array
     {
-        $request = Request::create('/test', 'GET');
+        $request = $this->structureRequest($this->project);
         $resource = (new MartApiController)->getProjectStructure($request, $this->project);
 
         return json_decode(json_encode($resource->toArray($request)), true);
