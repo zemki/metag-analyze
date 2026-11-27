@@ -925,6 +925,27 @@ describe('AddEditQuestionnaireDialog questions', () => {
   }
 
   // The app shows the poster on a video file until it plays.
+  describe('photo gallery selection', () => {
+    it('is on for a new question', () => {
+      const dialog = dialogWith([]);
+      methods.addQuestion.call(dialog);
+
+      expect(dialog.formData.questions[0].config.photoUploadOptions.allowFileSelection).toBe(true);
+    });
+
+    it('is on for a saved photo question without the setting', () => {
+      const question = loadedQuestion({ type: 'photo', config: {} });
+
+      expect(question.config.photoUploadOptions.allowFileSelection).toBe(true);
+    });
+
+    it('stays off when saved off', () => {
+      const question = loadedQuestion({ type: 'photo', config: { photoUploadOptions: { allowFileSelection: false } } });
+
+      expect(question.config.photoUploadOptions.allowFileSelection).toBe(false);
+    });
+  });
+
   describe('poster image', () => {
     const posterUrl = 'https://example.test/poster.jpg';
     const videoQuestion = { type: 'text', videoUrl: 'https://example.test/video.mp4' };

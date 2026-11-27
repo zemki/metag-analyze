@@ -553,6 +553,38 @@ class MartScalePayloadTest extends TestCase
     }
 
     /**
+     * The app treats a missing allowFileSelection as false, so a photo upload
+     * without the setting is sent with gallery selection on.
+     *
+     * @test
+     */
+    public function a_photo_upload_without_the_setting_allows_the_gallery()
+    {
+        $this->addQuestionnaire([['type' => 'photo', 'config' => []]]);
+
+        $this->assertSame(
+            ['allowFileSelection' => true],
+            $this->structure()['scales'][0]['options']['photoUploadOptions'],
+        );
+    }
+
+    /** @test */
+    public function a_photo_upload_keeps_its_other_options_when_the_gallery_setting_is_missing()
+    {
+        $this->addQuestionnaire([['type' => 'photo', 'config' => ['photoUploadOptions' => ['quality' => 80]]]]);
+
+        $this->assertTrue($this->structure()['scales'][0]['options']['photoUploadOptions']['allowFileSelection']);
+    }
+
+    /** @test */
+    public function a_photo_upload_saved_without_the_gallery_keeps_it_off()
+    {
+        $this->addQuestionnaire([['type' => 'photo', 'config' => ['photoUploadOptions' => ['allowFileSelection' => false]]]]);
+
+        $this->assertFalse($this->structure()['scales'][0]['options']['photoUploadOptions']['allowFileSelection']);
+    }
+
+    /**
      * The app reads only maxFileSize and allowedFormats. martTypes.ts also
      * names a fileType, which the app never reads, so it isn't sent.
      *

@@ -182,4 +182,20 @@ describe('CreateProject.vue', () => {
       media: ['Entity 1']
     });
   });
+
+  test('clears the MART end time when the end date is removed', async () => {
+    await wrapper.setData({ martProject: { ...wrapper.vm.martProject, endDate: '2026-12-31', endTime: '20:00' } });
+    wrapper.vm.martProject.endDate = '';
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.vm.martProject.endTime).toBe('');
+  });
+
+  test('clears the MART start time when the start date is removed', async () => {
+    await wrapper.setData({ martProject: { ...wrapper.vm.martProject, startDate: '2026-12-01', startTime: '08:00' } });
+    wrapper.vm.martProject.startDate = '';
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.vm.martProject.startTime).toBe('');
+  });
 });

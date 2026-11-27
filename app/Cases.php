@@ -506,9 +506,16 @@ class Cases extends Model
         $lastDay = $this->lastDay();
         $firstDay = $this->firstDay();
 
-        // If no lastDay set or before firstDay, it's pending
-        if (empty($lastDay) || ($firstDay && $now < strtotime($firstDay))) {
+        if ($firstDay && $now < strtotime($firstDay)) {
             return CaseStatus::PENDING;
+        }
+
+        // A MART case has no lastDay: the participant's first login in the
+        // app starts it. Other cases without one haven't started.
+        if (empty($lastDay)) {
+            return $this->first_login_at && $this->project?->isMartProject()
+                ? CaseStatus::ACTIVE
+                : CaseStatus::PENDING;
         }
 
         // If past lastDay, it's completed
@@ -521,20 +528,13 @@ class Cases extends Model
     }
 
     /**
-     * Check if case is accessible for data entry/viewing
-     * For MART projects: only completed cases are accessible
-     * For standard projects: active and completed cases are accessible
+     * Whether the case's entries can be opened: active and completed cases,
+     * in MeTag and MART projects alike.
      */
     public function isAccessible(): bool
     {
         $status = $this->getStatus();
 
-        if ($this->project && $this->project->isMartProject()) {
-            // MART projects: only completed cases are accessible
-            return $status === CaseStatus::COMPLETED;
-        }
-
-        // Standard projects: active and completed cases are accessible
         return $status === CaseStatus::ACTIVE || $status === CaseStatus::COMPLETED;
     }
 

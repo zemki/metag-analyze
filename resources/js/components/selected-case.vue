@@ -35,7 +35,7 @@
     <!-- Entries area: shown whenever a case is selected. Empty / not-consultable
          states live INSIDE this wrapper so the flex layout always sizes properly. -->
     <div class="flex-1 min-h-0 overflow-y-auto" v-if="selectedCase">
-      <!-- Mid-stream cases (regular: still active; MART: not yet completed) -->
+      <!-- Mid-stream cases (regular: still active; MART: no login yet) -->
       <NotConsultableState
         v-if="!selectedCase.consultable"
         :reason="isMartProject ? 'mart-active' : 'active'"

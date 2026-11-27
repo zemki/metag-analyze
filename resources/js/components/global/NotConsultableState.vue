@@ -25,9 +25,8 @@ import { trans } from '@/utils/trans';
  *   reason="active"        — regular project, participant is actively
  *                            entering data; entries become visible after
  *                            the case ends (matches existing behavior)
- *   reason="mart-active"   — mobile-app project, MART case is still in
- *                            progress; only completed cases drill into
- *                            the entry list
+ *   reason="mart-active"   — mobile-app project, the participant hasn't
+ *                            logged in to the app yet
  *
  * Use the same centered icon block + heading + body pattern as the empty
  * states. No CTA — researcher just has to wait.
@@ -43,7 +42,7 @@ const props = defineProps({
 
 const message = computed(() => {
   if (props.reason === 'mart-active') {
-    return trans('Mobile-app cases can only be inspected after the participant completes them.');
+    return trans('Mobile-app cases can be inspected once the participant has logged in to the app.');
   }
   return trans("Entries become visible once the case ends. While the participant is filling it in, the dashboard hides them to avoid showing partial data.");
 });

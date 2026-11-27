@@ -59,11 +59,11 @@ export function useProjectCapabilities(project) {
       /**
        * Is a case row clickable (drill into entry list)?
        * - Regular: every row clickable.
-       * - Mobile-app: only `completed` cases are clickable; others must
-       *   render dimmed with a tooltip explaining why.
+       * - Mobile-app: `active` (logged in) and `completed` cases are
+       *   clickable; a `pending` row renders dimmed with a tooltip.
        */
       isCaseClickable(status) {
-        return isMart ? status === 'completed' : true;
+        return isMart ? status === 'active' || status === 'completed' : true;
       },
 
       /**
@@ -71,8 +71,8 @@ export function useProjectCapabilities(project) {
        * when the row is clickable.
        */
       caseClickDisabledReason(status) {
-        if (!isMart || status === 'completed') return null;
-        return trans('Mobile-app cases can only be inspected after the participant completes them.');
+        if (!isMart || status === 'active' || status === 'completed') return null;
+        return trans('Mobile-app cases can be inspected once the participant has logged in to the app.');
       },
     };
   });

@@ -584,6 +584,13 @@ export default {
   },
   
   watch: {
+    // A time without its date is locked and never saved, so it goes too.
+    'martProject.startDate': function(date) {
+      if (!date) this.martProject.startTime = '';
+    },
+    'martProject.endDate': function(date) {
+      if (!date) this.martProject.endTime = '';
+    },
     'newProject.useEntity': function(newVal) {
       // When useEntity changes, update the media array
       if (newVal === false) {

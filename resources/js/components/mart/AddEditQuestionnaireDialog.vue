@@ -1840,7 +1840,8 @@ export default {
             // these objects defined so v-model bindings work even when the
             // researcher switches type to an upload variant after loading.
             photoUploadOptions: {
-              allowFileSelection: config.photoUploadOptions?.allowFileSelection || false,
+              // Same default as ScaleResource: gallery on unless saved off.
+              allowFileSelection: config.photoUploadOptions?.allowFileSelection ?? true,
               allowEditing: config.photoUploadOptions?.allowEditing || false,
               quality: config.photoUploadOptions?.quality ?? null,
             },
@@ -2055,7 +2056,7 @@ export default {
           // allowFileSelection; video: allowFileSelection / maxVideoLength
           // / maxFileSize). All fields are optional per the TS contract.
           photoUploadOptions: {
-            allowFileSelection: false,
+            allowFileSelection: true,
             allowEditing: false,
             quality: null,
           },

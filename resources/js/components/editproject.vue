@@ -361,6 +361,7 @@
             :project-id="project.id"
             :editable="editable"
             :collect-data-donations="projectData.collectDataDonations"
+            :open-questionnaire-id="openQuestionnaireId"
             @loaded="onQuestionnairesLoaded"
         />
       </div>
@@ -374,20 +375,7 @@
 
         <!-- Pages List -->
         <div class="space-y-4">
-          <div class="flex justify-between items-center">
-            <h4 class="text-md font-medium text-gray-900">{{ trans('Pages') }}</h4>
-            <button
-                v-if="editable"
-                type="button"
-                @click="addMartPage"
-                class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-blue-700 bg-blue-100 hover:bg-blue-200 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-            >
-              <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
-              </svg>
-              {{ trans('Add Page') }}
-            </button>
-          </div>
+          <h4 class="text-md font-medium text-gray-900">{{ trans('Pages') }}</h4>
 
           <!-- Page Items -->
           <div v-if="projectData.pages.length === 0" class="text-center py-8 text-gray-500">
@@ -573,6 +561,20 @@
               </div>
             </div>
           </div>
+
+          <!-- Below the last page, like "Add Item" in the questionnaire editor -->
+          <button
+              v-if="editable"
+              type="button"
+              data-test="add-page"
+              @click="addMartPage"
+              class="w-full inline-flex justify-center items-center px-4 py-3 border-2 border-dashed border-gray-300 text-sm font-medium rounded-lg text-gray-600 bg-gray-50 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-600 transition-colors"
+          >
+            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+            </svg>
+            {{ trans('Add Page') }}
+          </button>
         </div>
       </div>
     </div>
@@ -788,6 +790,11 @@ export default {
     showButtons: {
       type: Boolean,
       default: true
+    },
+    // Passed to the questionnaire manager, which opens it in the editor.
+    openQuestionnaireId: {
+      type: Number,
+      default: null
     }
   },
 
@@ -851,6 +858,13 @@ export default {
       handler() {
         this.initializeProjectData();
       },
+    },
+    // A time without its date is locked and never saved, so it goes too.
+    'projectData.projectStartDate': function(date) {
+      if (!date) this.projectData.projectStartTime = '';
+    },
+    'projectData.projectEndDate': function(date) {
+      if (!date) this.projectData.projectEndTime = '';
     },
     'projectData.useEntity': function(newVal) {
       // When useEntity changes, update media array accordingly

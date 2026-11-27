@@ -117,3 +117,56 @@ describe('ProjectCasesView project ID', () => {
     expect(projectId(JSON.stringify([{ name: 'Mood', type: 'text' }])).exists()).toBe(false);
   });
 });
+
+describe('ProjectCasesView header', () => {
+  beforeEach(() => {
+    window.axios = { get: jest.fn(() => new Promise(() => {})) };
+  });
+
+  const mountView = () => shallowMount(ProjectCasesView, {
+    props: { project: { id: 1, name: 'Study', description: 'A study', isEditable: true }, projectInputs: JSON.stringify([{ type: 'mart' }]) },
+  });
+
+  it('shows the download of all data without opening the actions menu', () => {
+    expect(mountView().find('[data-test="download-all-data"]').exists()).toBe(true);
+  });
+
+  it('opens the project settings with the questionnaire asked for in the items list', async () => {
+    const wrapper = mountView();
+    await wrapper.setData({ showMartQuestions: true });
+    wrapper.findComponent({ name: 'MartQuestionsModal' }).vm.$emit('edit', 3);
+    await wrapper.vm.$nextTick();
+
+    expect([wrapper.vm.showProjectSettings, wrapper.vm.editQuestionnaireId]).toEqual([true, 3]);
+  });
+
+  it('opens the project settings button without a questionnaire', async () => {
+    const wrapper = mountView();
+    await wrapper.setData({ editQuestionnaireId: 3 });
+    wrapper.vm.openProjectSettings();
+
+    expect(wrapper.vm.editQuestionnaireId).toBe(null);
+  });
+});
+
+describe('ProjectCasesView row status', () => {
+  beforeEach(() => {
+    window.axios = { get: jest.fn(() => new Promise(() => {})) };
+  });
+
+  const viewFor = (projectInputs) => shallowMount(ProjectCasesView, {
+    props: { project: { id: 1, name: 'Study', description: 'A study' }, projectInputs },
+  });
+
+  it("uses the server's status for a MART case without a last day", () => {
+    const wrapper = viewFor(JSON.stringify([{ type: 'mart' }]));
+
+    expect(wrapper.vm.calculateStatusFromDate({ status: 'active', last_day: 'Case not started by the user' })).toBe('active');
+  });
+
+  it('keeps a MeTag case without a last day pending', () => {
+    const wrapper = viewFor(JSON.stringify([{ name: 'Mood', type: 'text' }]));
+
+    expect(wrapper.vm.calculateStatusFromDate({ status: 'active', last_day: 'Case not started by the user' })).toBe('pending');
+  });
+});

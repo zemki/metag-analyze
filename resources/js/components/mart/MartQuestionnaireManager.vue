@@ -351,6 +351,11 @@ export default {
     collectDataDonations: {
       type: Boolean,
       default: false
+    },
+    // questionnaire_id of a questionnaire to open in the editor once loaded.
+    openQuestionnaireId: {
+      type: Number,
+      default: null
     }
   },
 
@@ -368,8 +373,13 @@ export default {
     };
   },
 
-  mounted() {
-    this.loadSchedules();
+  async mounted() {
+    await this.loadSchedules();
+    const schedule = this.editable && this.openQuestionnaireId !== null
+      && this.schedules.find(s => Number(s.questionnaire_id) === this.openQuestionnaireId);
+    if (schedule) {
+      this.openEditQuestionsDialog(schedule);
+    }
   },
 
   methods: {

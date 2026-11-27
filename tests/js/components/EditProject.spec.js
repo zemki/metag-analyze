@@ -304,3 +304,50 @@ describe('EditProject collect data donations', () => {
     expect(projectOptions.collectDataDonations).toBe(true);
   });
 });
+
+describe('EditProject availability window', () => {
+  const window_ = { startDateAndTime: { date: '2026-12-01', time: '08:00' }, endDateAndTime: { date: '2026-12-31', time: '20:00' } };
+
+  it('clears the end time when the end date is removed', async () => {
+    const wrapper = mountWith(martInputs(window_));
+    wrapper.vm.projectData.projectEndDate = '';
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.vm.projectData.projectEndTime).toBe('');
+  });
+
+  it('clears the start time when the start date is removed', async () => {
+    const wrapper = mountWith(martInputs(window_));
+    wrapper.vm.projectData.projectStartDate = '';
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.vm.projectData.projectStartTime).toBe('');
+  });
+
+  it('keeps the end time when the end date changes', async () => {
+    const wrapper = mountWith(martInputs(window_));
+    wrapper.vm.projectData.projectEndDate = '2027-01-15';
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.vm.projectData.projectEndTime).toBe('20:00');
+  });
+});
+
+describe('EditProject pages', () => {
+  const page = { name: 'Welcome', content: '<p>Hi</p>', buttonText: 'Continue' };
+
+  it('puts the add page button after the last page', () => {
+    const wrapper = mountWith(martInputs({ pages: [page, { ...page, name: 'Second' }] }));
+    const pageInputs = wrapper.findAll('input[type="text"]').filter((input) => input.element.value === 'Second');
+    const addPage = wrapper.find('[data-test="add-page"]').element;
+
+    expect(pageInputs[0].element.compareDocumentPosition(addPage) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('adds a page at the end', async () => {
+    const wrapper = mountWith(martInputs({ pages: [page] }));
+    await wrapper.find('[data-test="add-page"]').trigger('click');
+
+    expect(wrapper.vm.projectData.pages).toHaveLength(2);
+  });
+});

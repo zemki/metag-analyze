@@ -63,3 +63,39 @@ describe('MartQuestionnaireManager progress bar and notification badges', () => 
     expect([badges(wrapper, 'Notifications').length, badges(wrapper, 'Progress bar').length]).toEqual([1, 1]);
   });
 });
+
+describe('MartQuestionnaireManager opening a questionnaire', () => {
+  async function managerOpening(openQuestionnaireId, editable = true) {
+    window.axios = {
+      get: jest.fn().mockResolvedValue({ data: { questionnaires: [
+        schedule({ id: 7, questionnaire_id: 1 }),
+        schedule({ id: 8, questionnaire_id: 2 }),
+      ] } }),
+    };
+    const wrapper = mount(MartQuestionnaireManager, {
+      props: { projectId: 1, editable, openQuestionnaireId },
+      global: { stubs: { AddEditQuestionnaireDialog: true, VersionHistoryModal: true, SchedulePreview: true } },
+    });
+    await flushPromises();
+
+    return wrapper;
+  }
+
+  it('opens the asked questionnaire in the editor', async () => {
+    const wrapper = await managerOpening(2);
+
+    expect(wrapper.vm.selectedSchedule.id).toBe(8);
+  });
+
+  it('opens no editor without a questionnaire', async () => {
+    const wrapper = await managerOpening(null);
+
+    expect(wrapper.vm.showScheduleDialog).toBe(false);
+  });
+
+  it('opens no editor for a project that is not editable', async () => {
+    const wrapper = await managerOpening(2, false);
+
+    expect(wrapper.vm.showScheduleDialog).toBe(false);
+  });
+});

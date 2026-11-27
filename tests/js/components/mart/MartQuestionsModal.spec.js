@@ -95,3 +95,32 @@ describe('MartQuestionsModal', () => {
     expect(wrapper.emitted('close')).toHaveLength(1);
   });
 });
+
+describe('MartQuestionsModal editing', () => {
+  async function editableModal(editable) {
+    window.axios = { get: jest.fn().mockResolvedValue({ data: { questionnaires: [questionnaire([question()])] } }) };
+    const wrapper = mount(MartQuestionsModal, { props: { projectId: 11, editable } });
+    await flushPromises();
+
+    return wrapper;
+  }
+
+  it('offers to edit each questionnaire when the project is editable', async () => {
+    const wrapper = await editableModal(true);
+
+    expect(wrapper.find('[data-test="edit-questionnaire"]').exists()).toBe(true);
+  });
+
+  it('offers no editing when the project is not editable', async () => {
+    const wrapper = await editableModal(false);
+
+    expect(wrapper.find('[data-test="edit-questionnaire"]').exists()).toBe(false);
+  });
+
+  it('asks for the questionnaire by its ID', async () => {
+    const wrapper = await editableModal(true);
+    await wrapper.find('[data-test="edit-questionnaire"]').trigger('click');
+
+    expect(wrapper.emitted('edit')).toEqual([[1]]);
+  });
+});

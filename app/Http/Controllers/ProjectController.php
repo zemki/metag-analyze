@@ -167,7 +167,7 @@ class ProjectController extends Controller
                 },
                 'files:id,case_id,path',
             ])
-            ->select('id', 'name', 'duration', 'user_id', 'created_at', 'project_id', 'qr_token_uuid', 'qr_token_revoked_at');
+            ->select('id', 'name', 'duration', 'user_id', 'created_at', 'project_id', 'qr_token_uuid', 'qr_token_revoked_at', 'first_login_at');
 
         // Apply search filter
         if ($request->filled('search')) {
@@ -181,7 +181,16 @@ class ProjectController extends Controller
         }
 
         // Apply status filter (keep existing SQL for performance, but use enum values)
-        if ($request->filled('status')) {
+        // MART cases have no lastDay; the first login starts them (Cases::getStatus).
+        $martStatus = $project->isMartProject() ? $request->input('status') : null;
+        if ($martStatus === CaseStatus::PENDING->value) {
+            $query->whereNull('first_login_at')->where('duration', 'NOT LIKE', '%lastDay:%');
+        } elseif ($martStatus === CaseStatus::ACTIVE->value) {
+            $query->whereNotNull('first_login_at')->where(function ($q) {
+                $q->where('duration', 'NOT LIKE', '%lastDay:%')
+                    ->orWhereRaw("STR_TO_DATE(SUBSTRING_INDEX(SUBSTRING_INDEX(duration, 'lastDay:', -1), '|', 1), '%d.%m.%Y') >= CURDATE()");
+            });
+        } elseif ($request->filled('status')) {
             $status = $request->input('status');
             switch ($status) {
                 case CaseStatus::ACTIVE->value:

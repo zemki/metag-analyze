@@ -38,10 +38,21 @@
 
           <template v-else>
           <section v-for="questionnaire in questionnaires" :key="questionnaire.questionnaire_id" class="mb-6 last:mb-0">
-            <h4 class="mb-2 font-semibold text-gray-900">
-              {{ questionnaire.name }}
-              <span class="ml-1 text-xs font-normal text-gray-500">{{ trans('ID') }} {{ questionnaire.questionnaire_id }}</span>
-            </h4>
+            <div class="mb-2 flex items-baseline justify-between gap-2">
+              <h4 class="font-semibold text-gray-900">
+                {{ questionnaire.name }}
+                <span class="ml-1 text-xs font-normal text-gray-500">{{ trans('ID') }} {{ questionnaire.questionnaire_id }}</span>
+              </h4>
+              <button
+                v-if="editable"
+                type="button"
+                data-test="edit-questionnaire"
+                class="shrink-0 rounded-md border border-gray-300 bg-white px-2 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                @click="$emit('edit', questionnaire.questionnaire_id)"
+              >
+                {{ trans('Edit Questionnaire') }}
+              </button>
+            </div>
 
             <ol class="divide-y divide-gray-100 rounded-md border border-gray-200">
               <li v-for="question in questionnaire.questions" :key="question.item" data-question class="px-3 py-2">
@@ -83,8 +94,10 @@ export default {
   name: 'MartQuestionsModal',
   props: {
     projectId: { type: [Number, String], required: true },
+    // Shows a button per questionnaire that opens it in the editor.
+    editable: { type: Boolean, default: false },
   },
-  emits: ['close'],
+  emits: ['close', 'edit'],
   data() {
     return { loading: true, error: false, questionnaires: [] };
   },

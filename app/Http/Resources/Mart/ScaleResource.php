@@ -143,11 +143,14 @@ class ScaleResource extends JsonResource
                 // own optional options block. We pass any saved
                 // `*UploadOptions` config through; if none is set the mobile
                 // app uses its own defaults per the contract.
+                // The app reads a missing allowFileSelection as false; gallery
+                // selection is on unless the question turns it off.
                 case 'photo':
-                    $scaleOptions = ['type' => 'photoUpload'];
-                    if (! empty($config['photoUploadOptions']) && is_array($config['photoUploadOptions'])) {
-                        $scaleOptions['photoUploadOptions'] = $config['photoUploadOptions'];
-                    }
+                    $photoOptions = is_array($config['photoUploadOptions'] ?? null) ? $config['photoUploadOptions'] : [];
+                    $scaleOptions = [
+                        'type' => 'photoUpload',
+                        'photoUploadOptions' => $photoOptions + ['allowFileSelection' => true],
+                    ];
                     break;
 
                 case 'audio':
