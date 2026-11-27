@@ -198,4 +198,19 @@ describe('CreateProject.vue', () => {
 
     expect(wrapper.vm.martProject.startTime).toBe('');
   });
+
+  test('opens the new MART project at its questionnaires', async () => {
+    window.axios.post = jest.fn().mockResolvedValue({ data: { id: 42 } });
+    await wrapper.setData({ martProject: { ...wrapper.vm.martProject, name: 'Diary', description: 'A diary study' } });
+    await wrapper.vm.validateMartProject();
+
+    expect(window.location.href).toBe('/projects/42?questionnaires=1');
+  });
+
+  test('falls back to the project list when no project ID comes back', async () => {
+    await wrapper.setData({ martProject: { ...wrapper.vm.martProject, name: 'Diary', description: 'A diary study' } });
+    await wrapper.vm.validateMartProject();
+
+    expect(window.location.href).toBe('/projects');
+  });
 });

@@ -1,14 +1,6 @@
 import { mount } from '@vue/test-utils';
 import EditProject from '@/components/editproject.vue';
 
-// The questionnaire manager loads its own data and imports the real app.js;
-// these specs cover the project settings around it.
-jest.mock('@/components/mart/MartQuestionnaireManager.vue', () => ({
-  name: 'MartQuestionnaireManager',
-  props: ['projectId', 'editable', 'collectDataDonations'],
-  render: () => null,
-}));
-
 const martInputs = (projectOptions) => JSON.stringify([{
   type: 'mart',
   name: 'MART Configuration',
@@ -241,10 +233,14 @@ describe('EditProject project ID', () => {
 
 describe('EditProject collect data donations', () => {
   const checkbox = (wrapper) => wrapper.find('input#collect-data-donations');
-  const manager = (wrapper) => wrapper.findComponent({ name: 'MartQuestionnaireManager' });
+  const questionnaires = (schedules) => jest.fn().mockResolvedValue({ data: { questionnaires: schedules } });
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
   beforeEach(() => {
-    window.axios = { patch: jest.fn().mockResolvedValue({ data: 'Project updated' }) };
+    window.axios = {
+      patch: jest.fn().mockResolvedValue({ data: 'Project updated' }),
+      get: questionnaires([]),
+    };
   });
 
   it('hides the data donation break while it is off', () => {
@@ -273,26 +269,27 @@ describe('EditProject collect data donations', () => {
   });
 
   it('is on for a project with a data donation questionnaire', async () => {
+    window.axios.get = questionnaires([{ id: 1, is_android_data_donation: true }]);
     const wrapper = mountWith(martInputs({}));
-    manager(wrapper).vm.$emit('loaded', [{ id: 1, is_android_data_donation: true }]);
-    await wrapper.vm.$nextTick();
+    await settle();
 
     expect(checkbox(wrapper).element.checked).toBe(true);
   });
 
   it('keeps a saved off over a data donation questionnaire', async () => {
+    window.axios.get = questionnaires([{ id: 1, is_ios_data_donation: true }]);
     const wrapper = mountWith(martInputs({ collectDataDonations: false }));
-    manager(wrapper).vm.$emit('loaded', [{ id: 1, is_ios_data_donation: true }]);
-    await wrapper.vm.$nextTick();
+    await settle();
 
     expect(checkbox(wrapper).element.checked).toBe(false);
   });
 
-  it('passes the setting to the questionnaire manager', async () => {
+  it('stays off when the questionnaires cannot be loaded', async () => {
+    window.axios.get = jest.fn().mockRejectedValue(new Error('offline'));
     const wrapper = mountWith(martInputs({}));
-    await checkbox(wrapper).setValue(true);
+    await settle();
 
-    expect(manager(wrapper).props('collectDataDonations')).toBe(true);
+    expect(checkbox(wrapper).element.checked).toBe(false);
   });
 
   it('saves the setting in the project options', async () => {
@@ -302,6 +299,16 @@ describe('EditProject collect data donations', () => {
     const projectOptions = await savedProjectOptions(wrapper);
 
     expect(projectOptions.collectDataDonations).toBe(true);
+  });
+});
+
+describe('EditProject questionnaires', () => {
+  beforeEach(() => {
+    window.axios = { patch: jest.fn(), get: jest.fn().mockResolvedValue({ data: { questionnaires: [] } }) };
+  });
+
+  it('leaves the questionnaires to their own overlay', () => {
+    expect(mountWith(martInputs({})).findComponent({ name: 'MartQuestionnaireManager' }).exists()).toBe(false);
   });
 });
 

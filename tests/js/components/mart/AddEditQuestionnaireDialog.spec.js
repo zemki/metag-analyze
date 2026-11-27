@@ -1741,6 +1741,87 @@ describe('AddEditQuestionnaireDialog item IDs', () => {
   });
 });
 
+describe('AddEditQuestionnaireDialog collapsing items', () => {
+  async function opened(questions = [
+    { uuid: 'q-1', text: '<b>How</b> are you?', type: 'text', is_mandatory: true, config: {} },
+    { uuid: 'q-2', text: 'Age', type: 'text', is_mandatory: true, config: {} },
+  ]) {
+    const wrapper = mount(AddEditQuestionnaireDialog, {
+      props: {
+        projectId: 1,
+        nextQuestionnaireId: 1,
+        schedule: { id: 7, name: 'Daily', questionnaire_id: 3, type: 'single', questions },
+      },
+      global: { stubs: { SchedulePreview: true } },
+    });
+    await wrapper.vm.$nextTick();
+
+    return wrapper;
+  }
+
+  const body = (wrapper, index) => wrapper.find(`#item-body-${index}`);
+
+  it('shows every item open at first', async () => {
+    expect(body(await opened(), 0).isVisible()).toBe(true);
+  });
+
+  it('hides an item body when its toggle is clicked', async () => {
+    const wrapper = await opened();
+    await wrapper.find('#toggle-item-0').trigger('click');
+
+    expect(body(wrapper, 0).isVisible()).toBe(false);
+  });
+
+  it('leaves the other items open', async () => {
+    const wrapper = await opened();
+    await wrapper.find('#toggle-item-0').trigger('click');
+
+    expect(body(wrapper, 1).isVisible()).toBe(true);
+  });
+
+  it('shows the item text without HTML on a collapsed item', async () => {
+    const wrapper = await opened();
+    await wrapper.find('#toggle-item-0').trigger('click');
+
+    expect(wrapper.find('#item-preview-0').text()).toBe('How are you?');
+  });
+
+  it('opens a collapsed item again with its toggle', async () => {
+    const wrapper = await opened();
+    await wrapper.find('#toggle-item-0').trigger('click');
+    await wrapper.find('#toggle-item-0').trigger('click');
+
+    expect(body(wrapper, 0).isVisible()).toBe(true);
+  });
+
+  it('collapses every item at once', async () => {
+    const wrapper = await opened();
+    await wrapper.find('#collapse-all-items').trigger('click');
+
+    expect([body(wrapper, 0).isVisible(), body(wrapper, 1).isVisible()]).toEqual([false, false]);
+  });
+
+  it('opens every item at once', async () => {
+    const wrapper = await opened();
+    await wrapper.find('#collapse-all-items').trigger('click');
+    await wrapper.find('#expand-all-items').trigger('click');
+
+    expect([body(wrapper, 0).isVisible(), body(wrapper, 1).isVisible()]).toEqual([true, true]);
+  });
+
+  it('opens a collapsed item that blocks the save', async () => {
+    const wrapper = await opened([
+      { uuid: 'q-1', text: '', type: 'text', is_mandatory: true, config: {} },
+      { uuid: 'q-2', text: 'Age', type: 'text', is_mandatory: true, config: {} },
+    ]);
+    await wrapper.find('#collapse-all-items').trigger('click');
+    await wrapper.vm.save();
+    await wrapper.vm.$nextTick();
+
+    expect([body(wrapper, 0).isVisible(), body(wrapper, 1).isVisible()]).toEqual([true, false]);
+  });
+});
+
 describe('AddEditQuestionnaireDialog form layout and validation', () => {
   const repeating = { id: 5, questionnaire_id: 2, name: 'Daily', type: 'repeating' };
 

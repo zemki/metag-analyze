@@ -355,17 +355,6 @@
         </div>
       </div>
 
-      <!-- Questionnaires Section -->
-      <div class="pt-8 space-y-6">
-        <MartQuestionnaireManager
-            :project-id="project.id"
-            :editable="editable"
-            :collect-data-donations="projectData.collectDataDonations"
-            :open-questionnaire-id="openQuestionnaireId"
-            @loaded="onQuestionnairesLoaded"
-        />
-      </div>
-
       <!-- MART Pages Section -->
       <div class="pt-8 space-y-6">
         <div class="pb-6 border-b border-gray-200">
@@ -760,15 +749,12 @@
 </template>
 
 <script>
-import MartQuestionnaireManager from './mart/MartQuestionnaireManager.vue';
 import { emitter } from '../emitter.js';
 
 export default {
   name: 'EditProject',
 
-  components: {
-    MartQuestionnaireManager
-  },
+  components: {},
 
   props: {
     editable: {
@@ -790,11 +776,6 @@ export default {
     showButtons: {
       type: Boolean,
       default: true
-    },
-    // Passed to the questionnaire manager, which opens it in the editor.
-    openQuestionnaireId: {
-      type: Number,
-      default: null
     }
   },
 
@@ -881,6 +862,17 @@ export default {
   },
 
   methods: {
+    // Questionnaires live in their own overlay; only their data donation
+    // flags matter here, for the default below.
+    async loadQuestionnaires() {
+      try {
+        const response = await window.axios.get(`/projects/${this.project.id}/questionnaires`);
+        this.onQuestionnairesLoaded(response.data?.questionnaires || []);
+      } catch (error) {
+        // Without them the setting keeps its saved or break-based value.
+      }
+    },
+
     // A project that never saved "Collect data donations" has it on when it
     // has a data donation questionnaire.
     onQuestionnairesLoaded(schedules) {
@@ -965,6 +957,9 @@ export default {
           this.projectData.collectDataDonations = this.projectData.collectDataDonationsSaved
             ? savedCollectDataDonations
             : this.projectData.minBreakBetweenDataDonationQuestionnaires !== '';
+          if (!this.projectData.collectDataDonations && !this.projectData.collectDataDonationsSaved && this.project.id) {
+            this.loadQuestionnaires();
+          }
 
           // Extract Project Availability Window (both optional)
           this.projectData.projectStartDate = martConfig?.projectOptions?.startDateAndTime?.date ?? '';

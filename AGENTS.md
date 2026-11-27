@@ -74,7 +74,7 @@ A MART project is a normal `projects` row whose `inputs` JSON contains one objec
 - `app/Http/Controllers/MartQuestionnaireController.php`: researcher CRUD with question versioning.
 - `app/Http/Resources/Mart/*`: mobile JSON shape. `app/Mart/MartSchedule::toMobileFormat()` builds schedule options.
 - `app/Exports/Mart/*`: Excel export (entries, device info, stats, files, questions), project-wide or per case.
-- `resources/js/components/mart/`: `MartQuestionnaireManager.vue`, `AddEditQuestionnaireDialog.vue`, `VersionHistoryModal.vue`; `editproject.vue` hosts them for MART projects.
+- `resources/js/components/mart/`: `MartQuestionnaireManager.vue`, `AddEditQuestionnaireDialog.vue`, `VersionHistoryModal.vue`; the project page (`ProjectCasesView.vue`) opens them in their own overlay (`?questionnaires=1` opens it on load, as after creating a MART project), not inside Project Settings.
 - `app/Http/Middleware/ForceJsonResponse.php`: all MART routes return JSON, never a login redirect.
 - Legacy, do not extend: `app/MartPage.php`, `app/MartQuestionnaireSchedule.php`, `MartScheduleController.php`, main-DB `mart_*` tables.
 

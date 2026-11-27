@@ -598,7 +598,13 @@
             <!-- Questions Builder -->
             <div class="pt-6 border-t border-gray-200">
               <div class="mb-4">
-                <h4 class="text-md font-medium text-gray-900">{{ trans('Items') }}</h4>
+                <div class="flex items-center justify-between">
+                  <h4 class="text-md font-medium text-gray-900">{{ trans('Items') }}</h4>
+                  <div v-if="formData.questions.length" class="flex items-center gap-3 text-xs">
+                    <button type="button" id="collapse-all-items" @click="collapseAll" class="text-blue-600 hover:text-blue-800">{{ trans('Collapse all') }}</button>
+                    <button type="button" id="expand-all-items" @click="expandAll" class="text-blue-600 hover:text-blue-800">{{ trans('Expand all') }}</button>
+                  </div>
+                </div>
                 <p v-if="orderLocked" id="question-order-locked-note" class="mt-1 text-xs text-gray-600">
                   {{ trans('This questionnaire already has answers, so saved items keep their places: the app matches answers to items by position. New items go at the end and can be moved among themselves.') }}
                 </p>
@@ -629,7 +635,20 @@
                 >
                   <!-- Question Header -->
                   <div class="flex justify-between items-start">
-                    <div class="flex items-center space-x-2">
+                    <div class="flex items-center space-x-2 min-w-0">
+                      <button
+                          type="button"
+                          :id="'toggle-item-' + index"
+                          @click="toggleCollapsed(question)"
+                          :aria-expanded="!isCollapsed(question)"
+                          :aria-controls="'item-body-' + index"
+                          :title="isCollapsed(question) ? trans('Expand item') : trans('Collapse item')"
+                          class="text-gray-500 hover:text-gray-900 hover:bg-gray-100 p-1 rounded transition-colors"
+                      >
+                        <svg class="w-4 h-4 transition-transform" :class="{ '-rotate-90': isCollapsed(question) }" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                        </svg>
+                      </button>
                       <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-blue-100 text-blue-800 text-xs font-semibold">
                         {{ index + 1 }}
                       </span>
@@ -641,6 +660,7 @@
                           class="text-xs font-mono text-gray-500"
                           :title="trans('The app files answers under the itemId: the item\'s place in the questionnaire. Text-only items have none.')"
                       >{{ question.type === 'display' ? trans('No itemId') : 'itemId ' + (index + 1) }}</span>
+                      <span v-if="isCollapsed(question)" :id="'item-preview-' + index" class="truncate text-sm text-gray-600">{{ itemPreview(question) }}</span>
                       <span v-if="question.uuid" class="text-xs text-gray-400" :title="trans('Existing item with UUID')">
                         <svg class="w-3 h-3 inline" fill="currentColor" viewBox="0 0 20 20">
                           <path fill-rule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
@@ -685,6 +705,7 @@
                     </div>
                   </div>
 
+                  <div v-show="!isCollapsed(question)" :id="'item-body-' + index" class="space-y-4">
                   <!-- Question Text -->
                   <div>
                     <label class="block text-sm font-medium text-gray-700">{{ trans('Item Text') }} *</label>
@@ -1371,6 +1392,7 @@
                       </div>
                     </div>
                   </div>
+                  </div>
                 </div>
               </div>
 
@@ -1513,6 +1535,8 @@ export default {
       saving: false,
       showFormula: false,
       saveAttempted: false,
+      // questionKey()s of the items shown collapsed.
+      collapsedKeys: [],
       fileUploadFormats: FILE_UPLOAD_FORMATS,
       randomizationModes: RANDOMIZATION_MODES,
       maxFileSizeMb: MAX_FILE_SIZE_MB,
@@ -2120,6 +2144,31 @@ export default {
     },
 
     // The uuid of a saved question, the client-side id of a new one.
+    isCollapsed(question) {
+      return this.collapsedKeys.includes(this.questionKey(question));
+    },
+
+    toggleCollapsed(question) {
+      const key = this.questionKey(question);
+      this.collapsedKeys = this.isCollapsed(question)
+        ? this.collapsedKeys.filter(k => k !== key)
+        : [...this.collapsedKeys, key];
+    },
+
+    collapseAll() {
+      this.collapsedKeys = this.formData.questions.map(question => this.questionKey(question));
+    },
+
+    expandAll() {
+      this.collapsedKeys = [];
+    },
+
+    // The item text without HTML, for the header of a collapsed item.
+    itemPreview(question) {
+      const text = new DOMParser().parseFromString(question.text || '', 'text/html').body.textContent.trim();
+      return text || this.trans('(no text)');
+    },
+
     questionKey(question) {
       return question.uuid || question.clientId;
     },
@@ -2219,7 +2268,12 @@ export default {
 
     async save() {
       this.saveAttempted = true;
-      if (!this.isValid) return;
+      if (!this.isValid) {
+        // A collapsed item would hide what blocks the save.
+        this.collapsedKeys = this.collapsedKeys.filter(key =>
+          !this.formData.questions.some((question, index) => this.questionKey(question) === key && this.hasQuestionError(index)));
+        return;
+      }
 
       this.saving = true;
 

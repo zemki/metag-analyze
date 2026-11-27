@@ -131,21 +131,84 @@ describe('ProjectCasesView header', () => {
     expect(mountView().find('[data-test="download-all-data"]').exists()).toBe(true);
   });
 
-  it('opens the project settings with the questionnaire asked for in the items list', async () => {
+  it('opens the questionnaires with the one asked for in the items list', async () => {
     const wrapper = mountView();
     await wrapper.setData({ showMartQuestions: true });
     wrapper.findComponent({ name: 'MartQuestionsModal' }).vm.$emit('edit', 3);
     await wrapper.vm.$nextTick();
 
-    expect([wrapper.vm.showProjectSettings, wrapper.vm.editQuestionnaireId]).toEqual([true, 3]);
+    expect([wrapper.vm.showQuestionnaires, wrapper.vm.openQuestionnaireId]).toEqual([true, 3]);
   });
 
-  it('opens the project settings button without a questionnaire', async () => {
+  it('closes the items list when a questionnaire opens', async () => {
     const wrapper = mountView();
-    await wrapper.setData({ editQuestionnaireId: 3 });
-    wrapper.vm.openProjectSettings();
+    await wrapper.setData({ showMartQuestions: true });
+    wrapper.findComponent({ name: 'MartQuestionsModal' }).vm.$emit('edit', 3);
+    await wrapper.vm.$nextTick();
 
-    expect(wrapper.vm.editQuestionnaireId).toBe(null);
+    expect(wrapper.vm.showMartQuestions).toBe(false);
+  });
+
+  it('opens the questionnaires button without a questionnaire', async () => {
+    const wrapper = mountView();
+    await wrapper.setData({ openQuestionnaireId: 3 });
+    await wrapper.find('[data-test="mart-questionnaires"]').trigger('click');
+
+    expect([wrapper.vm.showQuestionnaires, wrapper.vm.openQuestionnaireId]).toEqual([true, null]);
+  });
+});
+
+describe('ProjectCasesView questionnaires', () => {
+  beforeEach(() => {
+    window.axios = { get: jest.fn(() => new Promise(() => {})) };
+    window.history.replaceState(null, '', '/');
+  });
+
+  const mountView = (projectInputs = JSON.stringify([{ type: 'mart' }])) => shallowMount(ProjectCasesView, {
+    props: { project: { id: 1, name: 'Study', description: 'A study', isEditable: true }, projectInputs },
+    // The overlay renders, so the stubbed manager inside it can be found.
+    global: { stubs: { OverlayPanel: false } },
+  });
+  const manager = (wrapper) => wrapper.findComponent({ name: 'MartQuestionnaireManager' });
+
+  it('offers no questionnaires button on a MeTag project', () => {
+    expect(mountView(JSON.stringify([{ name: 'Mood', type: 'text' }])).find('[data-test="mart-questionnaires"]').exists()).toBe(false);
+  });
+
+  it('shows the questionnaire manager once the button is clicked', async () => {
+    const wrapper = mountView();
+    await wrapper.find('[data-test="mart-questionnaires"]').trigger('click');
+
+    expect(manager(wrapper).exists()).toBe(true);
+  });
+
+  it('opens the questionnaires for a project just created', () => {
+    window.history.replaceState(null, '', '/projects/1?questionnaires=1');
+
+    expect(mountView().vm.showQuestionnaires).toBe(true);
+  });
+
+  it('drops the questionnaires flag from the address once used', () => {
+    window.history.replaceState(null, '', '/projects/1?questionnaires=1');
+    mountView();
+
+    expect(window.location.search).toBe('');
+  });
+
+  it('passes a saved data donation setting to the manager', async () => {
+    const wrapper = mountView(JSON.stringify([{ type: 'mart', projectOptions: { collectDataDonations: true } }]));
+    await wrapper.find('[data-test="mart-questionnaires"]').trigger('click');
+
+    expect(manager(wrapper).props('collectDataDonations')).toBe(true);
+  });
+
+  it('turns data donations on for a project with a data donation questionnaire', async () => {
+    const wrapper = mountView();
+    await wrapper.find('[data-test="mart-questionnaires"]').trigger('click');
+    manager(wrapper).vm.$emit('loaded', [{ id: 1, is_ios_data_donation: true }]);
+    await wrapper.vm.$nextTick();
+
+    expect(manager(wrapper).props('collectDataDonations')).toBe(true);
   });
 });
 

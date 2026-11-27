@@ -29,6 +29,17 @@
           <!-- MART questions with the values their answers are stored as -->
           <button v-if="isMartProject"
                   type="button"
+                  data-test="mart-questionnaires"
+                  @click="openQuestionnaires()"
+                  class="inline-flex items-center px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 whitespace-nowrap">
+            <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+            </svg>
+            {{ trans('Questionnaires') }}
+          </button>
+
+          <button v-if="isMartProject"
+                  type="button"
                   data-test="mart-questions"
                   @click="showMartQuestions = true"
                   class="inline-flex items-center px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 whitespace-nowrap">
@@ -315,7 +326,7 @@
     <MartQuestionsModal v-if="showMartQuestions"
                         :project-id="project.id"
                         :editable="!!project.isEditable"
-                        @edit="openProjectSettings"
+                        @edit="openQuestionnaires"
                         @close="showMartQuestions = false" />
 
     <!-- QR Code Modal -->
@@ -394,66 +405,61 @@
       </div>
     </div>
 
-    <!-- Project Settings Modal -->
-    <div v-if="showProjectSettings" class="fixed inset-0 z-50 overflow-y-auto">
-      <!-- Backdrop -->
-      <div class="fixed inset-0 bg-black/50 z-40" @click="showProjectSettings = false"></div>
+    <!-- Project Settings -->
+    <OverlayPanel v-if="showProjectSettings"
+                  :title="trans('Project Settings')"
+                  data-test="project-settings"
+                  @close="showProjectSettings = false">
+      <EditProject
+        ref="editProject"
+        :editable="project.isEditable"
+        :project="localProject"
+        :config="inputsConfig"
+        :projectmedia="projectMedia"
+        :show-buttons="false"
+        @project-updated="handleProjectUpdate"
+      />
+      <template #footer>
+        <button @click="showProjectSettings = false"
+                class="px-6 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200 transition-colors duration-150">
+          {{ trans('Cancel') }}
+        </button>
+        <button @click="saveProjectChanges(false)"
+                :disabled="isLoading || !project.isEditable"
+                class="inline-flex items-center px-6 py-2 text-sm font-medium text-white bg-blue-500 rounded-md hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-150">
+          <svg v-if="isLoading" class="w-5 h-5 mr-2 animate-spin" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+          {{ trans('Save') }}
+        </button>
+        <button @click="saveProjectChanges(true)"
+                :disabled="isLoading || !project.isEditable"
+                class="inline-flex items-center px-6 py-2 text-sm font-medium text-white bg-green-600 rounded-md hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-150">
+          <svg v-if="isLoading" class="w-5 h-5 mr-2 animate-spin" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+          {{ trans('Save and Close') }}
+        </button>
+      </template>
+    </OverlayPanel>
 
-      <!-- Modal Container -->
-      <div class="flex min-h-full items-center justify-center p-4 relative z-50">
-        <div class="relative bg-white rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col">
-          <!-- Header (Fixed) -->
-          <div class="flex items-center justify-between p-6 border-b border-gray-200 shrink-0">
-            <h3 class="text-lg font-medium text-gray-900">{{ trans('Project Settings') }}</h3>
-            <button @click="showProjectSettings = false" class="text-gray-400 hover:text-gray-600">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-              </svg>
-            </button>
-          </div>
-
-          <!-- Content (Scrollable) -->
-          <div class="flex-1 overflow-y-auto">
-            <EditProject
-              ref="editProject"
-              :editable="project.isEditable"
-              :project="localProject"
-              :config="inputsConfig"
-              :projectmedia="projectMedia"
-              :show-buttons="false"
-              :open-questionnaire-id="editQuestionnaireId"
-              @project-updated="handleProjectUpdate"
-            />
-          </div>
-
-          <!-- Footer (Fixed) -->
-          <div class="flex items-center justify-end p-6 border-t border-gray-200 space-x-3 shrink-0">
-            <button @click="showProjectSettings = false"
-                    class="px-6 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200 transition-colors duration-150">
-              {{ trans('Cancel') }}
-            </button>
-            <button @click="saveProjectChanges(false)"
-                    :disabled="isLoading || !project.isEditable"
-                    class="inline-flex items-center px-6 py-2 text-sm font-medium text-white bg-blue-500 rounded-md hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-150">
-              <svg v-if="isLoading" class="w-5 h-5 mr-2 animate-spin" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-              </svg>
-              {{ trans('Save') }}
-            </button>
-            <button @click="saveProjectChanges(true)"
-                    :disabled="isLoading || !project.isEditable"
-                    class="inline-flex items-center px-6 py-2 text-sm font-medium text-white bg-green-600 rounded-md hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-150">
-              <svg v-if="isLoading" class="w-5 h-5 mr-2 animate-spin" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-              </svg>
-              {{ trans('Save and Close') }}
-            </button>
-          </div>
-        </div>
+    <!-- Questionnaires (MART) -->
+    <OverlayPanel v-if="showQuestionnaires"
+                  :title="trans('Questionnaires')"
+                  data-test="questionnaires-overlay"
+                  @close="showQuestionnaires = false">
+      <div class="p-6">
+        <MartQuestionnaireManager
+          :project-id="project.id"
+          :editable="!!project.isEditable"
+          :collect-data-donations="collectDataDonations"
+          :open-questionnaire-id="openQuestionnaireId"
+          @loaded="questionnaireSchedules = $event"
+        />
       </div>
-    </div>
+    </OverlayPanel>
   </div>
 </template>
 
@@ -466,6 +472,9 @@ import Modal from './global/modal.vue';
 import PaginationControls from './PaginationControls.vue';
 import QRCodeModal from './QRCodeModal.vue';
 import MartQuestionsModal from './mart/MartQuestionsModal.vue';
+import MartQuestionnaireManager from './mart/MartQuestionnaireManager.vue';
+import OverlayPanel from './global/OverlayPanel.vue';
+import { collectsDataDonations } from '@/utils/martDataDonations';
 // Redesign primitives (stage 2)
 import StatusPill from './global/StatusPill.vue';
 import SectionBar from './global/SectionBar.vue';
@@ -562,6 +571,8 @@ export default {
   components: {
     SelectedCase,
     EditProject,
+    MartQuestionnaireManager,
+    OverlayPanel,
     ProjectInvites,
     Modal,
     PaginationControls,
@@ -656,7 +667,10 @@ export default {
 
       // MART questions list
       showMartQuestions: false,
-      editQuestionnaireId: null,
+      showQuestionnaires: false,
+      // questionnaire_id to open in the editor when the overlay loads.
+      openQuestionnaireId: null,
+      questionnaireSchedules: [],
 
       // QR Code Modal
       qrCodeModalVisible: false,
@@ -693,6 +707,20 @@ export default {
      * Reads the inputs like Project::isMartProject() does, because the project
      * prop on this page carries no is_mart_project flag.
      */
+    // The project's "Collect data donations" setting, read from the inputs
+    // saved last, for the questionnaire editor.
+    collectDataDonations() {
+      let inputs = this.localProject.inputs ?? this.parsedProjectInputs;
+      if (typeof inputs === 'string') {
+        try {
+          inputs = JSON.parse(inputs);
+        } catch (e) {
+          inputs = [];
+        }
+      }
+      const mart = Array.isArray(inputs) ? inputs.find((input) => input?.type === 'mart') : null;
+      return collectsDataDonations(mart?.projectOptions ?? {}, this.questionnaireSchedules);
+    },
     isMartProject() {
       const inputs = this.parsedProjectInputs;
       return Array.isArray(inputs) && inputs.some((input) => input?.type === 'mart');
@@ -728,6 +756,15 @@ export default {
     // Fetch API v2 cutoff date for QR code availability check
     this.fetchApiV2CutoffDate();
 
+    // A new MART project lands here with ?questionnaires=1 to set them up.
+    const params = new URLSearchParams(window.location.search);
+    if (this.isMartProject && params.get('questionnaires') === '1') {
+      this.openQuestionnaires();
+      params.delete('questionnaires');
+      const query = params.toString();
+      window.history.replaceState(null, '', window.location.pathname + (query ? '?' + query : ''));
+    }
+
     this.loadCases();
     this.debouncedSearch = debounce(this.loadCases, 300);
 
@@ -740,12 +777,16 @@ export default {
     document.removeEventListener('mousemove', this.handleResize);
   },
   methods: {
-    // With a questionnaire_id, its editor opens on top of the settings.
-    openProjectSettings(questionnaireId = null) {
-      this.editQuestionnaireId = questionnaireId;
-      this.showMartQuestions = false;
+    openProjectSettings() {
       this.showProjectSettings = true;
       this.actionsDropdownOpen = false; // Close the dropdown
+    },
+
+    // With a questionnaire_id, its editor opens once the list has loaded.
+    openQuestionnaires(questionnaireId = null) {
+      this.openQuestionnaireId = questionnaireId;
+      this.showMartQuestions = false;
+      this.showQuestionnaires = true;
     },
 
     handleProjectUpdate(updatedProject) {

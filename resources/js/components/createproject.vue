@@ -824,8 +824,9 @@ export default {
 
         const response = await window.axios.post('/projects', formData);
 
-        // Success! Redirect to projects page
-        window.location.href = this.productionUrl + '/projects';
+        // Straight to the new project's questionnaire setup.
+        const projectId = response.data?.id;
+        window.location.href = this.productionUrl + (projectId ? `/projects/${projectId}?questionnaires=1` : '/projects');
       } catch (error) {
         console.error('MART project creation error:', error);
 
