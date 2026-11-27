@@ -29,20 +29,37 @@ class MartEntryAnswers
 
         $answers = MartAnswer::whereIn('entry_id', $entries->pluck('id'))->get();
         $questions = MartQuestion::whereIn('uuid', $answers->pluck('question_uuid')->unique())->get()->keyBy('uuid');
+        $files = MartFile::whereIn('mart_entry_id', $entries->pluck('id'))
+            ->orderBy('created_at')
+            ->get(['id', 'project_id', 'mart_entry_id', 'question_uuid', 'original_name', 'mime_type'])
+            ->groupBy(fn (MartFile $file) => $file->mart_entry_id.'|'.$file->question_uuid);
 
         return $answers->groupBy('entry_id')
             ->map(fn (Collection $entryAnswers) => $entryAnswers
                 ->sortBy(fn (MartAnswer $answer) => $questions[$answer->question_uuid]->position ?? PHP_INT_MAX)
-                ->map(fn (MartAnswer $answer) => self::row($answer, $questions[$answer->question_uuid] ?? null))
+                ->map(fn (MartAnswer $answer) => self::row(
+                    $answer,
+                    $questions[$answer->question_uuid] ?? null,
+                    $files[$answer->entry_id.'|'.$answer->question_uuid] ?? collect(),
+                ))
                 ->values()
                 ->all())
             ->all();
     }
 
     /**
-     * @return array{question: string, value: string, label: ?string}
+     * The researcher download link of a file.
      */
-    private static function row(MartAnswer $answer, ?MartQuestion $question): array
+    public static function downloadUrl(MartFile $file): string
+    {
+        return route('mart-files.download', ['project' => $file->project_id, 'martFileId' => $file->id]);
+    }
+
+    /**
+     * @param  Collection<int, MartFile>  $files  the files submitted for this answer
+     * @return array{question: string, value: string, label: ?string, files: list<array{name: string, url: string}>}
+     */
+    private static function row(MartAnswer $answer, ?MartQuestion $question, Collection $files): array
     {
         $decoded = $answer->decoded_answer;
         $values = is_array($decoded) ? $decoded : [$decoded];
@@ -52,6 +69,10 @@ class MartEntryAnswers
             'question' => $question ? $question->plainText() : 'Deleted question',
             'value' => $value,
             'label' => $question ? self::label($question, $values, $value) : null,
+            'files' => $files->map(fn (MartFile $file) => [
+                'name' => $file->original_name ?: 'file-'.$file->id.'.'.MartFile::getExtensionFromMime($file->mime_type),
+                'url' => self::downloadUrl($file),
+            ])->values()->all(),
         ];
     }
 

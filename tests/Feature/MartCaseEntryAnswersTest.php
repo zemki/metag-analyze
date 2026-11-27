@@ -91,7 +91,7 @@ class MartCaseEntryAnswersTest extends TestCase
     /** @test */
     public function a_choice_answer_shows_its_option_label_next_to_the_value_the_export_writes()
     {
-        $this->assertSame(['question' => 'How are you?', 'value' => '2', 'label' => 'Gut'], $this->listedAnswer('How are you?'));
+        $this->assertSame(['question' => 'How are you?', 'value' => '2', 'label' => 'Gut', 'files' => []], $this->listedAnswer('How are you?'));
     }
 
     /** @test */

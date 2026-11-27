@@ -196,8 +196,8 @@ class MartFileController extends Controller
             ], 401);
         }
 
-        // Check if user has access to the project through a case
-        $hasAccess = Cases::where('project_id', $martFile->project_id)
+        // A participant reads only the files of their own case.
+        $hasAccess = Cases::where('id', $martFile->case_id)
             ->where('user_id', $user->id)
             ->exists();
 
@@ -221,7 +221,32 @@ class MartFileController extends Controller
             ], 403);
         }
 
-        // Get decrypted content
+        return $this->fileResponse($martFile);
+    }
+
+    /**
+     * Download a file for researchers
+     *
+     * Web route for the project's researchers (session login), linked from
+     * the case page and the Files sheet of the export.
+     */
+    public function download(Project $project, string $martFileId): \Symfony\Component\HttpFoundation\Response
+    {
+        $this->authorize('view', $project);
+
+        $martFile = MartFile::where('project_id', $project->id)->find($martFileId);
+        if (!$martFile) {
+            abort(404);
+        }
+
+        return $this->fileResponse($martFile);
+    }
+
+    /**
+     * The decrypted file, shown inline under its original name.
+     */
+    private function fileResponse(MartFile $martFile): \Symfony\Component\HttpFoundation\Response
+    {
         $content = $martFile->getDecryptedContent();
         if ($content === null) {
             return response()->json([
@@ -242,7 +267,8 @@ class MartFileController extends Controller
         $response = response($content)
             ->header('Content-Type', $martFile->mime_type)
             ->header('Content-Length', $martFile->size)
-            ->header('Cache-Control', 'private, max-age=3600');
+            ->header('Cache-Control', 'private, max-age=3600')
+            ->header('X-Content-Type-Options', 'nosniff');
 
         $response->headers->set('Content-Disposition', $response->headers->makeDisposition(
             ResponseHeaderBag::DISPOSITION_INLINE,

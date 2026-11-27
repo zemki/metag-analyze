@@ -50,7 +50,18 @@
                 <div v-for="(answer, index) in answers(entry)" :key="index" class="min-w-0">
                   <dt class="text-xs text-gray-500">{{ answer.question }}</dt>
                   <dd class="break-words font-medium" :data-question="answer.question">
-                    <span v-if="answer.value === ''" class="text-gray-400">—</span>
+                    <span v-if="answer.files && answer.files.length" class="flex flex-col gap-1">
+                      <a
+                        v-for="file in answer.files"
+                        :key="file.url"
+                        :href="file.url"
+                        target="_blank"
+                        rel="noopener"
+                        class="text-blue-600 underline hover:text-blue-800"
+                        data-test="answer-file"
+                      >{{ file.name }}</a>
+                    </span>
+                    <span v-else-if="answer.value === ''" class="text-gray-400">—</span>
                     <template v-else-if="answer.label">{{ answer.label }} <span class="font-normal text-gray-500">({{ answer.value }})</span></template>
                     <template v-else>{{ answer.value }}</template>
                   </dd>

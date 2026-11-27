@@ -56,6 +56,20 @@ describe('MartEntryTable', () => {
     expect(wrapper.find('[data-question="Anything else?"]').text()).toBe('—');
   });
 
+  it('links an uploaded file to its download', async () => {
+    const wrapper = table([submission({
+      mart_answers: [{
+        question: 'Your desk?',
+        value: '/api/mobile/files/abc, abc',
+        label: null,
+        files: [{ name: 'desk.png', url: 'https://metag.test/projects/1/mart-files/abc' }],
+      }],
+    })]);
+    await wrapper.find('button[aria-expanded]').trigger('click');
+
+    expect(wrapper.find('[data-test="answer-file"]').attributes('href')).toBe('https://metag.test/projects/1/mart-files/abc');
+  });
+
   it('says so when a submission has no stored answers', async () => {
     const wrapper = table([submission({ mart_answers: [] })]);
     await wrapper.find('button[aria-expanded]').trigger('click');

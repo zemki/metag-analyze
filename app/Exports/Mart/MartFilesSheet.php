@@ -2,6 +2,7 @@
 
 namespace App\Exports\Mart;
 
+use App\Mart\MartEntryAnswers;
 use App\Mart\MartFile;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\FromCollection;
@@ -50,6 +51,7 @@ class MartFilesSheet implements FromCollection, WithHeadings, WithMapping, WithT
             'original_name',
             'size',
             'created_at',
+            'download_url',
         ];
     }
 
@@ -67,6 +69,7 @@ class MartFilesSheet implements FromCollection, WithHeadings, WithMapping, WithT
             $file->original_name,
             $file->size,
             $file->created_at?->toDateTimeString(),
+            MartEntryAnswers::downloadUrl($file),
         ];
     }
 }
