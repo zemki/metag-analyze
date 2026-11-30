@@ -43,7 +43,6 @@ class MartStatsSheet implements FromCollection, WithHeadings, WithMapping, WithT
     {
         return [
             'participant_id',
-            'user_id',
             'timestamp',
             'timezone',
             'android_usage_stats',
@@ -61,7 +60,6 @@ class MartStatsSheet implements FromCollection, WithHeadings, WithMapping, WithT
     {
         return [
             $stat->participant_id,
-            $stat->user_id,
             $stat->timestamp,
             $stat->timezone,
             $stat->android_usage_stats ? json_encode($stat->android_usage_stats) : '',

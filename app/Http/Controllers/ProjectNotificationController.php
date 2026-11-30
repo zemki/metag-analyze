@@ -17,6 +17,7 @@ class ProjectNotificationController extends Controller
         $data['project'] = $project;
         $data['casesWithUsers'] = $project->notBackendcases()->with('user')->get();
 
+        $isMart = $project->isMartProject();
         $data['notifications'] = [];
         $data['plannedNotifications'] = [];
         foreach ($data['casesWithUsers'] as $cases) {
@@ -26,6 +27,10 @@ class ProjectNotificationController extends Controller
             array_push($data['plannedNotifications'], $cases->plannedNotifications());
 
             $cases->user->profile = $cases->user->profile;
+            // The page only counts devices; the FCM tokens stay on the server.
+            $cases->user->device_count = count((array) ($cases->user->deviceID ?? []));
+            // Only what the page reads; a MART participant's email stays hidden.
+            $cases->user->setVisible($isMart ? ['id', 'device_count', 'profile'] : ['id', 'email', 'device_count', 'profile']);
         }
         $data['notifications'] = json_encode(Arr::flatten($data['notifications']));
         $data['plannedNotifications'] = json_encode(Arr::flatten($data['plannedNotifications']));

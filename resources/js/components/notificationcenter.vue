@@ -59,7 +59,7 @@
         <div class="bg-blue-50 rounded-md p-4">
           <p class="text-blue-700">
             {{ trans("Send notification to user: ") }}
-            <span class="font-semibold">{{ oneCase.user.email }}</span>
+            <span class="font-semibold">{{ oneCase.user.email || oneCase.name }}</span>
           </p>
         </div>
 
@@ -69,7 +69,7 @@
         </div>
 
         <div
-            v-if="oneCase.user.deviceID.length === 0"
+            v-if="oneCase.user.device_count === 0"
             class="bg-red-50 text-red-700 p-4 rounded-md font-medium"
         >
           {{ trans("No device registered, you can't send notifications.") }}
@@ -77,7 +77,7 @@
 
         <!-- Notification Form -->
         <div
-            v-if="!oneCase.expired && oneCase.user.deviceID.length !== 0"
+            v-if="!oneCase.expired && oneCase.user.device_count !== 0"
             class="space-y-4"
         >
           <!-- Title Input -->
@@ -113,8 +113,8 @@
           </div>
 
           <!-- Device Info -->
-          <div v-if="oneCase.user.deviceID.length !== 0" class="text-sm text-gray-600">
-            {{ trans(":count registered device(s)", { count: oneCase.user.deviceID.length }) }}
+          <div v-if="oneCase.user.device_count !== 0" class="text-sm text-gray-600">
+            {{ trans(":count registered device(s)", { count: oneCase.user.device_count }) }}
           </div>
 
           <!-- Send/Plan Notification -->

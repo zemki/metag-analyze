@@ -55,7 +55,6 @@ class MartEntriesSheet implements FromCollection, WithHeadings, WithMapping, Wit
     {
         $headings = [
             'participant_id',
-            'user_id',
             'questionnaire',
             'started_at',
             'completed_at',
@@ -80,7 +79,6 @@ class MartEntriesSheet implements FromCollection, WithHeadings, WithMapping, Wit
 
         $row = [
             $entry->participant_id,
-            $entry->user_id,
             $scheduleName,
             $entry->started_at?->toDateTimeString(),
             $entry->completed_at?->toDateTimeString(),

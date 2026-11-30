@@ -14,9 +14,9 @@
         <StatusPill :status="resolvedStatus" />
         <QRRevokedBadge v-if="capabilities.showQRAction && caseItem.qr_token_revoked_at" />
       </div>
-      <!-- Bottom line: email · entry count · created date -->
+      <!-- Bottom line: email (MeTag only) · entry count · created date -->
       <div :style="metaRowStyle">
-        <span :style="metaItemStyle">
+        <span v-if="!capabilities.isMartProject" :style="metaItemStyle" data-test="case-user">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="8" r="4" />
             <path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" />

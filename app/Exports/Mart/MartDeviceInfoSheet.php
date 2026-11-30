@@ -46,7 +46,6 @@ class MartDeviceInfoSheet implements FromCollection, WithHeadings, WithMapping, 
     {
         return [
             'participant_id',
-            'user_id',
             'os',
             'os_version',
             'model',
@@ -62,7 +61,6 @@ class MartDeviceInfoSheet implements FromCollection, WithHeadings, WithMapping, 
     {
         return [
             $deviceInfo->participant_id,
-            $deviceInfo->user_id,
             $deviceInfo->os,
             $deviceInfo->os_version,
             $deviceInfo->model,

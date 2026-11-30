@@ -157,10 +157,14 @@ class ProjectController extends Controller
             return response()->json(['error' => __('Unauthorized')], 403);
         }
 
+        // Researchers never see a MART participant's email or name: the app
+        // account is theirs alone, and the participant ID stands for them.
+        $isMart = $project->isMartProject();
+        $userRelations = $isMart ? ['user:id'] : ['user:id,email', 'user.profile:user_id,name'];
+
         $query = $project->cases()
             ->with([
-                'user:id,email',
-                'user.profile:user_id,name',
+                ...$userRelations,
                 'entries' => function ($query) {
                     $query->select('id', 'case_id', 'media_id', 'begin', 'end', 'inputs')
                         ->with('media:id,name');
@@ -172,11 +176,11 @@ class ProjectController extends Controller
         // Apply search filter
         if ($request->filled('search')) {
             $search = $request->input('search');
-            $query->where(function ($q) use ($search) {
+            $query->where(function ($q) use ($search, $isMart) {
                 $q->where('name', 'LIKE', "%{$search}%")
-                    ->orWhereHas('user', function ($userQuery) use ($search) {
+                    ->when(! $isMart, fn ($q) => $q->orWhereHas('user', function ($userQuery) use ($search) {
                         $userQuery->where('email', 'LIKE', "%{$search}%");
-                    });
+                    }));
             });
         }
 

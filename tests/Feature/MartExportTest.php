@@ -149,8 +149,8 @@ class MartExportTest extends TestCase
 
         $row = $entriesSheet->map($collection->first());
         $this->assertEquals('TEST_PARTICIPANT', $row[0]);
-        $this->assertEquals('7', $row[7]); // First question answer
-        $this->assertEquals('Work, Exercise', $row[8]); // Multiple choice joined
+        $this->assertEquals('7', $row[6]); // First question answer
+        $this->assertEquals('Work, Exercise', $row[7]); // Multiple choice joined
     }
 
     /** @test */
@@ -186,7 +186,7 @@ class MartExportTest extends TestCase
             'answer_value' => json_encode(['=HYPERLINK("https://example.test/?"&A2,"Open")']),
         ]);
 
-        $answerCell = $this->exportedWorkbook()->getSheetByName('Questionnaire Responses')->getCell('H2');
+        $answerCell = $this->exportedWorkbook()->getSheetByName('Questionnaire Responses')->getCell('G2');
 
         $this->assertSame(DataType::TYPE_STRING, $answerCell->getDataType());
     }
@@ -222,7 +222,7 @@ class MartExportTest extends TestCase
             'answer_value' => json_encode([7]),
         ]);
 
-        $answerCell = $this->exportedWorkbook()->getSheetByName('Questionnaire Responses')->getCell('H2');
+        $answerCell = $this->exportedWorkbook()->getSheetByName('Questionnaire Responses')->getCell('G2');
 
         $this->assertSame(DataType::TYPE_NUMERIC, $answerCell->getDataType());
     }
@@ -275,8 +275,8 @@ class MartExportTest extends TestCase
 
         $row = $deviceSheet->map($collection->first());
         $this->assertEquals('TEST_PARTICIPANT', $row[0]);
-        $this->assertEquals('android', $row[2]);
-        $this->assertEquals('Pixel 8', $row[4]);
+        $this->assertEquals('android', $row[1]);
+        $this->assertEquals('Pixel 8', $row[3]);
     }
 
     /** @test */
@@ -298,7 +298,7 @@ class MartExportTest extends TestCase
 
         $row = $statsSheet->map($collection->first());
         $this->assertEquals('TEST_PARTICIPANT', $row[0]);
-        $this->assertEquals(1776767220, $row[2]);
+        $this->assertEquals(1776767220, $row[1]);
     }
 
     /** @test */
