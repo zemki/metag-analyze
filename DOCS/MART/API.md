@@ -31,7 +31,7 @@ the same limits. There's no removal date, but new code should use `/api/mobile`.
 | `caseId` | integer | The case's numeric primary key, used only inside URL paths (e.g. `/cases/{caseId}/...`). Different from `participantId`. |
 | `projectId` | integer | The project's numeric primary key. |
 | `questionnaireId` | integer | The schedule's questionnaire id (1-based per project). |
-| `itemId` | integer | A question's place in its questionnaire, from 1. It restarts in each questionnaire and is `null` for `display` items. |
+| `itemId` | integer | The question's stored item ID, 1 to 999, unique in its questionnaire. Moving a question keeps it. `null` for `display` items. |
 | `scaleId` | integer | The scale an item uses, unique across the whole payload. `null` for `display` items, unless the item shows answer options, disabled. |
 | `bearerToken` | string | 30-day API access token returned by `check-password`. |
 | `refreshToken` | string | 7-day rotation token returned by `check-password`. |
@@ -391,8 +391,7 @@ optional question sends `[]`, and a mandatory one keeps Next disabled.
 (`radio` or `checkbox`) in its config gets the scale a single or multiple choice question with
 the same options gets, "other" option included, so the two can share one scale: the app copies
 the scale for each item and decides from the item's `itemId` whether its options can be picked.
-The item keeps `itemId: null`, `noValueAllowed: true` and `randomizeAnswers: false`, and still
-takes its place, so later items keep their `itemId`. Its scale never has a `defaultValue` or a
+The item keeps `itemId: null`, `noValueAllowed: true` and `randomizeAnswers: false`. Its scale never has a `defaultValue` or a
 `jump`, whatever the config holds: the app copies a default into the answer and jumps on it even
 without an `itemId`, so a display item could skip questions unseen. A timer is sent, see
 "Timers" below. The questionnaire routes reject a `displaySelection` other than `radio` or
@@ -463,22 +462,22 @@ URL and drops it when the video URL is cleared. The questionnaire routes check i
 an `image_url` or `video_url` sent as null clears the column.
 
 **Scale IDs:** the app looks a scale up by `scaleId` over the whole `scales` list, so an id
-never repeats across questionnaires. It's `questionnaireId * 1000 + index + 1`, where `index`
-is the item's place in its questionnaire, from 0. Items with identical `options` share the
+never repeats across questionnaires. It's `questionnaireId * 1000 + item ID`, using the stored
+item ID that `itemId` carries (display items have one too). Items with identical `options` share the
 first item's scale, so `scales` can be shorter than the list of items. Don't store these ids:
 they can change when a questionnaire is edited. Submits use `itemId` and exports use the
 question's UUID.
 
-**Question order:** `itemId` is the item's place, and the submit maps each answer back to the
-question in that place. A phone that loaded the questionnaire before a reorder would send answers
-that land on the wrong questions. So once a questionnaire has a submission (a `mart_entries` row
-for its schedule), the researcher route `PUT /questionnaires/{schedule}/questions` answers 422
-with `success: false` and a `message`, and saves nothing, when the saved questions it is sent
-(those with a `uuid`) are in another order than the stored one, or when a new question (no
-`uuid`) comes before a saved one. New questions can go at the end. Deleting a question still
-works, although the items after it move up a place. `GET /projects/{project}/questionnaires`
-gives each questionnaire `has_entries` (`true` or `false`), and the editor then only lets new
-questions move, among themselves.
+**Item IDs and order:** `itemId` is the question's stored item ID, and the submit finds each
+answer's question by it, so questions can be moved at any time. A new question gets the highest
+ID + 1 unless the researcher types another, and "Reassign IDs 1..N" renumbers them in list order.
+Once a questionnaire has a submission (a `mart_entries` row for its schedule), the researcher
+route `PUT /questionnaires/{schedule}/questions` answers 422 with `success: false` and a
+`message`, and saves nothing, when a saved question (with a `uuid`) is sent with another
+`item_id`, or a new question with an `item_id` at or below the highest stored one: a phone that
+loaded the old numbers would file answers on the wrong questions.
+`GET /projects/{project}/questionnaires` gives each questionnaire `has_entries` (`true` or
+`false`), and the editor then locks the IDs of saved items.
 
 **Project Availability Window (`projectOptions.options.startDateAndTime` / `endDateAndTime`):**
 Both objects always have shape `{ date, time }` with non-null values, so the mobile
@@ -517,7 +516,7 @@ POST /api/mobile/cases/{caseId}/submit
   "timezone": "Europe/Berlin"
 }
 ```
-`answers` is an **object** keyed by `itemId` (1-based question index), not an array.
+`answers` is an **object** keyed by `itemId` (the item's stored ID), not an array.
 Values can be numbers (scale), arrays (multiple choice), strings (text), or file UUIDs
 returned from File Upload. The app sends every value as an array, such as `[1]`. An upload
 answer is `[fileUrl, file_id]`, stored as sent; the export shows both, comma-separated. An "other"

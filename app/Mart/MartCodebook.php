@@ -72,7 +72,7 @@ class MartCodebook
             'questionnaire_id' => (int) $schedule->questionnaire_id,
             'name' => (string) $schedule->name,
             'questions' => $schedule->questions->sortBy('position')->values()
-                ->map(fn (MartQuestion $question, int $index) => self::question($question, $index + 1))
+                ->map(fn (MartQuestion $question) => self::question($question, (int) $question->item_id))
                 ->all(),
         ])->values()->all();
     }

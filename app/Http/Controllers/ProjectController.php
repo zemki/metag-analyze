@@ -646,6 +646,7 @@ class ProjectController extends Controller
                     foreach ($originalSchedule->questions as $originalQuestion) {
                         MartQuestion::create([
                             'schedule_id' => $newSchedule->id,
+                            'item_id' => $originalQuestion->item_id,
                             'position' => $originalQuestion->position,
                             'text' => $originalQuestion->text,
                             'type' => $originalQuestion->type,

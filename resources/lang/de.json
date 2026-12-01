@@ -80,9 +80,16 @@
     "Starts at the participant's first login time plus the delay": "Beginnt zum Zeitpunkt der ersten Anmeldung der teilnehmenden Person plus Verzögerung",
     "The end date is fixed for everyone: participants who log in later get fewer days, and anyone who starts after it gets no prompts. Tick \"Calculate individual end dates per participant\" to give everyone the same duration.": "Das Enddatum ist für alle gleich: Wer sich später anmeldet, hat weniger Tage, und wer erst danach beginnt, erhält keine Abfragen. Aktivieren Sie „Individuelle Enddaten pro teilnehmender Person berechnen“, damit alle die gleiche Dauer haben.",
     "The items could not be loaded.": "Die Items konnten nicht geladen werden.",
-    "This questionnaire already has answers, so its saved items can't be moved: the app matches answers to items by their position. Add new items at the end.": "Dieser Fragebogen hat bereits Antworten, daher können gespeicherte Items nicht verschoben werden: Die App ordnet Antworten den Items nach Position zu. Neue Items kommen ans Ende.",
-    "This questionnaire already has answers, so saved items keep their places: the app matches answers to items by position. New items go at the end and can be moved among themselves.": "Dieser Fragebogen hat bereits Antworten, daher behalten gespeicherte Items ihre Position: Die App ordnet Antworten den Items nach Position zu. Neue Items kommen ans Ende und können untereinander verschoben werden.",
+    "This questionnaire already has answers, so the IDs of its saved items can't change: the app files answers under them. You can still move items and add new ones.": "Dieser Fragebogen hat bereits Antworten, daher können die IDs gespeicherter Items nicht mehr geändert werden: Die App speichert Antworten unter diesen IDs. Items können weiterhin verschoben und neue hinzugefügt werden.",
+    "Two items have the same ID.": "Zwei Items haben dieselbe ID.",
+    "An item ID must be a whole number from 1 to 999.": "Eine Item-ID muss eine ganze Zahl von 1 bis 999 sein.",
     "This text will be shown at the top of the questionnaire before any items.": "Dieser Text wird oben im Fragebogen vor allen Items angezeigt.",
     "This will permanently delete all items in this questionnaire. This action cannot be undone.": "Damit werden alle Items dieses Fragebogens endgültig gelöscht. Dies kann nicht rückgängig gemacht werden.",
-    "Video shown above the item": "Video über dem Item"
+    "Video shown above the item": "Video über dem Item",
+    "Reassign IDs 1..N": "IDs neu vergeben (1..N)",
+    "Number the items 1, 2, 3 and so on, in the order of the list.": "Nummeriert die Items 1, 2, 3 usw. in der Reihenfolge der Liste.",
+    "The app files answers under this ID. Moving the item keeps it.": "Die App speichert Antworten unter dieser ID. Beim Verschieben bleibt sie erhalten.",
+    "Text only: the app gets no ID": "Nur Text: Die App erhält keine ID",
+    "This questionnaire already has answers, so a new item needs an ID above :highest: a lower one may belong to a deleted item that has answers.": "Dieser Fragebogen hat bereits Antworten, daher braucht ein neues Item eine ID über :highest: Eine niedrigere kann zu einem gelöschten Item mit Antworten gehören.",
+    "A new item would get an ID above 999. Give it a free ID from 1 to 999.": "Ein neues Item bekäme eine ID über 999. Geben Sie ihm eine freie ID von 1 bis 999."
 }

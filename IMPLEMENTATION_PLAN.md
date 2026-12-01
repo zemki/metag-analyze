@@ -203,3 +203,37 @@ Roland (2026-11-24) agreed: we send him every interface text in a two-column tab
 **Goal**: Close what an uploaded spreadsheet or a non-admin could abuse.
 **Done**: The import refuses translations that add HTML or change `:name` / `{name}` placeholders (some texts render through `v-html` and `HtmlString`); the Xlsx reader only (no HTML/XML/CSV auto-detect), data only; the locale can't name a path; uploads max 2 MB; Settings escapes its translated warning; the locale switch redirects only within the site; Settings and Translations override `canAccess()` (the panel's admin check already runs on Livewire requests through Filament's persistent `Authenticate`). Guard tests: `TranslationAndAdminGuardsTest`.
 **Status**: Complete. Pest 671 passed, 1 skipped; Jest 278 passed. Patch releases applied (Filament 4.17.0, Livewire 3.8.12, PhpSpreadsheet 1.30.9, Laravel 11.57.2, plus their dependencies; `--no-blocking`), lock only, Pest 671 and Jest 278 still pass. Open: `composer audit` lists 5 Laravel 11 advisories fixed only in 12/13.
+
+## Stable item and questionnaire IDs (26.11 meeting, task 3; approved 2026-11-30)
+
+Reordering after data collection, moving keeps the ID, new item = highest ID + 1, editable ID with a uniqueness check, "Reassign IDs 1..N", same rules for questionnaire IDs. Decided 2026-11-30 (to confirm with Roland in the next email): editing IDs and "Reassign" lock once a questionnaire has answers; reordering stays free.
+
+### Stage I1: `item_id` on `mart_questions`
+**Goal**: Every question stores its item number. Existing questions keep today's number.
+**Success Criteria**: MART migration adds `item_id` (unsigned small int, unique with `schedule_id`), backfilled as place + 1 in position order, display items included. A question created without one gets the schedule's highest + 1 (model hook), so seeders and duplication need no change.
+**Tests**: Backfill numbers match the old index + 1; a new question gets highest + 1; duplication keeps the IDs.
+**Status**: Complete (2026-11-30)
+
+### Stage I2: The app API reads `item_id`
+**Goal**: `itemId` and `scaleId` come from `item_id`; the submit and its required check find questions by it; the codebook (export) numbers items by it.
+**Success Criteria**: Structure `itemId = item_id` (null for display), `scaleId = questionnaireId * 1000 + item_id`. Answers under an unknown itemId are refused as today.
+**Tests**: After two items swap places, the structure keeps their itemIds and a submit stores each answer on the right question.
+**Status**: Complete (2026-11-30)
+
+### Stage I3: Questions route assigns and checks IDs
+**Goal**: `PUT /questionnaires/{schedule}/questions` accepts `item_id` per question, saves order freely, and protects IDs once there are answers.
+**Success Criteria**: IDs 1 to 999, unique in the questionnaire (422 otherwise); a missing ID gets highest + 1. With answers: a saved question's ID can't change (422, nothing written); the old "saved items can't move" 422 is gone.
+**Tests**: duplicate ID, out of range, changed ID with answers, reorder with answers allowed.
+**Status**: Complete (2026-11-30)
+
+### Stage I4: Editor
+**Goal**: Up and down always work; each item shows an editable ID (new item = highest + 1); "Reassign IDs 1..N"; ID field and button disabled when the questionnaire has answers.
+**Success Criteria**: Duplicate or out-of-range IDs marked red before save. Jump and randomization warnings unchanged.
+**Tests**: Jest for new-item ID, reassign, duplicate marking, lock with `has_entries`.
+**Status**: Complete (2026-11-30)
+
+### Stage I5: Questionnaire IDs
+**Goal**: Editable `questionnaire_id` (unique in the project, 1 to 2,147,483) and "Reassign IDs 1..N" in the questionnaire list, both locked for questionnaires with answers.
+**Success Criteria**: 422 on a duplicate; scale IDs stay unique.
+**Tests**: duplicate, change with answers refused, reassign.
+**Status**: Not Started

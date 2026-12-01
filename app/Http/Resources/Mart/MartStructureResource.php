@@ -86,7 +86,7 @@ class MartStructureResource extends JsonResource
                             $options = (new ScaleResource((object) $question, $index, true))->scaleOptions();
                             $key = json_encode($options);
                             $scales[$key] ??= [
-                                'scaleId' => $schedule->questionnaire_id * 1000 + $index + 1,
+                                'scaleId' => $schedule->questionnaire_id * 1000 + $question['item_id'],
                                 'options' => $options,
                             ];
                             $itemScaleIds[$index] = $scales[$key]['scaleId'];

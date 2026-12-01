@@ -56,6 +56,39 @@ class ProjectDuplicationMartQuestionsTest extends TestCase
         );
     }
 
+    /** @test */
+    public function duplicating_a_mart_project_keeps_each_questions_item_id()
+    {
+        $this->project->update([
+            'name' => 'Project with media questions',
+            'inputs' => json_encode([['type' => 'mart', 'name' => 'MART Configuration', 'answers' => []]]),
+        ]);
+        $schedule = MartSchedule::create([
+            'mart_project_id' => MartProject::firstOrCreate(['main_project_id' => $this->project->id])->id,
+            'questionnaire_id' => $this->project->id * 1000 + 701,
+            'name' => 'Numbered questions',
+            'type' => 'single',
+            'timing_config' => ['start_date_time' => ['date' => '2025-01-01', 'time' => '09:00']],
+            'notification_config' => [],
+        ]);
+        MartQuestion::create([
+            'schedule_id' => $schedule->id,
+            'item_id' => 42,
+            'position' => 1,
+            'text' => 'Numbered',
+            'type' => 'text',
+            'config' => [],
+            'is_mandatory' => true,
+            'version' => 1,
+        ]);
+
+        $this->actingAs($this->user)
+            ->get("/projects/{$this->project->id}/duplicate")
+            ->assertStatus(200);
+
+        $this->assertSame(42, $this->copiedQuestion()->item_id);
+    }
+
     /** The one question of the duplicated project. */
     private function copiedQuestion(): MartQuestion
     {

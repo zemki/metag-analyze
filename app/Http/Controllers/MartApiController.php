@@ -264,12 +264,12 @@ class MartApiController extends Controller
             $martEntry = MartEntry::create($martEntryData);
 
             // Step 2: Create MART answers for each question
-            $questions = $this->questionsInItemOrder($schedule);
+            $questions = $this->questionsByItemId($schedule);
             // File UUIDs to link, by the UUID of the question they answer.
             $fileIdsToLink = [];
 
             foreach ($request->answers as $itemId => $answerValue) {
-                $question = $questions[(int) $itemId - 1] ?? null;
+                $question = $questions[(int) $itemId] ?? null;
 
                 if ($question) {
                     // Check if this is a file-type answer (contains file UUIDs)
@@ -645,25 +645,21 @@ class MartApiController extends Controller
             ];
         }
 
-        $questionsArray = $this->questionsInItemOrder($schedule);
+        $questionsArray = $this->questionsByItemId($schedule);
 
-        // Validate each answer
-        // Note: Mobile app sends answers keyed by itemId (index + 1)
+        // Validate each answer. The app keys answers by itemId.
         foreach ($answers as $itemId => $answer) {
-            // Convert itemId to array index: itemId = index + 1, so index = itemId - 1
-            $itemIdInt = (int) $itemId;
-            $index = $itemIdInt - 1;
+            $question = $questionsArray[(int) $itemId] ?? null;
 
-            if (!isset($questionsArray[$index])) {
-                $errors[] = "Question with itemId $itemId (index $index) does not exist in schedule";
+            if (!$question) {
+                $errors[] = "Question with itemId $itemId does not exist in schedule";
                 continue;
             }
 
-            $question = $questionsArray[$index];
             $validationResult = $this->validateSingleAnswer(
                 $answer,
                 $question,
-                $index,
+                (int) $itemId - 1,
             );
 
             if (!$validationResult["valid"]) {
@@ -671,16 +667,14 @@ class MartApiController extends Controller
             }
         }
 
-        // Check for missing required questions
-        // Mobile app uses itemId (array index + 1) as key
-        foreach ($questionsArray as $index => $question) {
+        // Check for missing required questions, keyed by itemId
+        foreach ($questionsArray as $itemId => $question) {
             // The app sends no answer for a display item, which has no itemId,
             // so one saved as mandatory must not fail the submit.
             if ($question->type === 'display') {
                 continue;
             }
 
-            $itemId = $index + 1;
             // Check for both string and int keys for compatibility
             if (
                 $question->is_mandatory &&
@@ -698,13 +692,12 @@ class MartApiController extends Controller
     }
 
     /**
-     * A schedule's questions in the order the structure lists them, so that
-     * index = itemId - 1. This is not the DB position, which starts at 1 for
-     * questions saved in the editor.
+     * A schedule's questions keyed by their stored item number, the itemId
+     * the structure sends and the app keys answers by.
      */
-    private function questionsInItemOrder(MartSchedule $schedule): array
+    private function questionsByItemId(MartSchedule $schedule): array
     {
-        return $schedule->questions->sortBy("position")->values()->all();
+        return $schedule->questions->keyBy("item_id")->all();
     }
 
     /**

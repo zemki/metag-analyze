@@ -43,10 +43,10 @@ class QuestionSheetResource extends JsonResource
                 $config = $question['config'] ?? [];
 
                 $item = [
-                    // A display item has no itemId, so the app sends no answer for
+                    // The stored number, so moving an item keeps it. A display
+                    // item has none for the app, which then sends no answer for
                     // it and greys out the options of its scale, if it has one.
-                    // It still takes its place, so later items keep index + 1.
-                    'itemId' => $isDisplayOnly ? null : $index + 1,
+                    'itemId' => $isDisplayOnly ? null : $question['item_id'],
                     'scaleId' => $this->itemScaleIds[$index] ?? null,
                     'text' => $question['text'] ?? $question['name'] ?? '',
                     'options' => [

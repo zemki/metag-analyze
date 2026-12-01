@@ -601,12 +601,20 @@
                 <div class="flex items-center justify-between">
                   <h4 class="text-md font-medium text-gray-900">{{ trans('Items') }}</h4>
                   <div v-if="formData.questions.length" class="flex items-center gap-3 text-xs">
+                    <button
+                        type="button"
+                        id="reassign-item-ids"
+                        @click="reassignItemIds"
+                        :disabled="idsLocked"
+                        :title="trans('Number the items 1, 2, 3 and so on, in the order of the list.')"
+                        class="text-blue-600 hover:text-blue-800 disabled:text-gray-400 disabled:cursor-not-allowed"
+                    >{{ trans('Reassign IDs 1..N') }}</button>
                     <button type="button" id="collapse-all-items" @click="collapseAll" class="text-blue-600 hover:text-blue-800">{{ trans('Collapse all') }}</button>
                     <button type="button" id="expand-all-items" @click="expandAll" class="text-blue-600 hover:text-blue-800">{{ trans('Expand all') }}</button>
                   </div>
                 </div>
-                <p v-if="orderLocked" id="question-order-locked-note" class="mt-1 text-xs text-gray-600">
-                  {{ trans('This questionnaire already has answers, so saved items keep their places: the app matches answers to items by position. New items go at the end and can be moved among themselves.') }}
+                <p v-if="idsLocked" id="item-ids-locked-note" class="mt-1 text-xs text-gray-600">
+                  {{ trans('This questionnaire already has answers, so the IDs of its saved items can\'t change: the app files answers under them. You can still move items and add new ones.') }}
                 </p>
                 <!-- The app counts a jump's items and a randomization group's
                      members by position. A warning only: the move is saved. -->
@@ -653,13 +661,23 @@
                         {{ index + 1 }}
                       </span>
                       <span class="text-sm font-medium text-gray-700">{{ trans('Item') }}</span>
-                      <!-- The app's itemId is the item's place in the questionnaire;
-                           a text-only item has none, but keeps its place. -->
-                      <span
-                          :id="'item-id-' + index"
-                          class="text-xs font-mono text-gray-500"
-                          :title="trans('The app files answers under the itemId: the item\'s place in the questionnaire. Text-only items have none.')"
-                      >{{ question.type === 'display' ? trans('No itemId') : 'itemId ' + (index + 1) }}</span>
+                      <!-- The app gets this ID as itemId and files the answers
+                           under it, so moving the item keeps it. -->
+                      <label class="inline-flex items-center gap-1 text-xs text-gray-500" :title="trans('The app files answers under this ID. Moving the item keeps it.')">
+                        {{ trans('ID') }}
+                        <input
+                            :id="'item-id-input-' + index"
+                            type="number"
+                            min="1"
+                            max="999"
+                            step="1"
+                            v-model.number="question.itemId"
+                            :disabled="itemIdLocked(question)"
+                            class="w-16 rounded-sm border-gray-300 px-1 py-0.5 text-xs font-mono disabled:bg-gray-100 disabled:text-gray-500"
+                            :class="itemErrorBorder(index, 'item_id')"
+                        />
+                      </label>
+                      <span v-if="question.type === 'display'" :id="'item-id-note-' + index" class="text-xs text-gray-400">{{ trans('Text only: the app gets no ID') }}</span>
                       <span v-if="isCollapsed(question)" :id="'item-preview-' + index" class="truncate text-sm text-gray-600">{{ itemPreview(question) }}</span>
                       <span v-if="question.uuid" class="text-xs text-gray-400" :title="trans('Existing item with UUID')">
                         <svg class="w-3 h-3 inline" fill="currentColor" viewBox="0 0 20 20">
@@ -1542,6 +1560,9 @@ export default {
       maxFileSizeMb: MAX_FILE_SIZE_MB,
       // Question keys in the order the dialog opened with.
       openedOrder: [],
+      // The highest item ID when the dialog opened. With answers, new items
+      // go above it: a lower one may belong to an item deleted since.
+      openedHighestItemId: 0,
       formData: {
         questionnaire_id: this.nextQuestionnaireId,
         name: '',
@@ -1577,10 +1598,9 @@ export default {
       return this.schedule !== null;
     },
 
-    // Once a questionnaire has answers its saved questions keep their places:
-    // the app numbers items by position, and the server maps each answer
-    // back to a question by it. The server refuses a reorder too.
-    orderLocked() {
+    // Once a questionnaire has answers its saved items keep their IDs: the
+    // app files answers under them. The server refuses a changed ID too.
+    idsLocked() {
       return this.isEditMode && !!this.schedule.has_entries;
     },
 
@@ -1785,6 +1805,7 @@ export default {
       this.loadScheduleData();
     }
     this.openedOrder = this.formData.questions.map(question => this.questionKey(question));
+    this.openedHighestItemId = Math.max(0, ...this.formData.questions.map(question => Number(question.itemId) || 0));
   },
 
   methods: {
@@ -1812,6 +1833,7 @@ export default {
 
         return {
           uuid: q.uuid,  // Include UUID for updates
+          itemId: q.item_id ?? null,
           // The list key of a question without a uuid; not sent.
           clientId: q.uuid ? null : newClientId(),
           text: q.text || '',
@@ -1884,6 +1906,12 @@ export default {
               : this.defaultFileUploadOptions(),
           }
         };
+      });
+
+      // Rows from before stored IDs come without one: number them after the rest.
+      let nextItemId = Math.max(0, ...this.formData.questions.map(question => question.itemId || 0)) + 1;
+      this.formData.questions.filter(question => question.itemId === null).forEach(question => {
+        question.itemId = nextItemId++;
       });
 
       // Load basic schedule info
@@ -2042,6 +2070,7 @@ export default {
 
     addQuestion() {
       this.formData.questions.push({
+        itemId: this.nextItemId(),
         // The list key until the question is saved; not sent.
         clientId: newClientId(),
         text: '',
@@ -2173,6 +2202,25 @@ export default {
       return question.uuid || question.clientId;
     },
 
+    // The highest item ID in the list + 1; with answers, also above the
+    // highest one the questionnaire had when it opened.
+    nextItemId() {
+      const floor = this.idsLocked ? this.openedHighestItemId : 0;
+      return Math.max(floor, ...this.formData.questions.map(question => Number(question.itemId) || 0)) + 1;
+    },
+
+    // A saved item's ID once the questionnaire has answers.
+    itemIdLocked(question) {
+      return this.idsLocked && !!question.uuid;
+    },
+
+    reassignItemIds() {
+      if (this.idsLocked) return;
+      this.formData.questions.forEach((question, index) => {
+        question.itemId = index + 1;
+      });
+    },
+
     // Swaps the question with its neighbour above (-1) or below (1).
     moveQuestion(index, direction) {
       if (!this.canMoveQuestion(index, direction)) return;
@@ -2182,14 +2230,10 @@ export default {
       questions.splice(index + direction, 0, question);
     },
 
-    // Never past either end. With the order locked only new questions trade
-    // places, so none goes above a saved one.
+    // Never past either end. Moving keeps the item ID, so it is always allowed.
     canMoveQuestion(index, direction) {
-      const questions = this.formData.questions;
       const target = index + direction;
-      if (target < 0 || target >= questions.length) return false;
-
-      return !this.orderLocked || (!questions[index].uuid && !questions[target].uuid);
+      return target >= 0 && target < this.formData.questions.length;
     },
 
     // Whether save() sends a jump for this question.
@@ -2410,7 +2454,8 @@ export default {
             video_url: q.videoUrl || null,
             type: backendType,
             mandatory: q.type === 'display' ? false : q.mandatory,
-            config: config
+            config: config,
+            item_id: q.itemId,
           };
 
           // Include UUID for updates
@@ -2558,6 +2603,14 @@ export default {
 
       if (!question.text) add('text', this.trans('Enter the item text.'));
       if (!question.type) add('type', this.trans('Choose an item type.'));
+      const itemId = question.itemId;
+      if (!Number.isInteger(itemId) || itemId < 1 || itemId > 999) {
+        add('item_id', this.trans('An item ID must be a whole number from 1 to 999.'));
+      } else if (this.formData.questions.some(other => other !== question && other.itemId === itemId)) {
+        add('item_id', this.trans('Two items have the same ID.'));
+      } else if (this.idsLocked && !question.uuid && itemId <= this.openedHighestItemId) {
+        add('item_id', this.trans('This questionnaire already has answers, so a new item needs an ID above :highest: a lower one may belong to a deleted item that has answers.').replace(':highest', this.openedHighestItemId));
+      }
 
       if (this.showsOptions(question) && this.optionCount(question) < 2) {
         add('answers', question.type === 'rangeValues'

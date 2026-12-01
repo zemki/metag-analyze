@@ -24,7 +24,7 @@ function isValidFor(dialog) {
 }
 
 function formQuestion(fields) {
-  return { text: 'Question', mandatory: true, answers: [], config: {}, ...fields };
+  return { itemId: 1, text: 'Question', mandatory: true, answers: [], config: {}, ...fields };
 }
 
 async function savedQuestion(fields) {
@@ -1460,7 +1460,7 @@ describe('AddEditQuestionnaireDialog question order', () => {
       await wrapper.vm.save();
 
       expect(Object.keys(window.axios.put.mock.calls[0][1].questions[1]))
-        .toEqual(['text', 'image_url', 'video_url', 'type', 'mandatory', 'config']);
+        .toEqual(['text', 'image_url', 'video_url', 'type', 'mandatory', 'config', 'item_id']);
     });
   });
 
@@ -1489,76 +1489,94 @@ describe('AddEditQuestionnaireDialog question order', () => {
     });
   });
 
+  // The app files answers under the item ID, so moving stays free, but
+  // a saved item's ID locks once the questionnaire has answers.
   describe('when the questionnaire has answers', () => {
-    it('cannot move a saved question down', async () => {
+    it('can move a saved question down', async () => {
       const wrapper = withSaved(['q-a', 'q-b'], { has_entries: true });
       await wrapper.vm.$nextTick();
 
-      expect(isDisabled(wrapper, '#move-down-0')).toBe(true);
+      expect(isDisabled(wrapper, '#move-down-0')).toBe(false);
     });
 
-    it('cannot move a saved question up', async () => {
+    it('moves a saved question', async () => {
       const wrapper = withSaved(['q-a', 'q-b'], { has_entries: true });
       await wrapper.vm.$nextTick();
 
-      expect(isDisabled(wrapper, '#move-up-1')).toBe(true);
+      await wrapper.find('#move-down-0').trigger('click');
+
+      expect(order(wrapper)).toEqual(['q-b', 'q-a']);
     });
 
-    it('leaves a saved question where it is when asked to move it', () => {
-      const wrapper = withSaved(['q-a', 'q-b'], { has_entries: true });
-
-      wrapper.vm.moveQuestion(0, 1);
-
-      expect(order(wrapper)).toEqual(['q-a', 'q-b']);
-    });
-
-    it('cannot move a new question above a saved one', async () => {
-      const wrapper = withSaved(['q-a', 'q-b'], { has_entries: true });
-      await addNewQuestion(wrapper, 'New one');
-
-      expect(isDisabled(wrapper, '#move-up-2')).toBe(true);
-    });
-
-    it('leaves a new question below the saved ones when asked to move it up', async () => {
-      const wrapper = withSaved(['q-a', 'q-b'], { has_entries: true });
-      await addNewQuestion(wrapper, 'New one');
-
-      wrapper.vm.moveQuestion(2, -1);
-
-      expect(order(wrapper)).toEqual(['q-a', 'q-b', 'New one']);
-    });
-
-    it('moves a new question among the new ones', async () => {
-      const wrapper = withSaved(['q-a', 'q-b'], { has_entries: true });
-      await addNewQuestion(wrapper, 'New one');
-      await addNewQuestion(wrapper, 'New two');
-
-      await wrapper.find('#move-up-3').trigger('click');
-
-      expect(order(wrapper)).toEqual(['q-a', 'q-b', 'New two', 'New one']);
-    });
-
-    it('says why the order is locked', async () => {
+    it('locks the ID of a saved item', async () => {
       const wrapper = withSaved(['q-a', 'q-b'], { has_entries: true });
       await wrapper.vm.$nextTick();
 
-      expect(wrapper.find('#question-order-locked-note').exists()).toBe(true);
+      expect(isDisabled(wrapper, '#item-id-input-0')).toBe(true);
+    });
+
+    it('leaves the ID of a new item editable', async () => {
+      const wrapper = withSaved(['q-a'], { has_entries: true });
+      await addNewQuestion(wrapper, 'New one');
+
+      expect(isDisabled(wrapper, '#item-id-input-1')).toBe(false);
+    });
+
+    it('cannot reassign the IDs', async () => {
+      const wrapper = withSaved(['q-a', 'q-b'], { has_entries: true });
+      await wrapper.vm.$nextTick();
+
+      expect(isDisabled(wrapper, '#reassign-item-ids')).toBe(true);
+    });
+
+    it('gives a new item an ID above a deleted one', () => {
+      const wrapper = withSaved(['q-a', 'q-b'], { has_entries: true });
+
+      wrapper.vm.removeQuestion(1);
+      wrapper.vm.addQuestion();
+
+      expect(wrapper.vm.formData.questions.at(-1).itemId).toBe(3);
+    });
+
+    it('blocks a new item with a deleted item\'s ID', async () => {
+      const wrapper = withSaved(['q-a', 'q-b'], { has_entries: true });
+      wrapper.vm.removeQuestion(1);
+      await addNewQuestion(wrapper, 'New one');
+
+      wrapper.vm.formData.questions[1].itemId = 2;
+
+      expect(wrapper.vm.validationErrors)
+        .toContain('Item 2: This questionnaire already has answers, so a new item needs an ID above 2: a lower one may belong to a deleted item that has answers.');
+    });
+
+    it('says why the IDs are locked', async () => {
+      const wrapper = withSaved(['q-a', 'q-b'], { has_entries: true });
+      await wrapper.vm.$nextTick();
+
+      expect(wrapper.find('#item-ids-locked-note').exists()).toBe(true);
     });
   });
 
   describe('when the questionnaire has no answers', () => {
-    it('can move a saved question', async () => {
+    it('leaves the ID of a saved item editable', async () => {
       const wrapper = withSaved(['q-a', 'q-b'], { has_entries: false });
       await wrapper.vm.$nextTick();
 
-      expect(isDisabled(wrapper, '#move-down-0')).toBe(false);
+      expect(isDisabled(wrapper, '#item-id-input-0')).toBe(false);
+    });
+
+    it('can reassign the IDs', async () => {
+      const wrapper = withSaved(['q-a', 'q-b'], { has_entries: false });
+      await wrapper.vm.$nextTick();
+
+      expect(isDisabled(wrapper, '#reassign-item-ids')).toBe(false);
     });
 
     it('shows no lock note', async () => {
       const wrapper = withSaved(['q-a', 'q-b'], { has_entries: false });
       await wrapper.vm.$nextTick();
 
-      expect(wrapper.find('#question-order-locked-note').exists()).toBe(false);
+      expect(wrapper.find('#item-ids-locked-note').exists()).toBe(false);
     });
   });
 
@@ -1668,9 +1686,13 @@ describe('AddEditQuestionnaireDialog question order', () => {
   });
 });
 
-// The app files each answer under the item's itemId: its place in the
-// questionnaire, counting text-only items, which have none themselves.
+// Each item keeps a stored ID, which the app gets as itemId and files the
+// answers under. Text-only items have one too, but the app gets none.
 describe('AddEditQuestionnaireDialog item IDs', () => {
+  beforeEach(() => {
+    window.axios = { post: jest.fn().mockResolvedValue({}), put: jest.fn().mockResolvedValue({}) };
+  });
+
   function openedQuestionnaire() {
     return mount(AddEditQuestionnaireDialog, {
       props: {
@@ -1682,10 +1704,9 @@ describe('AddEditQuestionnaireDialog item IDs', () => {
           questionnaire_id: 3,
           type: 'single',
           questions: [
-            { uuid: 'q-1', text: 'Welcome', type: 'display', is_mandatory: false, config: {} },
-            { uuid: 'q-2', text: 'Age', type: 'text', is_mandatory: true, config: {} },
-            { uuid: 'q-3', text: 'Shown options', type: 'display', is_mandatory: false, config: { displaySelection: 'radio', options: ['A', 'B'] } },
-            { uuid: 'q-4', text: 'Mood', type: 'text', is_mandatory: true, config: {} },
+            { uuid: 'q-1', item_id: 4, text: 'Welcome', type: 'display', is_mandatory: false, config: {} },
+            { uuid: 'q-2', item_id: 9, text: 'Age', type: 'text', is_mandatory: true, config: {} },
+            { uuid: 'q-3', item_id: 2, text: 'Mood', type: 'text', is_mandatory: true, config: {} },
           ],
         },
       },
@@ -1693,51 +1714,86 @@ describe('AddEditQuestionnaireDialog item IDs', () => {
     });
   }
 
-  function itemId(wrapper, index) {
-    return wrapper.find(`#item-id-${index}`).text();
+  function itemIds(wrapper) {
+    return wrapper.vm.formData.questions.map(question => question.itemId);
   }
 
-  it('shows a question its place in the questionnaire as its itemId', async () => {
+  it('shows an item its stored ID', async () => {
     const wrapper = openedQuestionnaire();
     await wrapper.vm.$nextTick();
 
-    expect(itemId(wrapper, 1)).toBe('itemId 2');
+    expect(wrapper.find('#item-id-input-1').element.value).toBe('9');
   });
 
-  it('counts the text-only items before a question', async () => {
+  it('gives a new item the highest ID plus one', () => {
     const wrapper = openedQuestionnaire();
-    await wrapper.vm.$nextTick();
 
-    expect(itemId(wrapper, 3)).toBe('itemId 4');
-  });
-
-  it('shows no itemId for a text-only item', async () => {
-    const wrapper = openedQuestionnaire();
-    await wrapper.vm.$nextTick();
-
-    expect(itemId(wrapper, 0)).toBe('No itemId');
-  });
-
-  it('shows no itemId for a text-only item with answer options', async () => {
-    const wrapper = openedQuestionnaire();
-    await wrapper.vm.$nextTick();
-
-    expect(itemId(wrapper, 2)).toBe('No itemId');
-  });
-
-  it('numbers a moved question by its new place', async () => {
-    const wrapper = mount(AddEditQuestionnaireDialog, {
-      props: { projectId: 1, nextQuestionnaireId: 1, schedule: null },
-      global: { stubs: { SchedulePreview: true } },
-    });
     wrapper.vm.addQuestion();
-    wrapper.vm.addQuestion();
-    Object.assign(wrapper.vm.formData.questions[0], { text: 'First', type: 'text' });
-    Object.assign(wrapper.vm.formData.questions[1], { text: 'Intro', type: 'display' });
-    wrapper.vm.moveQuestion(1, -1);
+
+    expect(wrapper.vm.formData.questions.at(-1).itemId).toBe(10);
+  });
+
+  it('keeps an item its ID when it moves', () => {
+    const wrapper = openedQuestionnaire();
+
+    wrapper.vm.moveQuestion(2, -1);
+
+    expect(itemIds(wrapper)).toEqual([4, 2, 9]);
+  });
+
+  it('reassigns the IDs 1 to N in the order of the list', async () => {
+    const wrapper = openedQuestionnaire();
     await wrapper.vm.$nextTick();
 
-    expect(itemId(wrapper, 1)).toBe('itemId 2');
+    await wrapper.find('#reassign-item-ids').trigger('click');
+
+    expect(itemIds(wrapper)).toEqual([1, 2, 3]);
+  });
+
+  it('blocks the save when two items have the same ID', () => {
+    const wrapper = openedQuestionnaire();
+
+    wrapper.vm.formData.questions[2].itemId = 9;
+
+    expect(wrapper.vm.validationErrors).toContain('Item 3: Two items have the same ID.');
+  });
+
+  it('blocks the save for an ID above 999', () => {
+    const wrapper = openedQuestionnaire();
+
+    wrapper.vm.formData.questions[1].itemId = 1000;
+
+    expect(wrapper.vm.validationErrors).toContain('Item 2: An item ID must be a whole number from 1 to 999.');
+  });
+
+  it('blocks the save for an empty ID', () => {
+    const wrapper = openedQuestionnaire();
+
+    wrapper.vm.formData.questions[1].itemId = '';
+
+    expect(wrapper.vm.validationErrors).toContain('Item 2: An item ID must be a whole number from 1 to 999.');
+  });
+
+  it('sends each item its ID', async () => {
+    const wrapper = openedQuestionnaire();
+
+    await wrapper.vm.save();
+
+    expect(window.axios.put.mock.calls[0][1].questions.map(question => question.item_id)).toEqual([4, 9, 2]);
+  });
+
+  it('says a text-only item gives the app no ID', async () => {
+    const wrapper = openedQuestionnaire();
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.find('#item-id-note-0').exists()).toBe(true);
+  });
+
+  it('says nothing like it for an item with answers', async () => {
+    const wrapper = openedQuestionnaire();
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.find('#item-id-note-1').exists()).toBe(false);
   });
 });
 

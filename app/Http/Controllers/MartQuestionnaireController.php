@@ -34,7 +34,7 @@ class MartQuestionnaireController extends Controller
         }
 
         // Get questionnaires with questions from MART database.
-        // has_entries tells the editor to lock the question order.
+        // has_entries tells the editor to lock the item IDs.
         $questionnaires = MartSchedule::forProject($martProject->id)
             ->with('questions')
             ->withExists('entries as has_entries')
@@ -104,7 +104,8 @@ class MartQuestionnaireController extends Controller
             'questions.*.type' => 'required|in:number,range,range values,text,textarea,one choice,multiple choice,display,photo,audio,video,file',
             'questions.*.mandatory' => 'required|boolean',
             'questions.*.config' => 'nullable|array',
-        ]);
+            'questions.*.item_id' => 'nullable|integer|min:1|max:999|distinct',
+        ], $this->itemIdMessages());
 
         // Enforce mutual exclusivity: only one data donation type allowed
         $isIos = $validated['is_ios_data_donation'] ?? false;
@@ -143,6 +144,11 @@ class MartQuestionnaireController extends Controller
                 $validated['max_daily_submits'],
                 $validated['max_total_submits']
             );
+        }
+
+        $validated['questions'] = $this->withItemIds(array_values($validated['questions']));
+        if ($this->exceedsMaxItemId($validated['questions'])) {
+            return $this->noItemIdLeft();
         }
 
         DB::connection('mart')->beginTransaction();
@@ -188,6 +194,7 @@ class MartQuestionnaireController extends Controller
             foreach ($validated['questions'] as $index => $questionData) {
                 MartQuestion::create([
                     'schedule_id' => $schedule->id,
+                    'item_id' => $questionData['item_id'],
                     'position' => $index + 1,
                     'text' => $questionData['text'],
                     'image_url' => $questionData['image_url'] ?? null,
@@ -280,7 +287,8 @@ class MartQuestionnaireController extends Controller
             'questions.*.type' => 'required|in:number,range,range values,text,textarea,one choice,multiple choice,display,photo,audio,video,file',
             'questions.*.mandatory' => 'required|boolean',
             'questions.*.config' => 'nullable|array',
-        ]);
+            'questions.*.item_id' => 'nullable|integer|min:1|max:999|distinct',
+        ], $this->itemIdMessages());
 
         // Enforce mutual exclusivity: only one data donation type allowed
         $isIos = $validated['is_ios_data_donation'] ?? false;
@@ -297,11 +305,42 @@ class MartQuestionnaireController extends Controller
         // in one order and be saved in another.
         $validated['questions'] = array_values($validated['questions']);
 
+        // Stored item IDs by lower-case uuid: the column's collation ignores
+        // case, so the save's lookups do too.
+        $storedItemIds = $schedule->questions->mapWithKeys(fn (MartQuestion $question) => [strtolower($question->uuid) => $question->item_id])->all();
+
         // Checked before anything is written, so a refused request changes nothing.
-        if ($schedule->entries()->exists() && $this->movesSavedQuestions($schedule, $validated['questions'])) {
+        $hasEntries = $schedule->entries()->exists();
+        if ($hasEntries && $this->changesSavedItemIds($validated['questions'], $storedItemIds)) {
             return response()->json([
                 'success' => false,
-                'message' => __('This questionnaire already has answers, so its saved items can\'t be moved: the app matches answers to items by their position. Add new items at the end.'),
+                'message' => __('This questionnaire already has answers, so the IDs of its saved items can\'t change: the app files answers under them. You can still move items and add new ones.'),
+            ], 422);
+        }
+
+        // With answers, a new item goes above every stored number: one at or
+        // below it may belong to an item deleted in this save, and an old phone
+        // would still file that item's answers under it.
+        $highestStored = $hasEntries ? max([0, ...array_values($storedItemIds)]) : 0;
+        foreach ($validated['questions'] as $question) {
+            $isNew = ! array_key_exists(strtolower((string) ($question['uuid'] ?? '')), $storedItemIds);
+            if ($isNew && isset($question['item_id']) && (int) $question['item_id'] <= $highestStored) {
+                return response()->json([
+                    'success' => false,
+                    'message' => __('This questionnaire already has answers, so a new item needs an ID above :highest: a lower one may belong to a deleted item that has answers.', ['highest' => $highestStored]),
+                ], 422);
+            }
+        }
+
+        $validated['questions'] = $this->withItemIds($validated['questions'], $storedItemIds, $highestStored);
+        if ($this->exceedsMaxItemId($validated['questions'])) {
+            return $this->noItemIdLeft();
+        }
+        $itemIds = array_column($validated['questions'], 'item_id');
+        if (count($itemIds) !== count(array_unique($itemIds))) {
+            return response()->json([
+                'success' => false,
+                'message' => __('Two items have the same ID.'),
             ], 422);
         }
 
@@ -365,8 +404,19 @@ class MartQuestionnaireController extends Controller
 
             $schedule->save();
 
-            // Track which UUIDs we've processed to detect deleted questions
-            $processedUuids = [];
+            // Questions left out go first, so a new question can take a
+            // deleted one's number.
+            $keptUuids = array_values(array_filter(array_column($validated['questions'], 'uuid')));
+            $schedule->questions()->whereNotIn('uuid', $keptUuids)->delete();
+
+            // Clear every number that changes before writing the new ones, so
+            // swapped numbers never meet in the unique index.
+            foreach ($validated['questions'] as $questionData) {
+                $uuid = strtolower((string) ($questionData['uuid'] ?? ''));
+                if ($uuid !== '' && ($storedItemIds[$uuid] ?? null) !== $questionData['item_id']) {
+                    MartQuestion::where('uuid', $uuid)->where('schedule_id', $schedule->id)->update(['item_id' => null]);
+                }
+            }
 
             foreach ($validated['questions'] as $index => $questionData) {
                 if (!empty($questionData['uuid'])) {
@@ -391,15 +441,15 @@ class MartQuestionnaireController extends Controller
                         throw new \Exception(__('Failed to save item :uuid', ['uuid' => $questionData['uuid']]));
                     }
 
-                    // Update position
+                    // Update number and position
+                    $question->item_id = $questionData['item_id'];
                     $question->position = $index + 1;
                     $question->save();
-
-                    $processedUuids[] = $questionData['uuid'];
                 } else {
                     // Create new question
-                    $newQuestion = MartQuestion::create([
+                    MartQuestion::create([
                         'schedule_id' => $schedule->id,
+                        'item_id' => $questionData['item_id'],
                         'position' => $index + 1,
                         'text' => $questionData['text'],
                         'image_url' => $questionData['image_url'] ?? null,
@@ -409,15 +459,8 @@ class MartQuestionnaireController extends Controller
                         'is_mandatory' => $questionData['mandatory'],
                         'version' => 1,
                     ]);
-
-                    $processedUuids[] = $newQuestion->uuid;
                 }
             }
-
-            // Delete questions that were removed (not in the request)
-            $schedule->questions()
-                ->whereNotIn('uuid', $processedUuids)
-                ->delete();
 
             DB::connection('mart')->commit();
 
@@ -436,39 +479,72 @@ class MartQuestionnaireController extends Controller
     }
 
     /**
-     * Whether the sent questions put a saved question in another place. The
-     * app numbers items by position (itemId = index + 1) and the submit maps
-     * each answer back by that position, so once there are answers a phone
-     * with the old order would store them against the wrong questions.
-     *
-     * The saved questions that are sent must keep their stored order (a
-     * question left out is deleted, which is allowed), and a new question,
-     * without a uuid, must come after all of them. A uuid from another
-     * schedule is left to the save, which refuses it. Uuids are compared
-     * without case, as the save's lookups are (the column's collation
-     * ignores case).
+     * Whether a saved question is sent with an item ID other than its stored
+     * one. The app files answers under the item ID, so once there are
+     * answers a phone with the old numbers would put them on the wrong
+     * questions. A question sent without an ID keeps its own.
      */
-    private function movesSavedQuestions(MartSchedule $schedule, array $questions): bool
+    private function changesSavedItemIds(array $questions, array $storedItemIds): bool
     {
-        $sentUuids = array_map('strtolower', array_values(array_filter(array_column($questions, 'uuid'))));
-        $storedUuids = array_map('strtolower', $schedule->questions->pluck('uuid')->all());
-
-        $sentSaved = array_values(array_intersect($sentUuids, $storedUuids));
-        $storedSent = array_values(array_intersect($storedUuids, $sentUuids));
-        if ($sentSaved !== $storedSent) {
-            return true;
-        }
-
-        $newQuestionSeen = false;
         foreach ($questions as $question) {
-            if (empty($question['uuid'])) {
-                $newQuestionSeen = true;
-            } elseif ($newQuestionSeen && in_array(strtolower($question['uuid']), $storedUuids, true)) {
+            $uuid = strtolower((string) ($question['uuid'] ?? ''));
+            $sent = $question['item_id'] ?? null;
+            if ($sent !== null && array_key_exists($uuid, $storedItemIds) && (int) $sent !== $storedItemIds[$uuid]) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    /**
+     * Gives every question an item ID: the one it is sent with, else its
+     * stored one, else the highest in use (and at least $floor) + 1, in the
+     * order they arrive.
+     *
+     * @param  array<string, int>  $storedItemIds  by lower-case uuid
+     */
+    private function withItemIds(array $questions, array $storedItemIds = [], int $floor = 0): array
+    {
+        foreach ($questions as &$question) {
+            $uuid = strtolower((string) ($question['uuid'] ?? ''));
+            $id = $question['item_id'] ?? $storedItemIds[$uuid] ?? null;
+            $question['item_id'] = $id === null ? null : (int) $id;
+        }
+        unset($question);
+
+        $next = max([$floor, ...array_filter(array_column($questions, 'item_id'))]) + 1;
+        foreach ($questions as &$question) {
+            $question['item_id'] ??= $next++;
+        }
+
+        return $questions;
+    }
+
+    /**
+     * Whether a number withItemIds() gave out is above the highest item ID:
+     * sent numbers are capped by validation, given ones are not.
+     */
+    private function exceedsMaxItemId(array $questions): bool
+    {
+        return max([0, ...array_column($questions, 'item_id')]) > MartQuestion::MAX_ITEM_ID;
+    }
+
+    private function noItemIdLeft(): \Illuminate\Http\JsonResponse
+    {
+        return response()->json([
+            'success' => false,
+            'message' => __('A new item would get an ID above 999. Give it a free ID from 1 to 999.'),
+        ], 422);
+    }
+
+    /** Validation messages for item IDs, in the editor's words. */
+    private function itemIdMessages(): array
+    {
+        return [
+            'questions.*.item_id.distinct' => __('Two items have the same ID.'),
+            'questions.*.item_id' => __('An item ID must be a whole number from 1 to 999.'),
+        ];
     }
 
     /**

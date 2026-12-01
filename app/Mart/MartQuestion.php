@@ -77,6 +77,7 @@ class MartQuestion extends Model
     protected $fillable = [
         'uuid',
         'schedule_id',
+        'item_id',
         'position',
         'text',
         'image_url',
@@ -94,7 +95,14 @@ class MartQuestion extends Model
         'config' => 'array',
         'is_mandatory' => 'boolean',
         'version' => 'integer',
+        'item_id' => 'integer',
     ];
+
+    /**
+     * The highest item ID. scaleId is questionnaireId * 1000 + item ID, so a
+     * higher one would take the next questionnaire's scale IDs.
+     */
+    public const MAX_ITEM_ID = 999;
 
     /**
      * How a display item can show answer options, disabled: as the scale of
@@ -149,6 +157,13 @@ class MartQuestion extends Model
         static::creating(function ($model) {
             if (empty($model->uuid)) {
                 $model->uuid = (string) Str::uuid();
+            }
+            // A question without a number gets the questionnaire's highest + 1.
+            if (empty($model->item_id)) {
+                $model->item_id = (int) static::where('schedule_id', $model->schedule_id)->max('item_id') + 1;
+                if ($model->item_id > self::MAX_ITEM_ID) {
+                    throw new \RuntimeException('No item ID left in questionnaire '.$model->schedule_id.': the next would be above '.self::MAX_ITEM_ID.'.');
+                }
             }
         });
     }

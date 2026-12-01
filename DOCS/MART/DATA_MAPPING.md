@@ -64,7 +64,7 @@ How MART API types map to database storage.
 
 | API Field | Database Column | Table |
 |-----------|-----------------|-------|
-| `itemId` | `mart_questions.uuid` | MART DB, UUID |
+| `itemId` | `mart_questions.item_id` | MART DB; answers are stored by `question_uuid` |
 | `text` | `mart_questions.text` | |
 | `scaleId` | Derived from `type` + `config` | See Scale mapping |
 | `imageUrl` | `mart_questions.config->image_url` | JSON |
