@@ -310,6 +310,8 @@ class ProjectController extends Controller
             'startTime' => self::NULLABLE,
             'endDate' => self::NULLABLE,
             'endTime' => self::NULLABLE,
+            // What participants enter in the app after the project ID.
+            'projectPassword' => [\Illuminate\Validation\Rule::requiredIf(request()->boolean('isMart')), 'nullable', 'string', 'max:255'],
         ]);
 
         // Set created_by from authenticated user
@@ -356,7 +358,7 @@ class ProjectController extends Controller
             // indefinitely, so we only include the keys when a date is provided.
             // Stored under projectOptions to match what ProjectOptionsResource
             // reads and what editproject.vue writes back.
-            $projectOptions = [];
+            $projectOptions = ['projectPassword' => trim($attributes['projectPassword'])];
             if (! empty($attributes['startDate'])) {
                 $projectOptions['startDateAndTime'] = [
                     'date' => $attributes['startDate'],
@@ -369,16 +371,14 @@ class ProjectController extends Controller
                     'time' => $attributes['endTime'] ?? '23:59',
                 ];
             }
-            if (! empty($projectOptions)) {
-                $martConfig['projectOptions'] = $projectOptions;
-            }
+            $martConfig['projectOptions'] = $projectOptions;
 
             $inputs[] = $martConfig;
             $attributes[self::INPUTS] = json_encode($inputs);
         }
 
         // Remove MART-specific fields that shouldn't be in the projects table
-        unset($attributes['isMart'], $attributes['startDate'], $attributes['startTime'], $attributes['endDate'], $attributes['endTime']);
+        unset($attributes['isMart'], $attributes['startDate'], $attributes['startTime'], $attributes['endDate'], $attributes['endTime'], $attributes['projectPassword']);
 
         // Only update entity_name and use_entity for non-legacy projects
         if (request()->has('entityName') || request()->has('useEntity')) {
@@ -456,6 +456,29 @@ class ProjectController extends Controller
         return view('projects.index', $data);
     }
 
+    /**
+     * A MART config must keep a project password, since participants can't
+     * join without one: a blank one is refused, the rest stored trimmed.
+     * Inputs without a MART config pass unchanged.
+     */
+    private function withTrimmedProjectPassword(array $inputs): array
+    {
+        foreach ($inputs as $index => $input) {
+            if (($input['type'] ?? null) !== 'mart') {
+                continue;
+            }
+            $password = trim((string) ($input['projectOptions']['projectPassword'] ?? ''));
+            if ($password === '') {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'projectPassword' => __('A MART project needs a project password: participants enter it in the app after the project ID.'),
+                ]);
+            }
+            $inputs[$index]['projectOptions']['projectPassword'] = $password;
+        }
+
+        return $inputs;
+    }
+
     protected function syncMedia($media, $project, &$mToSync): void
     {
         if ($media) {
@@ -516,6 +539,7 @@ class ProjectController extends Controller
                 }
             }
 
+            $decodedAttributes = $this->withTrimmedProjectPassword($decodedAttributes);
             $attributes[self::INPUTS] = json_encode($decodedAttributes);
         }
 

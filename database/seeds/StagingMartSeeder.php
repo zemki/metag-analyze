@@ -238,6 +238,7 @@ class StagingMartSeeder extends Seeder
         foreach ($projects as $project) {
             $this->command->line("  • {$project->name}");
             $this->command->line("    Project ID: {$project->id}");
+            $this->command->line('    Project password: ' . $project->martProjectPassword());
         }
         $this->command->newLine();
 

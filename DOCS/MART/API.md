@@ -47,11 +47,12 @@ Before testing the API, you need a MART project with questionnaires:
 A researcher creates a MART project via the web UI:
 1. Log in at the app URL (e.g., `https://metag-analyze.test`)
 2. Go to **Projects** → **New Project**
-3. Enable the **MART** option during creation
+3. Enable the **MART** option during creation and set a **project password**
 4. Add at least one questionnaire with questions
 5. The project ID is visible in the URL: `/projects/{id}`
 
-Share this `projectId` with the mobile developer.
+Share this `projectId` and the project password with the mobile developer.
+The password can be changed later in Project Settings.
 
 ### 2. Test the Auth Flow
 
@@ -143,8 +144,12 @@ POST /api/mobile/auth/check-password
 POST /api/mobile/auth/check-access
 ```
 ```json
-{ "email": "user@example.com", "projectId": 123 }
+{ "email": "user@example.com", "projectId": 123, "projectPassword": "spring-study" }
 ```
+
+`projectPassword` is the password the researcher set for the project. It is
+case-sensitive; spaces around it are ignored. It is checked only here, so
+participants who are already logged in are not affected when it changes.
 
 Auto-creates a participant case if the user doesn't have one in this project.
 
@@ -161,8 +166,13 @@ Save `participantId` and `caseId`; they are required for all subsequent API call
 See the [ID Conventions](#id-conventions) table at the top for what each field is.
 
 **Errors:**
-- `403` — Flow window expired, or project is not a MART project
-- `404` — User or project not found
+- `403` with `"step": "project_credentials_invalid"` — wrong project ID or
+  password. An unknown ID, a project that is not MART and a project without a
+  password get the same answer, so nobody can find out which IDs exist.
+- `403` — Flow window expired
+- `404` — User not found
+- `422` — `projectPassword` (or another field) missing
+- `429` — Too many attempts
 
 ### Token Refresh
 ```

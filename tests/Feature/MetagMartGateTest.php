@@ -147,6 +147,7 @@ class MetagMartGateTest extends TestCase
                 'name' => 'Half created study',
                 'description' => 'MART is down',
                 'isMart' => true,
+                'projectPassword' => 'study-password',
             ]);
             $this->fail('The MART failure was hidden.');
         } catch (\Exception $e) {

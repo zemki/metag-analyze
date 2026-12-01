@@ -36,6 +36,9 @@ class MartReferenceProjectSeeder extends Seeder
 {
     public const FIXTURES = __DIR__ . '/fixtures/mart-reference';
 
+    /** What testers enter in the app after the project ID. */
+    public const PROJECT_PASSWORD = 'mart-test';
+
     private const PAGE_TYPES = [
         'successPage' => 'success',
         'androidStatsPermissionPage' => 'android_stats_permission',
@@ -97,6 +100,7 @@ class MartReferenceProjectSeeder extends Seeder
                 'name' => 'MART Configuration',
                 'answers' => [],
                 'projectOptions' => [
+                    'projectPassword' => self::PROJECT_PASSWORD,
                     'startDateAndTime' => $options['startDateAndTime'],
                     'endDateAndTime' => $options['endDateAndTime'],
                 ],

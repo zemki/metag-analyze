@@ -237,3 +237,25 @@ Reordering after data collection, moving keeps the ID, new item = highest ID + 1
 **Success Criteria**: 422 on a duplicate; scale IDs stay unique.
 **Tests**: duplicate, change with answers refused, reassign.
 **Status**: Not Started
+
+## Project password (Roland 26.11, API agreed with Stefan 27.11; approved 2026-12-01)
+
+Required from the next deploy: no grace period (Alessandro, 2026-12-01).
+
+### Stage P1: Login check
+**Goal**: `check-access` needs `projectPassword` (422 if missing). An unknown ID, a MeTag project, a project without a password and a wrong password all get one 403 with `step: project_credentials_invalid`.
+**Success Criteria**: Password trimmed and compared case-sensitively with `hash_equals`. The structure response never contains it. Telescope hides `projectPassword`.
+**Tests**: `MartProjectPasswordTest` (login cases); `MartAuthFlowTest` and `ForceJsonResponseTest` send the password.
+**Status**: Complete (2026-12-01)
+
+### Stage P2: Saving the password
+**Goal**: Stored trimmed in the MART config (`projectOptions.projectPassword`). Required when creating a MART project and in Project Settings.
+**Success Criteria**: Store and update return 422 for a MART config without a password; a rename without `inputs` still works. Duplicates copy it. Seeders set one.
+**Tests**: `MartProjectPasswordTest` (store, update, duplicate); Jest for both forms.
+**Status**: Complete (2026-12-01)
+
+### Stage P3: Docs and texts
+**Goal**: AGENTS.md, `DOCS/MART/API.md`, the Scramble docblock and `de.json` describe the field.
+**Success Criteria**: Pest and Jest pass.
+**Tests**: Full Pest and Jest runs.
+**Status**: Complete (2026-12-01)

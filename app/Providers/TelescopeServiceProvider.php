@@ -43,6 +43,10 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
      */
     protected function hideSensitiveRequestDetails()
     {
+        // Hidden everywhere: metagtest runs as local. A settings save still
+        // carries it inside the `inputs` string.
+        Telescope::hideRequestParameters(['projectPassword']);
+
         if ($this->app->environment('local')) {
             return;
         }

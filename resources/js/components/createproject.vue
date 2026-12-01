@@ -410,6 +410,20 @@
               </span>
             </div>
           </div>
+
+          <!-- Project Password: participants enter it in the app after the project ID -->
+          <div>
+            <label for="mart-project-password" class="block text-sm font-medium text-gray-700">{{ trans('Project password') }} *</label>
+            <input
+                type="text"
+                id="mart-project-password"
+                v-model="martProject.projectPassword"
+                autocomplete="off"
+                maxlength="255"
+                class="mt-1 block w-full border-gray-300 rounded-md shadow-xs focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+            />
+            <p class="mt-1 text-xs text-gray-500">{{ trans('Participants enter it in the app after the project ID. It is case-sensitive.') }}</p>
+          </div>
         </div>
 
         <!-- Project Availability Window (optional outer dates for the whole study) -->
@@ -567,6 +581,7 @@ export default {
         startTime: '',
         endDate: '',
         endTime: '',
+        projectPassword: '',
         response: '',
       },
       isCreatingMartProject: false,
@@ -806,6 +821,11 @@ export default {
         return;
       }
 
+      if (!this.martProject.projectPassword.trim()) {
+        this.martProject.response = this.trans('Project password is required');
+        return;
+      }
+
       // Start/end dates are optional per spec:
       // - empty start = project available right away
       // - empty end = project available indefinitely
@@ -819,6 +839,7 @@ export default {
           startTime: this.martProject.startTime,
           endDate: this.martProject.endDate,
           endTime: this.martProject.endTime,
+          projectPassword: this.martProject.projectPassword.trim(),
           isMart: true,
         };
 

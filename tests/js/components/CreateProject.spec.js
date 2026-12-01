@@ -201,16 +201,36 @@ describe('CreateProject.vue', () => {
 
   test('opens the new MART project at its questionnaires', async () => {
     window.axios.post = jest.fn().mockResolvedValue({ data: { id: 42 } });
-    await wrapper.setData({ martProject: { ...wrapper.vm.martProject, name: 'Diary', description: 'A diary study' } });
+    await wrapper.setData({ martProject: { ...wrapper.vm.martProject, name: 'Diary', description: 'A diary study', projectPassword: 'study-password' } });
     await wrapper.vm.validateMartProject();
 
     expect(window.location.href).toBe('/projects/42?questionnaires=1');
   });
 
   test('falls back to the project list when no project ID comes back', async () => {
-    await wrapper.setData({ martProject: { ...wrapper.vm.martProject, name: 'Diary', description: 'A diary study' } });
+    await wrapper.setData({ martProject: { ...wrapper.vm.martProject, name: 'Diary', description: 'A diary study', projectPassword: 'study-password' } });
     await wrapper.vm.validateMartProject();
 
     expect(window.location.href).toBe('/projects');
+  });
+
+  test('sends the MART project password trimmed', async () => {
+    await wrapper.setData({ martProject: { ...wrapper.vm.martProject, name: 'Diary', description: 'A diary study', projectPassword: ' spring ' } });
+    await wrapper.vm.validateMartProject();
+
+    expect(window.axios.post.mock.calls[0][1].projectPassword).toBe('spring');
+  });
+
+  test('does not create a MART project without a password', async () => {
+    await wrapper.setData({ martProject: { ...wrapper.vm.martProject, name: 'Diary', description: 'A diary study', projectPassword: '  ' } });
+    await wrapper.vm.validateMartProject();
+
+    expect(window.axios.post).not.toHaveBeenCalled();
+  });
+
+  test('shows the password field on the MART form', async () => {
+    await wrapper.setData({ projectType: 'mart' });
+
+    expect(wrapper.find('input#mart-project-password').exists()).toBe(true);
   });
 });

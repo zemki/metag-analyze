@@ -93,6 +93,7 @@ class ForceJsonResponseTest extends TestCase
         $response = $this->post('/api/mart/check-access', [
             'email' => 'test@example.com',
             'projectId' => $this->project->id,
+            'projectPassword' => 'any',
         ]);
 
         // Should get 403 (flow validation) not 302 redirect

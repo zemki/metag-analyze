@@ -252,7 +252,7 @@ class MartProjectSeeder extends Seeder
                 'name' => 'MART Configuration',
                 'answers' => [],
                 'questionnaireName' => $questionnaireName,
-                'projectOptions' => ['pages' => $pages],
+                'projectOptions' => ['projectPassword' => MartReferenceProjectSeeder::PROJECT_PASSWORD, 'pages' => $pages],
             ]]),
         ]);
 

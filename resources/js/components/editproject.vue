@@ -162,6 +162,22 @@
 
     <!-- MART Project Sections -->
     <div v-if="isMartProject" class="space-y-6">
+      <!-- Project Password: participants enter it in the app after the project ID -->
+      <div class="pt-8 space-y-2">
+        <label for="mart-project-password" class="block text-lg font-medium text-gray-900">{{ trans('Project password') }} *</label>
+        <p class="text-sm text-gray-600">{{ trans('Participants enter it in the app after the project ID. It is case-sensitive.') }}</p>
+        <input
+            type="text"
+            id="mart-project-password"
+            v-model="projectData.projectPassword"
+            :disabled="!editable"
+            autocomplete="off"
+            maxlength="255"
+            class="mt-1 block w-full px-3 py-2 text-sm rounded-md shadow-xs focus:border-green-500 focus:ring focus:ring-green-200"
+            :class="projectData.projectPassword.trim() ? 'border-gray-300' : 'border-red-500'"
+        />
+      </div>
+
       <!-- Project Availability Window (optional outer dates for the whole study) -->
       <div class="pt-8 space-y-6">
         <div class="pb-4 border-b border-gray-200">
@@ -816,6 +832,8 @@ export default {
         projectStartTime: '',
         projectEndDate: '',
         projectEndTime: '',
+        // MART project password, entered in the app after the project ID
+        projectPassword: '',
       },
     };
   },
@@ -966,6 +984,7 @@ export default {
           this.projectData.projectStartTime = martConfig?.projectOptions?.startDateAndTime?.time ?? '';
           this.projectData.projectEndDate = martConfig?.projectOptions?.endDateAndTime?.date ?? '';
           this.projectData.projectEndTime = martConfig?.projectOptions?.endDateAndTime?.time ?? '';
+          this.projectData.projectPassword = martConfig?.projectOptions?.projectPassword ?? '';
 
           this.projectData.inputs = martQuestions.map(input => {
             const inputObj = {
@@ -1191,6 +1210,8 @@ export default {
 
       // MART project specific validation
       if (this.isMartProject) {
+        if (!this.projectData.projectPassword.trim()) return false;
+
         for (const input of this.projectData.inputs) {
           if (!input.name.trim() || !input.type) return false;
 
@@ -1293,6 +1314,7 @@ export default {
               sortOrder: index
             }));
 
+            martConfig.projectOptions.projectPassword = this.projectData.projectPassword.trim();
             martConfig.projectOptions.collectDeviceInfos = this.projectData.collectDeviceInfos;
 
             // Save Android Stats settings

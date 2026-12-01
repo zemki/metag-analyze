@@ -5,7 +5,7 @@ const martInputs = (projectOptions) => JSON.stringify([{
   type: 'mart',
   name: 'MART Configuration',
   answers: [],
-  projectOptions,
+  projectOptions: { projectPassword: 'study-password', ...projectOptions },
 }]);
 
 const metagInputs = JSON.stringify([{ name: 'Mood', type: 'text', mandatory: true, answers: [] }]);
@@ -172,6 +172,41 @@ describe('EditProject minimum breaks', () => {
 
 // The app collects device infos only while collectDeviceInfos is true, and the
 // API sends true for a project that never set it.
+describe('EditProject project password', () => {
+  const passwordField = (wrapper) => wrapper.find('input#mart-project-password');
+
+  beforeEach(() => {
+    window.axios = { patch: jest.fn().mockResolvedValue({ data: 'Project updated' }) };
+  });
+
+  it('shows the password field on a MART project', () => {
+    expect(passwordField(mountWith(martInputs({}))).exists()).toBe(true);
+  });
+
+  it('shows no password field on a MeTag project', () => {
+    expect(passwordField(mountWith(metagInputs)).exists()).toBe(false);
+  });
+
+  it('loads the stored password', () => {
+    expect(passwordField(mountWith(martInputs({ projectPassword: 'spring' }))).element.value).toBe('spring');
+  });
+
+  it('saves the password trimmed', async () => {
+    const wrapper = mountWith(martInputs({}));
+    await passwordField(wrapper).setValue('  autumn ');
+
+    expect((await savedProjectOptions(wrapper)).projectPassword).toBe('autumn');
+  });
+
+  it('does not save without a password', async () => {
+    const wrapper = mountWith(martInputs({}));
+    await passwordField(wrapper).setValue('   ');
+    await wrapper.vm.save();
+
+    expect(window.axios.patch).not.toHaveBeenCalled();
+  });
+});
+
 describe('EditProject device infos', () => {
   beforeEach(() => {
     window.axios = { patch: jest.fn().mockResolvedValue({ data: 'Project updated' }) };

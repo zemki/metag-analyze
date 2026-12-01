@@ -268,7 +268,12 @@ class MartAuthController extends Controller
     /**
      * Screen 3: Check project access
      *
-     * Validates password was checked in Screen 2 (within 5 minutes).
+     * Validates password was checked in Screen 2 (within 5 minutes), then the
+     * project ID and the project password the researcher set. A wrong
+     * password, an unknown ID and a project that is not MART all get the same
+     * 403 (`step: project_credentials_invalid`), so nobody learns which
+     * project IDs exist. The password is case-sensitive; spaces around it
+     * are ignored.
      * Auto-creates a participant case and returns participantId and caseId.
      *
      * @unauthenticated
@@ -283,11 +288,12 @@ class MartAuthController extends Controller
         // 1. Validate input
         $request->validate([
             'email' => 'required|email|max:255',
-            'projectId' => 'required|integer|exists:projects,id',
+            'projectId' => 'required|integer',
+            'projectPassword' => 'required|string|max:255',
         ]);
 
         $email = strtolower(trim($request->email));
-        $projectId = $request->projectId;
+        $projectId = (int) $request->projectId;
 
         // 2. Check if password was checked recently (within 5 minutes)
         $passwordCheckKey = 'password_check:'.md5($email.$request->ip());
@@ -310,12 +316,14 @@ class MartAuthController extends Controller
             ], 404);
         }
 
-        // 4. Get project and verify it's a MART project
-        $project = Project::findOrFail($projectId);
-        if (! $project->isMartProject()) {
+        // 4. The project must be a MART project whose password matches
+        $project = Project::find($projectId);
+        $expected = $project?->isMartProject() ? $project->martProjectPassword() : null;
+        if ($expected === null || ! hash_equals($expected, trim((string) $request->projectPassword))) {
             return response()->json([
-                'error' => 'Invalid project',
-                'message' => 'This project ID is not a MART project',
+                'error' => 'Invalid project credentials',
+                'message' => 'Project ID or project password is wrong',
+                'step' => 'project_credentials_invalid',
             ], 403);
         }
 

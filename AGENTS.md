@@ -87,6 +87,7 @@ Interactive docs: `/docs/api` (Scramble + Stoplight), HTTP Basic auth via `API_D
 ### Auth
 - Flow: `/api/mobile/auth/check-email` -> `/send-password-setup` or `/check-password` -> `/check-access` -> `/refresh`. Steps are chained through cache keys (email + IP) with 10 and 5 minute windows.
 - `check-password` returns `bearerToken` (30 days) and `refreshToken` (7 days). Tokens are stored as `sha256` in `users.api_token` / `users.refresh_token`; the `auth:api` guard is Laravel's token driver.
+- `check-access` needs `projectPassword` (422 if missing): the project's password, stored trimmed in the MART config's `projectOptions.projectPassword` and read with `$project->martProjectPassword()`. It is case-sensitive and trimmed. A wrong password, an unknown ID, a MeTag project and a project without one all get the same 403 (`step: project_credentials_invalid`). Creating a MART project and saving its settings require it (422); `ProjectOptionsResource` never sends it. Telescope hides the `projectPassword` parameter in every environment, but not a settings save, where it travels inside `inputs`.
 - `check-access` auto-creates a case named `P` + 6 hex chars and sets `cases.first_login_at`.
 - Everything under `/api/mobile` outside `auth/` needs `Authorization: Bearer`.
 - `/api/mart/*` and `/mart-api/*` are aliases with no removal date. Add new endpoints to `routes/mobile.php`, and to `routes/mart_api.php` when the alias needs them. `/docs/api` lists `/api/mobile` only.

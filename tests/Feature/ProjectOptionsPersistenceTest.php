@@ -59,6 +59,7 @@ class ProjectOptionsPersistenceTest extends TestCase
             'name' => 'New MART Study',
             'description' => 'created through the UI',
             'isMart' => true,
+            'projectPassword' => 'study-password',
             'startDate' => '2026-03-01',
             'startTime' => '08:30',
             'endDate' => '2026-09-30',
@@ -68,6 +69,7 @@ class ProjectOptionsPersistenceTest extends TestCase
         $project = Project::where('name', 'New MART Study')->firstOrFail();
 
         $this->assertSame([
+            'projectPassword' => 'study-password',
             'startDateAndTime' => ['date' => '2026-03-01', 'time' => '08:30'],
             'endDateAndTime' => ['date' => '2026-09-30', 'time' => '20:15'],
         ], $this->martConfig($project)['projectOptions']);
@@ -80,6 +82,7 @@ class ProjectOptionsPersistenceTest extends TestCase
             'name' => 'Bare Study',
             'description' => 'no options submitted',
             'isMart' => true,
+            'projectPassword' => 'study-password',
         ])->assertCreated();
 
         $options = $this->structureOptions(Project::where('name', 'Bare Study')->firstOrFail());
@@ -106,6 +109,7 @@ class ProjectOptionsPersistenceTest extends TestCase
                 'type' => 'mart',
                 'name' => 'MART Configuration',
                 'projectOptions' => [
+                    'projectPassword' => 'study-password',
                     'startDateAndTime' => ['date' => '2027-05-05', 'time' => '07:45'],
                     'endDateAndTime' => ['date' => '2027-06-06', 'time' => '19:30'],
                     'collectAndroidStats' => true,
@@ -193,7 +197,7 @@ class ProjectOptionsPersistenceTest extends TestCase
             'inputs' => json_encode([[
                 'type' => 'mart',
                 'name' => 'MART Configuration',
-                'projectOptions' => ['collectDeviceInfos' => false],
+                'projectOptions' => ['projectPassword' => 'study-password', 'collectDeviceInfos' => false],
             ]]),
         ])->assertSuccessful();
 

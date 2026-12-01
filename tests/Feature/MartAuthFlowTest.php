@@ -28,6 +28,8 @@ class MartAuthFlowTest extends TestCase
     protected $testUser;
     protected $testPassword = 'test-password-123';
 
+    protected $projectPassword = 'study-password';
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -46,7 +48,7 @@ class MartAuthFlowTest extends TestCase
             'name' => 'Test MART Project',
             'created_by' => $this->projectOwner->id,
             'inputs' => json_encode([
-                ['type' => 'mart', 'name' => 'MART Configuration'],
+                ['type' => 'mart', 'name' => 'MART Configuration', 'projectOptions' => ['projectPassword' => $this->projectPassword]],
             ]),
         ]);
 
@@ -284,6 +286,7 @@ class MartAuthFlowTest extends TestCase
         $response = $this->postJson('/api/mart/check-access', [
             'email' => 'testuser@example.com',
             'projectId' => $this->martProject->id,
+            'projectPassword' => $this->projectPassword,
         ]);
 
         $response->assertStatus(200)
@@ -324,6 +327,7 @@ class MartAuthFlowTest extends TestCase
         $response = $this->postJson('/api/mart/check-access', [
             'email' => 'testuser@example.com',
             'projectId' => $this->martProject->id,
+            'projectPassword' => $this->projectPassword,
         ]);
 
         $response->assertStatus(200)
@@ -344,6 +348,7 @@ class MartAuthFlowTest extends TestCase
         $response = $this->postJson('/api/mart/check-access', [
             'email' => 'testuser@example.com',
             'projectId' => $this->martProject->id,
+            'projectPassword' => $this->projectPassword,
         ]);
 
         $response->assertStatus(403)
@@ -370,11 +375,12 @@ class MartAuthFlowTest extends TestCase
         $response = $this->postJson('/api/mart/check-access', [
             'email' => 'testuser@example.com',
             'projectId' => $this->nonMartProject->id,
+            'projectPassword' => $this->projectPassword,
         ]);
 
         $response->assertStatus(403)
             ->assertJson([
-                'error' => 'Invalid project',
+                'step' => 'project_credentials_invalid',
             ]);
     }
 
@@ -472,6 +478,7 @@ class MartAuthFlowTest extends TestCase
         $screen3 = $this->postJson('/api/mart/check-access', [
             'email' => 'testuser@example.com',
             'projectId' => $this->martProject->id,
+            'projectPassword' => $this->projectPassword,
         ]);
 
         $screen3->assertStatus(200)
@@ -571,6 +578,7 @@ class MartAuthFlowTest extends TestCase
         $response = $this->postJson('/api/mart/check-access', [
             'email' => 'testuser@example.com',
             'projectId' => $this->martProject->id,
+            'projectPassword' => $this->projectPassword,
         ]);
 
         $response->assertStatus(403)
@@ -601,6 +609,7 @@ class MartAuthFlowTest extends TestCase
         $response = $this->postJson('/api/mart/check-access', [
             'email' => 'testuser@example.com',
             'projectId' => $this->martProject->id,
+            'projectPassword' => $this->projectPassword,
         ]);
 
         $response->assertStatus(200);
@@ -643,6 +652,7 @@ class MartAuthFlowTest extends TestCase
         $response = $this->postJson('/api/mart/check-access', [
             'email' => 'testuser@example.com',
             'projectId' => $this->martProject->id,
+            'projectPassword' => $this->projectPassword,
         ]);
 
         $response->assertStatus(200);
@@ -688,6 +698,7 @@ class MartAuthFlowTest extends TestCase
         $response = $this->postJson('/api/mart/check-access', [
             'email' => 'testuser@example.com',
             'projectId' => $this->martProject->id,
+            'projectPassword' => $this->projectPassword,
         ]);
 
         $response->assertStatus(200);
@@ -726,6 +737,7 @@ class MartAuthFlowTest extends TestCase
         $response = $this->postJson('/api/mart/check-access', [
             'email' => 'testuser@example.com',
             'projectId' => $this->martProject->id,
+            'projectPassword' => $this->projectPassword,
         ]);
 
         $response->assertStatus(200)

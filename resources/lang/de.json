@@ -91,5 +91,9 @@
     "The app files answers under this ID. Moving the item keeps it.": "Die App speichert Antworten unter dieser ID. Beim Verschieben bleibt sie erhalten.",
     "Text only: the app gets no ID": "Nur Text: Die App erhält keine ID",
     "This questionnaire already has answers, so a new item needs an ID above :highest: a lower one may belong to a deleted item that has answers.": "Dieser Fragebogen hat bereits Antworten, daher braucht ein neues Item eine ID über :highest: Eine niedrigere kann zu einem gelöschten Item mit Antworten gehören.",
-    "A new item would get an ID above 999. Give it a free ID from 1 to 999.": "Ein neues Item bekäme eine ID über 999. Geben Sie ihm eine freie ID von 1 bis 999."
+    "A new item would get an ID above 999. Give it a free ID from 1 to 999.": "Ein neues Item bekäme eine ID über 999. Geben Sie ihm eine freie ID von 1 bis 999.",
+    "Project password": "Projektpasswort",
+    "Participants enter it in the app after the project ID. It is case-sensitive.": "Teilnehmende geben es in der App nach der Projekt-ID ein. Groß- und Kleinschreibung wird beachtet.",
+    "Project password is required": "Das Projektpasswort ist erforderlich",
+    "A MART project needs a project password: participants enter it in the app after the project ID.": "Ein MART-Projekt braucht ein Projektpasswort: Teilnehmende geben es in der App nach der Projekt-ID ein."
 }

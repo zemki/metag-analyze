@@ -299,6 +299,20 @@ class Project extends Model
     }
 
     /**
+     * The password participants enter after the project ID, from the MART
+     * config's projectOptions, trimmed; null for a MeTag project or a MART
+     * project that has none.
+     */
+    public function martProjectPassword(): ?string
+    {
+        $inputs = json_decode($this->inputs, true);
+        $martConfig = is_array($inputs) ? collect($inputs)->firstWhere('type', 'mart') : null;
+        $password = trim((string) ($martConfig['projectOptions']['projectPassword'] ?? ''));
+
+        return $password === '' ? null : $password;
+    }
+
+    /**
      * Get the MART project from the MART database (cross-DB query).
      * Returns null if this is not a MART project or no MART data exists, and
      * never queries MART for a MeTag project.
