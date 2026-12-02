@@ -13,7 +13,7 @@ function dialogWith(questions) {
     isValid: true,
     isEditMode: false,
     projectId: 1,
-    formData: { questions },
+    formData: { questionnaire_id: 1, questions },
     $emit: jest.fn(),
   };
 }
@@ -1794,6 +1794,138 @@ describe('AddEditQuestionnaireDialog item IDs', () => {
     await wrapper.vm.$nextTick();
 
     expect(wrapper.find('#item-id-note-1').exists()).toBe(false);
+  });
+});
+
+describe('AddEditQuestionnaireDialog questionnaire ID', () => {
+  const other = { id: 8, questionnaire_id: 6, name: 'Other', type: 'single' };
+
+  beforeEach(() => {
+    window.axios = { post: jest.fn().mockResolvedValue({}), put: jest.fn().mockResolvedValue({}) };
+  });
+
+  function opened(props = {}) {
+    const schedule = {
+      id: 7,
+      name: 'Daily',
+      questionnaire_id: 3,
+      type: 'single',
+      questions: [{ uuid: 'q-1', item_id: 1, text: 'Mood', type: 'text', is_mandatory: true, config: {} }],
+    };
+
+    return mount(AddEditQuestionnaireDialog, {
+      props: { projectId: 1, nextQuestionnaireId: 7, schedule, allSchedules: [schedule, other], ...props },
+      global: { stubs: { SchedulePreview: true } },
+    });
+  }
+
+  const idField = (wrapper) => wrapper.find('#questionnaire-id-input');
+
+  it('shows the stored questionnaire ID', async () => {
+    const wrapper = opened();
+    await wrapper.vm.$nextTick();
+
+    expect(idField(wrapper).element.value).toBe('3');
+  });
+
+  it('suggests the next free ID for a new questionnaire', async () => {
+    const wrapper = opened({ schedule: null });
+    await wrapper.vm.$nextTick();
+
+    expect(idField(wrapper).element.value).toBe('7');
+  });
+
+  it('blocks the save for an ID another questionnaire has', async () => {
+    const wrapper = opened();
+    await idField(wrapper).setValue(6);
+
+    expect(wrapper.vm.validationErrors).toContain('Another questionnaire in this project already has this ID.');
+  });
+
+  it('blocks the save for an ID of 0', async () => {
+    const wrapper = opened();
+    await idField(wrapper).setValue(0);
+
+    expect(wrapper.vm.validationErrors).toContain('A questionnaire ID must be a whole number from 1 to 2147483.');
+  });
+
+  it('sends the changed ID', async () => {
+    const wrapper = opened();
+    await idField(wrapper).setValue(12);
+    await wrapper.vm.save();
+
+    expect(window.axios.put.mock.calls[0][1].questionnaire_id).toBe(12);
+  });
+
+  it('locks the field once participants have logged in', async () => {
+    const wrapper = opened({ questionnaireIdsLocked: true });
+    await wrapper.vm.$nextTick();
+
+    expect(idField(wrapper).attributes('disabled')).toBeDefined();
+  });
+
+  it('keeps the field open for a new questionnaire after logins', async () => {
+    const wrapper = opened({ schedule: null, questionnaireIdsLocked: true });
+    await wrapper.vm.$nextTick();
+
+    expect(idField(wrapper).attributes('disabled')).toBeUndefined();
+  });
+});
+
+describe('AddEditQuestionnaireDialog items added after a save attempt', () => {
+  beforeEach(() => {
+    window.axios = { post: jest.fn().mockResolvedValue({}), put: jest.fn().mockResolvedValue({}) };
+  });
+
+  async function afterAFailedSave() {
+    const wrapper = mount(AddEditQuestionnaireDialog, {
+      props: {
+        projectId: 1,
+        nextQuestionnaireId: 3,
+        schedule: {
+          id: 7,
+          name: 'Daily',
+          questionnaire_id: 3,
+          type: 'single',
+          questions: [{ uuid: 'q-1', item_id: 1, text: '', type: 'text', is_mandatory: true, config: {} }],
+        },
+      },
+      global: { stubs: { SchedulePreview: true } },
+    });
+    await wrapper.vm.save();
+    wrapper.vm.addQuestion();
+    await wrapper.vm.$nextTick();
+
+    return wrapper;
+  }
+
+  const cards = (wrapper) => wrapper.findAll('.border-red-300\\!');
+
+  it('shows a new item without the red error look', async () => {
+    const wrapper = await afterAFailedSave();
+
+    expect(cards(wrapper)).toHaveLength(1);
+  });
+
+  it('leaves a new item out of the list of what blocks the save', async () => {
+    const wrapper = await afterAFailedSave();
+
+    expect(wrapper.find('#validation-errors').text()).not.toContain('Item 2');
+  });
+
+  it('still keeps the save blocked by a new item', async () => {
+    const wrapper = await afterAFailedSave();
+    wrapper.vm.formData.questions[0].text = 'Filled in';
+
+    expect(wrapper.vm.isValid).toBe(false);
+  });
+
+  it('shows the new item\'s errors after the next save attempt', async () => {
+    const wrapper = await afterAFailedSave();
+    await wrapper.vm.save();
+    await wrapper.vm.$nextTick();
+
+    expect(cards(wrapper)).toHaveLength(2);
   });
 });
 

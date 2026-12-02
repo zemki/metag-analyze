@@ -333,6 +333,24 @@ class MartExportTest extends TestCase
     }
 
     /** @test */
+    public function it_heads_a_column_with_the_item_text_without_html()
+    {
+        MartQuestion::create([
+            'schedule_id' => $this->schedule->id,
+            'position' => 1,
+            'text' => 'Text input<br> Describe your <b>day</b>.',
+            'type' => 'text',
+            'config' => [],
+            'is_mandatory' => true,
+            'version' => 1,
+        ]);
+
+        $headings = (new MartProjectExport($this->project))->sheets()[0]->headings();
+
+        $this->assertContains('Text input Describe your day.', $headings);
+    }
+
+    /** @test */
     public function it_gives_a_display_item_with_answer_options_no_column()
     {
         // The app greys the options out and never sends an answer for them.

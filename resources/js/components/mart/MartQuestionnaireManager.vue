@@ -8,8 +8,20 @@
           {{ trans('Manage multiple questionnaires with unique items for each questionnaire.') }}
         </p>
       </div>
+      <div v-if="editable" class="flex items-center gap-2">
       <button
-          v-if="editable"
+          id="reassign-questionnaire-ids"
+          type="button"
+          @click="reassignQuestionnaireIds"
+          :disabled="questionnaireIdsLocked || reassigning || schedules.length === 0"
+          :title="questionnaireIdsLocked
+            ? trans('Participants have already logged in to this project, so its questionnaire IDs can\'t change: their phones file answers under them.')
+            : trans('Number the questionnaires 1, 2, 3... in the order of the list.')"
+          class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        {{ trans('Reassign IDs 1..N') }}
+      </button>
+      <button
           type="button"
           @click="openAddScheduleDialog"
           class="inline-flex items-center px-4 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
@@ -19,6 +31,7 @@
         </svg>
         {{ trans('Add Questionnaire') }}
       </button>
+      </div>
     </div>
 
     <!-- Loading State -->
@@ -252,6 +265,7 @@
         :project-id="projectId"
         :next-questionnaire-id="getNextQuestionnaireId()"
         :all-schedules="schedules"
+        :questionnaire-ids-locked="questionnaireIdsLocked"
         :collect-data-donations="collectDataDonations"
         @close="closeScheduleDialog"
         @saved="handleScheduleSaved"
@@ -362,6 +376,9 @@ export default {
   data() {
     return {
       schedules: [],
+      // Questionnaire IDs are fixed once a participant has logged in.
+      questionnaireIdsLocked: false,
+      reassigning: false,
       loading: true,
       showScheduleDialog: false,
       showHistoryModal: false,
@@ -395,6 +412,7 @@ export default {
       try {
         const response = await window.axios.get(`/projects/${this.projectId}/questionnaires`);
         this.schedules = response.data.questionnaires || [];
+        this.questionnaireIdsLocked = !!response.data.questionnaire_ids_locked;
         this.$emit('loaded', this.schedules);
       } catch (error) {
         // Check if it's a MART project not found error (project not fully set up yet)
@@ -407,6 +425,19 @@ export default {
         }
       } finally {
         this.loading = false;
+      }
+    },
+
+    async reassignQuestionnaireIds() {
+      this.reassigning = true;
+      try {
+        await window.axios.post(`/projects/${this.projectId}/questionnaires/reassign-ids`);
+        await this.loadSchedules();
+        emitter.emit('show-snackbar', this.trans('Questionnaire IDs reassigned'));
+      } catch (error) {
+        emitter.emit('show-snackbar', error.response?.data?.message || this.trans('Failed to reassign questionnaire IDs'));
+      } finally {
+        this.reassigning = false;
       }
     },
 

@@ -58,6 +58,27 @@
                 />
               </div>
 
+              <!-- Questionnaire ID: what the app knows the questionnaire by -->
+              <div>
+                <label for="questionnaire-id-input" class="block text-sm font-medium text-gray-700">{{ trans('Questionnaire ID') }} *</label>
+                <input
+                    id="questionnaire-id-input"
+                    v-model.number="formData.questionnaire_id"
+                    :class="errorBorder('questionnaire_id')"
+                    :disabled="questionnaireIdLocked"
+                    type="number"
+                    min="1"
+                    :max="maxQuestionnaireId"
+                    step="1"
+                    class="mt-1 block w-40 px-4 py-2 rounded-md shadow-xs border-gray-300 focus:border-blue-500 focus:ring focus:ring-blue-200 disabled:bg-gray-100 disabled:text-gray-500"
+                />
+                <p class="mt-1 text-xs text-gray-500">
+                  {{ questionnaireIdLocked
+                    ? trans('Participants have already logged in to this project, so its questionnaire IDs can\'t change: their phones file answers under them.')
+                    : trans('Unique in the project. The app files answers under it.') }}
+                </p>
+              </div>
+
               <!-- Introductory Text -->
               <div>
                 <label class="block text-sm font-medium text-gray-700">{{ trans('Introductory Text (optional)') }}</label>
@@ -639,7 +660,7 @@
                     v-for="(question, index) in formData.questions"
                     :key="questionKey(question)"
                     class="border-2 border-gray-200 rounded-lg p-4 space-y-4 hover:border-blue-300 transition-colors duration-150"
-                    :class="{'border-red-300! bg-red-50': saveAttempted && hasQuestionError(index)}"
+                    :class="{'border-red-300! bg-red-50': showsQuestionError(index)}"
                 >
                   <!-- Question Header -->
                   <div class="flex justify-between items-start">
@@ -1434,10 +1455,10 @@
         <!-- Footer -->
         <div class="shrink-0 bg-gray-50 px-4 py-2 border-t border-gray-200">
           <!-- What still blocks the save, listed after a save attempt. -->
-          <div v-if="saveAttempted && validationErrors.length" id="validation-errors" class="mb-2 p-2 max-h-32 overflow-y-auto bg-red-50 border border-red-200 rounded-md" role="alert">
+          <div v-if="saveAttempted && shownErrors.length" id="validation-errors" class="mb-2 p-2 max-h-32 overflow-y-auto bg-red-50 border border-red-200 rounded-md" role="alert">
             <p class="text-sm font-medium text-red-800">{{ trans('Please fix the following before saving:') }}</p>
             <ul class="mt-1 list-disc list-inside text-sm text-red-700">
-              <li v-for="(error, errorIndex) in validationErrors" :key="errorIndex">{{ error }}</li>
+              <li v-for="(error, errorIndex) in shownErrors" :key="errorIndex">{{ error }}</li>
             </ul>
           </div>
           <div class="flex justify-end space-x-3">
@@ -1537,6 +1558,11 @@ export default {
       type: Array,
       default: () => []
     },
+    // True once a participant has logged in: saved questionnaires keep their ID.
+    questionnaireIdsLocked: {
+      type: Boolean,
+      default: false
+    },
     // The project's "Collect data donations" setting: single questionnaires
     // show the data donation settings only when it is on.
     collectDataDonations: {
@@ -1553,6 +1579,9 @@ export default {
       saving: false,
       showFormula: false,
       saveAttempted: false,
+      // questionKey()s of the items added since the last save attempt: their
+      // errors show from the next attempt on, so a new item isn't red at once.
+      uncheckedKeys: [],
       // questionKey()s of the items shown collapsed.
       collapsedKeys: [],
       fileUploadFormats: FILE_UPLOAD_FORMATS,
@@ -1596,6 +1625,17 @@ export default {
   computed: {
     isEditMode() {
       return this.schedule !== null;
+    },
+
+    // A saved questionnaire keeps its ID once participants have logged in; a
+    // new one still picks any free ID.
+    questionnaireIdLocked() {
+      return this.isEditMode && this.questionnaireIdsLocked;
+    },
+
+    // MartSchedule::MAX_QUESTIONNAIRE_ID: scaleId must stay a 32-bit integer.
+    maxQuestionnaireId() {
+      return 2147483;
     },
 
     // Once a questionnaire has answers its saved items keep their IDs: the
@@ -1667,10 +1707,21 @@ export default {
       return [...new Set(this.validationIssues().map(issue => issue.message))];
     },
 
-    // The first message for each field that blocks the save.
+    // What the form shows as blocking the save: everything except the items
+    // added since the last save attempt.
+    shownIssues() {
+      const unchecked = this.uncheckedKeys || [];
+      return this.validationIssues().filter(issue => !unchecked.includes(issue.questionKey));
+    },
+
+    shownErrors() {
+      return [...new Set(this.shownIssues.map(issue => issue.message))];
+    },
+
+    // The first shown message for each field that blocks the save.
     fieldErrors() {
       const errors = {};
-      for (const issue of this.validationIssues()) {
+      for (const issue of this.shownIssues) {
         if (!(issue.field in errors)) errors[issue.field] = issue.message;
       }
 
@@ -2069,10 +2120,14 @@ export default {
     },
 
     addQuestion() {
+      const clientId = newClientId();
+      if (this.saveAttempted) {
+        this.uncheckedKeys.push(clientId);
+      }
       this.formData.questions.push({
         itemId: this.nextItemId(),
         // The list key until the question is saved; not sent.
-        clientId: newClientId(),
+        clientId,
         text: '',
         imageUrl: '',
         videoUrl: '',
@@ -2312,6 +2367,7 @@ export default {
 
     async save() {
       this.saveAttempted = true;
+      this.uncheckedKeys = [];
       if (!this.isValid) {
         // A collapsed item would hide what blocks the save.
         this.collapsedKeys = this.collapsedKeys.filter(key =>
@@ -2533,6 +2589,13 @@ export default {
         add('name', this.trans('Enter a questionnaire name.'));
       }
 
+      const questionnaireId = this.formData.questionnaire_id;
+      if (!Number.isInteger(questionnaireId) || questionnaireId < 1 || questionnaireId > 2147483) {
+        add('questionnaire_id', this.trans('A questionnaire ID must be a whole number from 1 to 2147483.'));
+      } else if ((this.allSchedules || []).some(other => other.id !== this.schedule?.id && Number(other.questionnaire_id) === questionnaireId)) {
+        add('questionnaire_id', this.trans('Another questionnaire in this project already has this ID.'));
+      }
+
       if (this.showsAfterRepeating) {
         if (!this.formData.show_after_repeating_quest_id) {
           add('show_after_repeating_quest_id', this.trans('Select the repeating questionnaire to show this one after.'));
@@ -2567,7 +2630,7 @@ export default {
       this.formData.questions.forEach((question, index) => {
         const item = this.trans('Item {number}').replace('{number}', index + 1);
         for (const issue of this.questionIssues(question, index)) {
-          add(issue.field, `${item}: ${issue.message}`);
+          issues.push({ field: issue.field, message: `${item}: ${issue.message}`, questionKey: this.questionKey(question) });
         }
       });
 
@@ -2587,6 +2650,12 @@ export default {
 
     hasQuestionError(index) {
       return this.questionIssues(this.formData.questions[index], index).length > 0;
+    },
+
+    // An item shows its errors red unless it was added since the last save attempt.
+    showsQuestionError(index) {
+      const question = this.formData.questions[index];
+      return this.saveAttempted && !this.uncheckedKeys.includes(this.questionKey(question)) && this.hasQuestionError(index);
     },
 
     // What blocks saving this question, as {field, message}. A whole number

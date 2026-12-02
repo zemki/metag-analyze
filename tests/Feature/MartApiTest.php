@@ -401,7 +401,7 @@ class MartApiTest extends TestCase
 
         $iosSchedule = MartSchedule::create([
             'mart_project_id' => $martProject->id,
-            'questionnaire_id' => $this->project->id * 1000 + 100,
+            'questionnaire_id' => 100,
             'name' => 'iOS data donation',
             'type' => 'single',
             'timing_config' => ['start_date_time' => ['date' => '2025-01-01', 'time' => '09:00']],
@@ -411,7 +411,7 @@ class MartApiTest extends TestCase
 
         $androidSchedule = MartSchedule::create([
             'mart_project_id' => $martProject->id,
-            'questionnaire_id' => $this->project->id * 1000 + 101,
+            'questionnaire_id' => 101,
             'name' => 'Android data donation',
             'type' => 'single',
             'timing_config' => ['start_date_time' => ['date' => '2025-01-01', 'time' => '09:00']],
@@ -500,7 +500,7 @@ class MartApiTest extends TestCase
         $martProject = MartProject::where('main_project_id', $this->project->id)->first();
 
         // A regular single questionnaire — should appear in singleQuestionnaires.
-        $regularQuestionnaireId = $this->project->id * 1000 + 300;
+        $regularQuestionnaireId = 300;
         MartSchedule::create([
             'mart_project_id' => $martProject->id,
             'questionnaire_id' => $regularQuestionnaireId,
@@ -511,7 +511,7 @@ class MartApiTest extends TestCase
         ]);
 
         // A donation-flagged single questionnaire — should NOT appear.
-        $donationQuestionnaireId = $this->project->id * 1000 + 301;
+        $donationQuestionnaireId = 301;
         MartSchedule::create([
             'mart_project_id' => $martProject->id,
             'questionnaire_id' => $donationQuestionnaireId,
@@ -559,7 +559,7 @@ class MartApiTest extends TestCase
     {
         $martProject = MartProject::where('main_project_id', $this->project->id)->first();
 
-        $iosQuestionnaireId = $this->project->id * 1000 + 200;
+        $iosQuestionnaireId = 200;
         MartSchedule::create([
             'mart_project_id' => $martProject->id,
             'questionnaire_id' => $iosQuestionnaireId,
@@ -593,7 +593,7 @@ class MartApiTest extends TestCase
      */
     public function a_data_donation_questionnaire_without_a_start_date_is_stored_and_served()
     {
-        $questionnaireId = $this->project->id * 1000 + 504;
+        $questionnaireId = 504;
 
         $this->actingAs($this->user)
             ->postJson("/projects/{$this->project->id}/questionnaires", [
@@ -639,7 +639,7 @@ class MartApiTest extends TestCase
         // (= the "create worked" half of the original bug).
         $schedule = MartSchedule::create([
             'mart_project_id' => $martProject->id,
-            'questionnaire_id' => $this->project->id * 1000 + 400,
+            'questionnaire_id' => 400,
             'name' => 'Follow-up',
             'type' => 'single',
             'timing_config' => [
@@ -1361,7 +1361,7 @@ class MartApiTest extends TestCase
     {
         $schedule = MartSchedule::create([
             'mart_project_id' => $this->project->martProject()->id,
-            'questionnaire_id' => $this->project->id * 1000 + 3,
+            'questionnaire_id' => 3,
             'name' => 'Information only',
             'type' => 'single',
             'timing_config' => ['start_date_time' => ['date' => '2025-01-01', 'time' => '09:00']],
@@ -1410,7 +1410,7 @@ class MartApiTest extends TestCase
     {
         return $this->actingAs($this->user)
             ->postJson("/projects/{$this->project->id}/questionnaires", [
-                'questionnaire_id' => $this->project->id * 1000 + 502,
+                'questionnaire_id' => 502,
                 'name' => 'Display ' . uniqid(),
                 'type' => 'single',
                 'start_date_time' => ['date' => '2025-01-01', 'time' => '09:00'],
@@ -1450,7 +1450,7 @@ class MartApiTest extends TestCase
     {
         return $this->actingAs($this->user)
             ->postJson("/projects/{$this->project->id}/questionnaires", [
-                'questionnaire_id' => $this->project->id * 1000 + 501,
+                'questionnaire_id' => 501,
                 'name' => 'Files ' . uniqid(),
                 'type' => 'single',
                 'start_date_time' => ['date' => '2025-01-01', 'time' => '09:00'],
@@ -1502,7 +1502,7 @@ class MartApiTest extends TestCase
     {
         return $this->actingAs($this->user)
             ->postJson("/projects/{$this->project->id}/questionnaires", [
-                'questionnaire_id' => $this->project->id * 1000 + 500,
+                'questionnaire_id' => 500,
                 'name' => 'Mood ' . uniqid(),
                 'type' => 'single',
                 'start_date_time' => ['date' => '2025-01-01', 'time' => '09:00'],

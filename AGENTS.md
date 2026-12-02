@@ -125,6 +125,7 @@ The editor keys the question list by uuid, or by a client-side `clientId` for a 
 
 ### Schedules
 - `type` is `single` or `repeating`. Config lives in `timing_config` and `notification_config` JSON.
+- `questionnaire_id` (the app's `questionnaireId`): 1 to 2,147,483 (`MartSchedule::MAX_QUESTIONNAIRE_ID`, so `scaleId` stays 32-bit), unique in the project (422). The editor suggests the highest + 1; store and the questions route take an edited one, and `POST /projects/{project}/questionnaires/reassign-ids` numbers them 1..N in ID order. Both move other questionnaires' `show_after_repeating.repeatingQuestId` along. Once a case of the project has `first_login_at` (or a questionnaire has answers), a saved questionnaire's ID can't change and reassign is refused (422): phones and planned notifications use the ID. The index route sends `questionnaire_ids_locked`.
 - Dynamic dates: `start_on_first_login` (plus `start_hours_after_login`) and `use_dynamic_end_date` are backend-only. On first login `MartCaseSchedule::calculateForCase()` writes concrete dates to `mart_case_schedules`; the app only ever receives dates.
 - `max_total_submits` is backend-only: duration in days = ceil(max_total_submits / max_daily_submits).
 - `is_ios_data_donation` and `is_android_data_donation` are mutually exclusive per schedule.

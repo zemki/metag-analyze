@@ -233,10 +233,10 @@ Reordering after data collection, moving keeps the ID, new item = highest ID + 1
 **Status**: Complete (2026-11-30)
 
 ### Stage I5: Questionnaire IDs
-**Goal**: Editable `questionnaire_id` (unique in the project, 1 to 2,147,483) and "Reassign IDs 1..N" in the questionnaire list, both locked for questionnaires with answers.
-**Success Criteria**: 422 on a duplicate; scale IDs stay unique.
-**Tests**: duplicate, change with answers refused, reassign.
-**Status**: Not Started
+**Goal**: Editable `questionnaire_id` (unique in the project, 1 to 2,147,483) and "Reassign IDs 1..N" in the questionnaire list, locked once a participant has logged in (phones and planned notifications use the ID) or there are answers.
+**Success Criteria**: 422 on a duplicate; scale IDs stay unique; "show after" links follow a changed ID.
+**Tests**: `MartQuestionnaireIdTest`; Jest for the dialog field and the reassign button.
+**Status**: Complete (2026-12-01)
 
 ## Project password (Roland 26.11, API agreed with Stefan 27.11; approved 2026-12-01)
 

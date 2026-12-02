@@ -129,9 +129,10 @@ class MartEntriesSheet implements FromCollection, WithHeadings, WithMapping, Wit
                     continue;
                 }
 
+                // Plain text: the editor stores HTML such as <br>.
                 $heading = $multipleSchedules
-                    ? $schedule->name . ' - ' . $question->text
-                    : $question->text;
+                    ? $schedule->name . ' - ' . $question->plainText()
+                    : $question->plainText();
 
                 $this->questionMap[] = [
                     'uuid' => $question->uuid,

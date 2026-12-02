@@ -241,7 +241,7 @@ class MartQuestionPosterAndRandomPositionTest extends TestCase
     {
         return $this->actingAs($this->user)
             ->postJson("/projects/{$this->project->id}/questionnaires", [
-                'questionnaire_id' => $this->project->id * 1000 + 503,
+                'questionnaire_id' => 503,
                 'name' => 'Poster ' . uniqid(),
                 'type' => 'single',
                 'start_date_time' => ['date' => '2025-01-01', 'time' => '09:00'],

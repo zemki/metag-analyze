@@ -45,7 +45,7 @@ class MartItemIdRulesTest extends TestCase
 
         $this->schedule = MartSchedule::create([
             'mart_project_id' => MartProject::firstOrCreate(['main_project_id' => $this->project->id])->id,
-            'questionnaire_id' => $this->project->id * 1000 + 600,
+            'questionnaire_id' => 600,
             'name' => 'Item IDs',
             'type' => 'single',
             'timing_config' => ['start_date_time' => ['date' => '2025-01-01', 'time' => '09:00']],

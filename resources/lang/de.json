@@ -95,5 +95,13 @@
     "Project password": "Projektpasswort",
     "Participants enter it in the app after the project ID. It is case-sensitive.": "Teilnehmende geben es in der App nach der Projekt-ID ein. Groß- und Kleinschreibung wird beachtet.",
     "Project password is required": "Das Projektpasswort ist erforderlich",
-    "A MART project needs a project password: participants enter it in the app after the project ID.": "Ein MART-Projekt braucht ein Projektpasswort: Teilnehmende geben es in der App nach der Projekt-ID ein."
+    "A MART project needs a project password: participants enter it in the app after the project ID.": "Ein MART-Projekt braucht ein Projektpasswort: Teilnehmende geben es in der App nach der Projekt-ID ein.",
+    "Questionnaire ID": "Fragebogen-ID",
+    "Unique in the project. The app files answers under it.": "Eindeutig im Projekt. Die App speichert Antworten unter dieser ID.",
+    "Another questionnaire in this project already has this ID.": "Ein anderer Fragebogen in diesem Projekt hat bereits diese ID.",
+    "A questionnaire ID must be a whole number from 1 to 2147483.": "Eine Fragebogen-ID muss eine ganze Zahl von 1 bis 2147483 sein.",
+    "Participants have already logged in to this project, so its questionnaire IDs can't change: their phones file answers under them.": "Teilnehmende haben sich bereits in diesem Projekt angemeldet, daher können sich die Fragebogen-IDs nicht mehr ändern: Ihre Telefone speichern Antworten unter diesen IDs.",
+    "Number the questionnaires 1, 2, 3... in the order of the list.": "Die Fragebögen in der Reihenfolge der Liste mit 1, 2, 3... nummerieren.",
+    "Questionnaire IDs reassigned": "Fragebogen-IDs neu vergeben",
+    "Failed to reassign questionnaire IDs": "Fragebogen-IDs konnten nicht neu vergeben werden"
 }

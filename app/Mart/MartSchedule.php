@@ -21,6 +21,12 @@ class MartSchedule extends Model
     /**
      * The attributes that are mass assignable.
      */
+    /**
+     * The highest questionnaire ID: scaleId is questionnaireId * 1000 + item
+     * ID, and must stay a 32-bit integer.
+     */
+    public const MAX_QUESTIONNAIRE_ID = 2147483;
+
     protected $fillable = [
         'mart_project_id',
         'questionnaire_id',

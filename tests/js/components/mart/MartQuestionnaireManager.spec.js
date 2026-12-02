@@ -99,3 +99,40 @@ describe('MartQuestionnaireManager opening a questionnaire', () => {
     expect(wrapper.vm.showScheduleDialog).toBe(false);
   });
 });
+
+describe('MartQuestionnaireManager reassign questionnaire IDs', () => {
+  async function manager(locked) {
+    window.axios = {
+      get: jest.fn().mockResolvedValue({ data: { questionnaires: [schedule({ id: 1, questionnaire_id: 4 }), schedule({ id: 2, questionnaire_id: 9 })], questionnaire_ids_locked: locked } }),
+      post: jest.fn().mockResolvedValue({ data: { success: true } }),
+    };
+    const wrapper = mount(MartQuestionnaireManager, {
+      props: { projectId: 1, editable: true },
+      global: { stubs: { AddEditQuestionnaireDialog: true, VersionHistoryModal: true, SchedulePreview: true } },
+    });
+    await flushPromises();
+
+    return wrapper;
+  }
+
+  it('asks the server to number the questionnaires 1 to N', async () => {
+    const wrapper = await manager(false);
+    await wrapper.find('#reassign-questionnaire-ids').trigger('click');
+
+    expect(window.axios.post).toHaveBeenCalledWith('/projects/1/questionnaires/reassign-ids');
+  });
+
+  it('loads the list again after reassigning', async () => {
+    const wrapper = await manager(false);
+    await wrapper.find('#reassign-questionnaire-ids').trigger('click');
+    await flushPromises();
+
+    expect(window.axios.get).toHaveBeenCalledTimes(2);
+  });
+
+  it('disables reassigning once participants have logged in', async () => {
+    const wrapper = await manager(true);
+
+    expect(wrapper.find('#reassign-questionnaire-ids').attributes('disabled')).toBeDefined();
+  });
+});

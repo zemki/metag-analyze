@@ -44,6 +44,46 @@ class MartQuestionnaireController extends Controller
         return response()->json([
             'success' => true,
             'questionnaires' => $questionnaires,
+            'questionnaire_ids_locked' => $this->questionnaireIdsLocked($project, $martProject),
+        ]);
+    }
+
+    /**
+     * Number the project's questionnaires 1..N in their current ID order,
+     * moving the "show after" links with them. Refused once a participant
+     * has logged in.
+     */
+    public function reassignIds(Project $project)
+    {
+        $this->authorize('update', $project);
+
+        $martProject = $project->martProject();
+        abort_unless($martProject, 404);
+
+        if ($this->questionnaireIdsLocked($project, $martProject)) {
+            return $this->questionnaireIdsLockedResponse();
+        }
+
+        $schedules = MartSchedule::forProject($martProject->id)->orderBy('questionnaire_id')->get();
+        $newIds = [];
+        foreach ($schedules->values() as $index => $schedule) {
+            $newIds[$schedule->questionnaire_id] = $index + 1;
+        }
+
+        DB::connection('mart')->transaction(function () use ($schedules, $newIds, $martProject) {
+            // Negative first, so old and new numbers never meet in the unique index.
+            foreach ($schedules as $schedule) {
+                MartSchedule::whereKey($schedule->id)->update(['questionnaire_id' => -$schedule->id]);
+            }
+            foreach ($schedules as $schedule) {
+                MartSchedule::whereKey($schedule->id)->update(['questionnaire_id' => $newIds[$schedule->questionnaire_id]]);
+            }
+            $this->moveShowAfterLinks($martProject, $newIds);
+        });
+
+        return response()->json([
+            'success' => true,
+            'questionnaires' => MartSchedule::forProject($martProject->id)->orderBy('questionnaire_id')->get(),
         ]);
     }
 
@@ -72,7 +112,7 @@ class MartQuestionnaireController extends Controller
         $this->authorize('update', $project);
 
         $validated = $request->validate([
-            'questionnaire_id' => 'required|integer',
+            'questionnaire_id' => ['required', 'integer', 'min:1', 'max:'.MartSchedule::MAX_QUESTIONNAIRE_ID, $this->questionnaireIdIsFree($project->martProject()?->id)],
             'name' => 'required|string|max:255',
             'introductory_text' => 'nullable|string',
             'type' => 'required|in:single,repeating',
@@ -105,7 +145,7 @@ class MartQuestionnaireController extends Controller
             'questions.*.mandatory' => 'required|boolean',
             'questions.*.config' => 'nullable|array',
             'questions.*.item_id' => 'nullable|integer|min:1|max:999|distinct',
-        ], $this->itemIdMessages());
+        ], [...$this->itemIdMessages(), ...$this->questionnaireIdMessages()]);
 
         // Enforce mutual exclusivity: only one data donation type allowed
         $isIos = $validated['is_ios_data_donation'] ?? false;
@@ -255,6 +295,13 @@ class MartQuestionnaireController extends Controller
         $this->authorize('update', $mainProject);
 
         $validated = $request->validate([
+            // Only a changed ID is checked: a questionnaire saved with its own
+            // ID passes, whatever range older data used.
+            'questionnaire_id' => \Illuminate\Validation\Rule::when(
+                (string) $request->input('questionnaire_id', $schedule->questionnaire_id) !== (string) $schedule->questionnaire_id,
+                ['nullable', 'integer', 'min:1', 'max:'.MartSchedule::MAX_QUESTIONNAIRE_ID, $this->questionnaireIdIsFree($martProject->id, $schedule->id)],
+                ['nullable', 'integer'],
+            ),
             'introductory_text' => 'nullable|string',
             'name' => 'nullable|string|max:255',
             'type' => 'nullable|in:single,repeating',
@@ -288,7 +335,7 @@ class MartQuestionnaireController extends Controller
             'questions.*.mandatory' => 'required|boolean',
             'questions.*.config' => 'nullable|array',
             'questions.*.item_id' => 'nullable|integer|min:1|max:999|distinct',
-        ], $this->itemIdMessages());
+        ], [...$this->itemIdMessages(), ...$this->questionnaireIdMessages()]);
 
         // Enforce mutual exclusivity: only one data donation type allowed
         $isIos = $validated['is_ios_data_donation'] ?? false;
@@ -298,6 +345,12 @@ class MartQuestionnaireController extends Controller
                 'success' => false,
                 'message' => __('A questionnaire can only be designated as iOS OR Android data donation, not both.'),
             ], 422);
+        }
+
+        $oldQuestionnaireId = $schedule->questionnaire_id;
+        $newQuestionnaireId = isset($validated['questionnaire_id']) ? (int) $validated['questionnaire_id'] : $oldQuestionnaireId;
+        if ($newQuestionnaireId !== $oldQuestionnaireId && $this->questionnaireIdsLocked($mainProject, $martProject)) {
+            return $this->questionnaireIdsLockedResponse();
         }
 
         // Positions follow the order the questions arrive in. Without this, a
@@ -357,6 +410,7 @@ class MartQuestionnaireController extends Controller
             if (isset($validated['type'])) {
                 $schedule->type = $validated['type'];
             }
+            $schedule->questionnaire_id = $newQuestionnaireId;
 
             // Update timing config if any timing fields are provided.
             // NOTE: `show_after_repeating` must be in this list — without it,
@@ -403,6 +457,9 @@ class MartQuestionnaireController extends Controller
             }
 
             $schedule->save();
+            if ($newQuestionnaireId !== $oldQuestionnaireId) {
+                $this->moveShowAfterLinks($martProject, [$oldQuestionnaireId => $newQuestionnaireId]);
+            }
 
             // Questions left out go first, so a new question can take a
             // deleted one's number.
@@ -536,6 +593,63 @@ class MartQuestionnaireController extends Controller
             'success' => false,
             'message' => __('A new item would get an ID above 999. Give it a free ID from 1 to 999.'),
         ], 422);
+    }
+
+    /**
+     * Whether questionnaire IDs are fixed: once a participant has logged in,
+     * their phone files answers and notifications under them. Answers count
+     * too, for cases created before logins were recorded.
+     */
+    private function questionnaireIdsLocked(Project $project, MartProject $martProject): bool
+    {
+        return $project->cases()->whereNotNull('first_login_at')->exists()
+            || MartSchedule::forProject($martProject->id)->whereHas('entries')->exists();
+    }
+
+    private function questionnaireIdsLockedResponse(): \Illuminate\Http\JsonResponse
+    {
+        return response()->json([
+            'success' => false,
+            'message' => __('Participants have already logged in to this project, so its questionnaire IDs can\'t change: their phones file answers under them.'),
+        ], 422);
+    }
+
+    /** A questionnaire ID no other questionnaire in the project has. */
+    private function questionnaireIdIsFree(?int $martProjectId, ?int $exceptScheduleId = null): \Illuminate\Validation\Rules\Unique
+    {
+        return \Illuminate\Validation\Rule::unique('mart.mart_schedules', 'questionnaire_id')
+            ->where('mart_project_id', $martProjectId ?? 0)
+            ->ignore($exceptScheduleId);
+    }
+
+    /**
+     * Point other questionnaires' "show after" setting at the new IDs,
+     * given as old ID => new ID.
+     */
+    private function moveShowAfterLinks(MartProject $martProject, array $newIds): void
+    {
+        foreach (MartSchedule::forProject($martProject->id)->get() as $schedule) {
+            $timing = $schedule->timing_config ?? [];
+            $linked = $timing['show_after_repeating']['repeatingQuestId'] ?? null;
+            if ($linked !== null && array_key_exists((int) $linked, $newIds)) {
+                $timing['show_after_repeating']['repeatingQuestId'] = $newIds[(int) $linked];
+                $schedule->timing_config = $timing;
+                $schedule->save();
+            }
+        }
+    }
+
+    /** Validation messages for questionnaire IDs, in the editor's words. */
+    private function questionnaireIdMessages(): array
+    {
+        $range = __('A questionnaire ID must be a whole number from 1 to 2147483.');
+
+        return [
+            'questionnaire_id.unique' => __('Another questionnaire in this project already has this ID.'),
+            'questionnaire_id.integer' => $range,
+            'questionnaire_id.min' => $range,
+            'questionnaire_id.max' => $range,
+        ];
     }
 
     /** Validation messages for item IDs, in the editor's words. */
