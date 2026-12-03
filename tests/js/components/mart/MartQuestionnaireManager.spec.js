@@ -136,3 +136,19 @@ describe('MartQuestionnaireManager reassign questionnaire IDs', () => {
     expect(wrapper.find('#reassign-questionnaire-ids').attributes('disabled')).toBeDefined();
   });
 });
+
+// The questionnaire's own version, raised by saves that change its content,
+// not the highest item version.
+describe('MartQuestionnaireManager questionnaire version', () => {
+  it('shows the questionnaire version', async () => {
+    const wrapper = await listOf([schedule({ version: 3, questions: [{ version: 7 }] })]);
+
+    expect(wrapper.find('[data-test="questionnaire-version"]').text()).toBe('Version 3');
+  });
+
+  it('shows version 1 for a questionnaire saved before versions existed', async () => {
+    const wrapper = await listOf([schedule({})]);
+
+    expect(wrapper.find('[data-test="questionnaire-version"]').text()).toBe('Version 1');
+  });
+});

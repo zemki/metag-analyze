@@ -506,8 +506,9 @@ indefinitely" while still giving the client a comparable timestamp.
 
 **Errors:**
 - `401` — Missing or invalid Bearer token
+- `403` — The account has no case in this project (`step: case_not_found`)
 - `404` — Project has no MART data, OR `participant_id` was provided but did not match
-  any case in this project
+  any case of the account in this project (`step: case_not_found`)
 
 ### Submit Entry
 ```
@@ -553,7 +554,7 @@ table.
 **Errors:**
 - `400` — Case does not belong to `projectId`
 - `401` — Missing or invalid Bearer token
-- `404` — Project or questionnaire schedule not found
+- `404` — The case doesn't exist (`step: case_not_found`), or project or questionnaire schedule not found
 - `422` — Validation error, OR `userId` does not match the case owner's email (ignoring case),
   OR case is completed / not accepting submissions (response includes `case_status`)
 - `500` — Cross-DB transaction failed (both main and MART DBs rolled back)
@@ -595,7 +596,7 @@ Register Device Token below for token refreshes.
 **Errors:**
 - `401` — Missing or invalid Bearer token
 - `403` — `userId` is not the token's account, or `userId` / `participantId` / `projectId`
-  do not match an existing case
+  do not match an existing case (`step: case_not_found`)
 - `404` — User not found
 - `422` — Validation error (missing or invalid fields)
 
@@ -658,7 +659,7 @@ At least one of `androidUsageStats`, `androidEventStats`, or `iOSStats` should b
 **Errors:**
 - `401` — Missing or invalid Bearer token
 - `403` — `userId` is not the token's account, or `userId` / `participantId` / `projectId`
-  do not match an existing case
+  do not match an existing case (`step: case_not_found`)
 - `404` — User or MART project not found
 - `422` — Validation error
 
@@ -754,6 +755,7 @@ path: the app puts its API base in front of it.
 - `400` — Case does not belong to a MART project, or base64 decode failed (base64 mode only)
 - `401` — Missing or invalid Bearer token
 - `403` — The Bearer token's account does not own the case
+- `404` — The case doesn't exist (`step: case_not_found`)
 - `422` — Validation error, or file content is not in the allowed MIME whitelist,
   or file exceeds 50MB
 - `500` — File storage failure
@@ -834,6 +836,18 @@ The optional `step` field tells the client which screen to return to.
   "message": "Case does not belong to the specified project"
 }
 ```
+**A missing case.** When the participant's case doesn't exist, usually because the researcher
+deleted it, every data endpoint answers with its usual status code (403 or 404, as listed
+above) and the same body. `message` is meant to be shown to the participant:
+```json
+{
+  "success": false,
+  "step": "case_not_found",
+  "message": "You are no longer taking part in this study. If you think this is a mistake, please contact the research team."
+}
+```
+Cases are deleted outright, so a case that never existed gets the same answer.
+
 Validation errors (`422`) on both additionally include an `errors` object:
 ```json
 {

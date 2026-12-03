@@ -68,6 +68,7 @@ Route::middleware('force.json')->name('mobile.')->group(function () {
         Route::get('projects/{project}/structure', [MartApiController::class, 'getProjectStructure'])
             ->name('structure');
         Route::post('cases/{case}/submit', [MartApiController::class, 'submitEntry'])
+            ->missing(fn () => MartApiController::caseNotFound(404))
             ->name('submit');
         Route::post('device-infos', [MartApiController::class, 'storeDeviceInfo'])
             ->name('device-infos');
@@ -79,6 +80,7 @@ Route::middleware('force.json')->name('mobile.')->group(function () {
 
         // Files attached to questionnaire answers.
         Route::post('cases/{case}/files', [MartFileController::class, 'store'])
+            ->missing(fn () => MartApiController::caseNotFound(404))
             ->name('files.store');
         Route::get('files/{martFileId}', [MartFileController::class, 'show'])
             ->name('files.show');

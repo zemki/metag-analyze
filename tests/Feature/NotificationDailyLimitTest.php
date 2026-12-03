@@ -84,7 +84,6 @@ class NotificationDailyLimitTest extends TestCase
             'schedule_id' => $this->schedule->id,
             'questionnaire_id' => $this->schedule->questionnaire_id,
             'participant_id' => $this->case->name,
-            'user_id' => $this->user->email,
             'started_at' => now(),
             'completed_at' => now(),
             'duration_ms' => 1000,

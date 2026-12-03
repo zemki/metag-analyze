@@ -23,7 +23,6 @@ class MartStat extends Model
     protected $fillable = [
         'mart_project_id',
         'participant_id',
-        'user_id',
         'android_usage_stats',
         'android_event_stats',
         'ios_activations',

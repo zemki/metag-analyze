@@ -30,6 +30,7 @@ class MartSchedule extends Model
     protected $fillable = [
         'mart_project_id',
         'questionnaire_id',
+        'version',
         'name',
         'introductory_text',
         'type',
@@ -43,11 +44,47 @@ class MartSchedule extends Model
      * The attributes that should be cast.
      */
     protected $casts = [
+        'version' => 'integer',
         'timing_config' => 'array',
         'notification_config' => 'array',
         'is_ios_data_donation' => 'boolean',
         'is_android_data_donation' => 'boolean',
     ];
+
+    /**
+     * What participants see of this questionnaire: its name, introductory
+     * text and items in order. A save that changes it raises `version`;
+     * timing and notification settings don't count.
+     */
+    public function contentFingerprint(): string
+    {
+        $items = $this->questions()->orderBy('position')->get()
+            ->map(fn (MartQuestion $question) => [
+                $question->item_id,
+                $question->text,
+                $question->type,
+                self::sortedKeys($question->config ?? []),
+                (bool) $question->is_mandatory,
+                $question->image_url,
+                $question->video_url,
+            ])
+            ->all();
+
+        return hash('sha256', json_encode([$this->name, $this->introductory_text, $items]));
+    }
+
+    /**
+     * Config keys in a fixed order, so the same settings saved in another
+     * order count as unchanged.
+     */
+    private static function sortedKeys(array $value): array
+    {
+        if (! array_is_list($value)) {
+            ksort($value);
+        }
+
+        return array_map(fn ($item) => is_array($item) ? self::sortedKeys($item) : $item, $value);
+    }
 
     /**
      * Get the MART project that owns this schedule.

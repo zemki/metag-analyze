@@ -110,7 +110,6 @@ class MartExportTest extends TestCase
             'questionnaire_id' => 1,
             'main_entry_id' => 0,
             'participant_id' => 'TEST_PARTICIPANT',
-            'user_id' => 'test@example.com',
             'started_at' => now()->subMinutes(5),
             'completed_at' => now(),
             'duration_ms' => 300000,
@@ -149,8 +148,8 @@ class MartExportTest extends TestCase
 
         $row = $entriesSheet->map($collection->first());
         $this->assertEquals('TEST_PARTICIPANT', $row[0]);
-        $this->assertEquals('7', $row[6]); // First question answer
-        $this->assertEquals('Work, Exercise', $row[7]); // Multiple choice joined
+        $this->assertEquals('7', $row[7]); // First question answer
+        $this->assertEquals('Work, Exercise', $row[8]); // Multiple choice joined
     }
 
     /** @test */
@@ -172,7 +171,6 @@ class MartExportTest extends TestCase
             'questionnaire_id' => 1,
             'main_entry_id' => 0,
             'participant_id' => 'TEST_PARTICIPANT',
-            'user_id' => 'test@example.com',
             'started_at' => now()->subMinutes(5),
             'completed_at' => now(),
             'duration_ms' => 300000,
@@ -186,7 +184,7 @@ class MartExportTest extends TestCase
             'answer_value' => json_encode(['=HYPERLINK("https://example.test/?"&A2,"Open")']),
         ]);
 
-        $answerCell = $this->exportedWorkbook()->getSheetByName('Questionnaire Responses')->getCell('G2');
+        $answerCell = $this->exportedWorkbook()->getSheetByName('Questionnaire Responses')->getCell('H2');
 
         $this->assertSame(DataType::TYPE_STRING, $answerCell->getDataType());
     }
@@ -208,7 +206,6 @@ class MartExportTest extends TestCase
             'questionnaire_id' => 1,
             'main_entry_id' => 0,
             'participant_id' => 'TEST_PARTICIPANT',
-            'user_id' => 'test@example.com',
             'started_at' => now()->subMinutes(5),
             'completed_at' => now(),
             'duration_ms' => 300000,
@@ -222,7 +219,7 @@ class MartExportTest extends TestCase
             'answer_value' => json_encode([7]),
         ]);
 
-        $answerCell = $this->exportedWorkbook()->getSheetByName('Questionnaire Responses')->getCell('G2');
+        $answerCell = $this->exportedWorkbook()->getSheetByName('Questionnaire Responses')->getCell('H2');
 
         $this->assertSame(DataType::TYPE_NUMERIC, $answerCell->getDataType());
     }
@@ -249,7 +246,6 @@ class MartExportTest extends TestCase
             'questionnaire_id' => 1,
             'main_entry_id' => 0,
             'participant_id' => 'TEST_PARTICIPANT',
-            'user_id' => 'test@example.com',
             'started_at' => now(),
             'completed_at' => now(),
             'duration_ms' => 1000,
@@ -259,7 +255,6 @@ class MartExportTest extends TestCase
 
         MartDeviceInfo::create([
             'participant_id' => 'TEST_PARTICIPANT',
-            'user_id' => 'test@example.com',
             'os' => 'android',
             'os_version' => '14',
             'model' => 'Pixel 8',
@@ -285,7 +280,6 @@ class MartExportTest extends TestCase
         MartStat::create([
             'mart_project_id' => $this->martProject->id,
             'participant_id' => 'TEST_PARTICIPANT',
-            'user_id' => 'test@example.com',
             'timestamp' => 1776767220,
             'timezone' => 'Europe/Berlin',
         ]);

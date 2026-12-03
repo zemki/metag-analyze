@@ -234,7 +234,6 @@ class MartDataMigrationSeeder extends Seeder
                 MartStat::create([
                     'mart_project_id' => $martProject->id,
                     'participant_id' => $oldStat->participantId,
-                    'user_id' => $oldStat->userId,
                     'android_usage_stats' => $oldStat->androidUsageStats ?? null,
                     'android_event_stats' => $oldStat->androidEventStats ?? null,
                     'ios_stats' => $oldStat->iosStats ?? null,
@@ -272,7 +271,7 @@ class MartDataMigrationSeeder extends Seeder
                 ->join('cases', 'entries.case_id', '=', 'cases.id')
                 ->where('cases.user_id', $user->id)
                 ->whereRaw("JSON_EXTRACT(entries.inputs, '$._mart_metadata') IS NOT NULL")
-                ->first(['cases.name as participant_id', 'entries.inputs']);
+                ->first(['cases.id as case_id', 'cases.name as participant_id', 'entries.inputs']);
 
             if (!$entry) {
                 continue;
@@ -286,14 +285,12 @@ class MartDataMigrationSeeder extends Seeder
             }
 
             // Check if device info already exists
-            $existing = MartDeviceInfo::where('participant_id', $participantId)
-                ->where('user_id', $user->email)
-                ->first();
+            $existing = MartDeviceInfo::where('case_id', $entry->case_id)->first();
 
             if (!$existing) {
                 MartDeviceInfo::create([
                     'participant_id' => $participantId,
-                    'user_id' => $user->email,
+                    'case_id' => $entry->case_id,
                     'os' => $deviceInfo['os'] ?? 'unknown',
                     'os_version' => $deviceInfo['osVersion'] ?? 'unknown',
                     'model' => $deviceInfo['model'] ?? 'unknown',

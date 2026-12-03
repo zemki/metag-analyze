@@ -400,6 +400,8 @@ class MartQuestionnaireController extends Controller
         DB::connection('mart')->beginTransaction();
 
         try {
+            $contentBefore = $schedule->contentFingerprint();
+
             // Update schedule basic fields
             if (isset($validated['introductory_text'])) {
                 $schedule->introductory_text = $validated['introductory_text'];
@@ -517,6 +519,10 @@ class MartQuestionnaireController extends Controller
                         'version' => 1,
                     ]);
                 }
+            }
+
+            if ($schedule->fresh()->contentFingerprint() !== $contentBefore) {
+                $schedule->increment('version');
             }
 
             DB::connection('mart')->commit();

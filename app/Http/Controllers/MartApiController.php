@@ -18,6 +18,27 @@ use Illuminate\Support\Facades\DB;
 class MartApiController extends Controller
 {
     /**
+     * What the app can show a participant whose case is gone, usually
+     * because the researcher deleted it. Cases are deleted outright, so a
+     * case that never existed gets the same answer.
+     */
+    public const CASE_NOT_FOUND_MESSAGE = 'You are no longer taking part in this study. If you think this is a mistake, please contact the research team.';
+
+    /**
+     * The answer to every app call whose case doesn't exist, with the status
+     * code that call always had.
+     */
+    public static function caseNotFound(int $status, array $details = []): JsonResponse
+    {
+        return response()->json([
+            "success" => false,
+            "step" => "case_not_found",
+            "message" => self::CASE_NOT_FOUND_MESSAGE,
+            ...$details,
+        ], $status);
+    }
+
+    /**
      * Get project structure
      *
      * Returns questionnaires, scales, pages, and participant data.
@@ -60,24 +81,13 @@ class MartApiController extends Controller
         // A participant_id that is not the bearer's case gets the same 404 as
         // an unknown one, so other participants' IDs can't be probed.
         if (!$case && $participantId) {
-            return response()->json(
-                [
-                    "success" => false,
-                    "message" => "No case found for the provided participant_id",
-                ],
-                404,
-            );
+            return self::caseNotFound(404);
         }
 
         if (!$case) {
-            return response()->json(
-                [
-                    "success" => false,
-                    "message" => "No case for this account in this project",
-                    "hint" => "Call /api/mobile/auth/check-access for this project first.",
-                ],
-                403,
-            );
+            return self::caseNotFound(403, [
+                "hint" => "Call /api/mobile/auth/check-access for this project first.",
+            ]);
         }
 
         $participantId = $case->name;
@@ -88,7 +98,6 @@ class MartApiController extends Controller
         $resource = new MartStructureResource($project, $schedules);
         $resource->setParticipantId($participantId);
         $resource->setCaseId($caseId);
-        $resource->setUserEmail($case?->user?->email);
 
         return $resource;
     }
@@ -244,8 +253,8 @@ class MartApiController extends Controller
                 "case_id" => $case->id,
                 "schedule_id" => $schedule->id,
                 "questionnaire_id" => $request->questionnaireId,
+                "questionnaire_version" => $schedule->version,
                 "participant_id" => $request->participantId,
-                "user_id" => $request->userId,
                 "started_at" => date(
                     "Y-m-d H:i:s",
                     $request->questionnaireStarted / 1000,
@@ -378,18 +387,18 @@ class MartApiController extends Controller
         ]);
 
         // Verify user access
-        $user = $this->verifyUserAccess($request);
-        if ($user instanceof JsonResponse) {
-            return $user; // Return the error response
+        $case = $this->verifyUserAccess($request);
+        if ($case instanceof JsonResponse) {
+            return $case; // Return the error response
         }
+        $user = $case->user;
 
-        // Update or create device info in MART database
+        // One device row per case: the table has no project column, and the
+        // participant ID alone can recur in another project.
         $deviceInfo = MartDeviceInfo::updateOrCreate(
+            ["case_id" => $case->id],
             [
                 "participant_id" => $request->participantId,
-                "user_id" => $request->userId,
-            ],
-            [
                 "os" => $request->os,
                 "os_version" => $request->osVersion,
                 "model" => $request->model,
@@ -481,9 +490,9 @@ class MartApiController extends Controller
         ]);
 
         // Verify user access
-        $user = $this->verifyUserAccess($request);
-        if ($user instanceof JsonResponse) {
-            return $user; // Return the error response
+        $case = $this->verifyUserAccess($request);
+        if ($case instanceof JsonResponse) {
+            return $case; // Return the error response
         }
 
         // Get MART project
@@ -501,14 +510,11 @@ class MartApiController extends Controller
         }
 
         // Get device ID from MART database
-        $deviceInfo = MartDeviceInfo::forParticipant($request->participantId)
-            ->forUser($request->userId)
-            ->first();
+        $deviceInfo = MartDeviceInfo::forCase($case->id)->first();
 
         // Prepare stats data for MART database
         $statsData = [
             "mart_project_id" => $martProject->id,
-            "user_id" => $request->userId,
             "participant_id" => $request->participantId,
             "timestamp" => $request->timestamp,
             "timezone" => $request->timezone,
@@ -548,7 +554,8 @@ class MartApiController extends Controller
     }
 
     /**
-     * Verify user exists and has access to the project through a case
+     * Verify user exists and has access to the project through a case.
+     * Returns that case, its user loaded, or the error response.
      */
     private function verifyUserAccess(Request $request)
     {
@@ -583,24 +590,19 @@ class MartApiController extends Controller
         }
 
         // Verify user has access to the project through a case
-        $hasAccess = Cases::where("project_id", $request->projectId)
+        $case = Cases::where("project_id", $request->projectId)
             ->where("name", $request->participantId)
             ->where("user_id", $user->id)
-            ->exists();
+            ->first();
 
-        if (!$hasAccess) {
-            return response()->json(
-                [
-                    "success" => false,
-                    "message" => "User does not have access to this project",
-                    "hint" =>
-                        "Verify that userId (email), projectId, and participantId match a case created during the check-access step.",
-                ],
-                403,
-            );
+        if (!$case) {
+            return self::caseNotFound(403, [
+                "hint" =>
+                    "Verify that userId (email), projectId, and participantId match a case created during the check-access step.",
+            ]);
         }
 
-        return $user;
+        return $case->setRelation("user", $user);
     }
 
     /**

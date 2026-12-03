@@ -177,10 +177,11 @@ class MartReferenceProjectSeeder extends Seeder
                 continue;
             }
 
-            // One row per participant, as the endpoint keeps it.
+            // One row per case, as the endpoint keeps it.
             MartDeviceInfo::updateOrCreate(
-                ['participant_id' => $info['participantId'], 'user_id' => $info['userId']],
+                ['case_id' => $cases[$info['participantId']]->id],
                 [
+                    'participant_id' => $info['participantId'],
                     'os' => $info['os'],
                     'os_version' => $info['osVersion'],
                     'model' => $info['model'],

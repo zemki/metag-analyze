@@ -664,6 +664,7 @@ class ProjectController extends Controller
                     // Replicate schedule
                     $newSchedule = $originalSchedule->replicate();
                     $newSchedule->mart_project_id = $newMartProject->id;
+                    $newSchedule->version = 1; // Its items restart at version 1 too
                     $newSchedule->save();
 
                     // Copy all questions with NEW UUIDs

@@ -16,7 +16,6 @@ class MartStructureResource extends JsonResource
     protected $schedules;
     protected $participantId;
     protected $caseId;
-    protected $userEmail;
 
     public function __construct($resource, $schedules = null)
     {
@@ -32,11 +31,6 @@ class MartStructureResource extends JsonResource
     public function setCaseId($caseId)
     {
         $this->caseId = $caseId;
-    }
-
-    public function setUserEmail($userEmail)
-    {
-        $this->userEmail = $userEmail;
     }
 
     public function toArray($request)
@@ -166,7 +160,7 @@ class MartStructureResource extends JsonResource
         }
 
         return [
-            'deviceInfos' => $this->getDeviceInfo($this->participantId),
+            'deviceInfos' => $this->getDeviceInfo(),
             'repeatingSubmits' => $this->getSubmissionsByType($this->participantId, 'repeating', $martProject),
             'singleSubmits' => $this->getSubmissionsByType($this->participantId, 'single', $martProject),
             'lastDataDonationSubmit' => $this->getLastDataDonationSubmit($this->participantId, $martProject),
@@ -175,19 +169,17 @@ class MartStructureResource extends JsonResource
     }
 
     /**
-     * Get device info for participant from MART database. Device infos have
-     * no project column, so they are matched on the case owner's email too:
-     * a same-named participant in another project is someone else.
+     * The case's own device infos. The table has no project column, so they
+     * are found by case: a same-named participant in another project is
+     * someone else.
      */
-    private function getDeviceInfo($participantId)
+    private function getDeviceInfo()
     {
-        if (! $this->userEmail) {
+        if (! $this->caseId) {
             return [];
         }
 
-        $deviceInfos = MartDeviceInfo::forParticipant($participantId)
-            ->forUser($this->userEmail)
-            ->get();
+        $deviceInfos = MartDeviceInfo::forCase($this->caseId)->get();
 
         return $deviceInfos->map(function ($deviceInfo) {
             return [

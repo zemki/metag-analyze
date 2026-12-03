@@ -86,6 +86,7 @@
     "An item ID must be a whole number from 1 to 999.": "Eine Item-ID muss eine ganze Zahl von 1 bis 999 sein.",
     "This text will be shown at the top of the questionnaire before any items.": "Dieser Text wird oben im Fragebogen vor allen Items angezeigt.",
     "This will permanently delete all items in this questionnaire. This action cannot be undone.": "Damit werden alle Items dieses Fragebogens endgültig gelöscht. Dies kann nicht rückgängig gemacht werden.",
+    "Version": "Version",
     "Video shown above the item": "Video über dem Item",
     "Reassign IDs 1..N": "IDs neu vergeben (1..N)",
     "Number the items 1, 2, 3 and so on, in the order of the list.": "Nummeriert die Items 1, 2, 3 usw. in der Reihenfolge der Liste.",

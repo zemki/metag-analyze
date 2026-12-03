@@ -196,7 +196,6 @@ class MartApiTest extends TestCase
         $martEntry = MartEntry::where('case_id', $this->case->id)->first();
         $this->assertNotNull($martEntry);
         $this->assertEquals($this->questionnaireId1, $martEntry->questionnaire_id);
-        $this->assertEquals('test@example.com', $martEntry->user_id);
         $this->assertEquals('Participant_001', $martEntry->participant_id);
         $this->assertEquals(300000, $martEntry->duration_ms);
         $this->assertEquals('Europe/Berlin', $martEntry->timezone);
@@ -267,7 +266,7 @@ class MartApiTest extends TestCase
         ]);
         $otherMartProject = MartProject::firstOrCreate(['main_project_id' => $otherProject->id]);
         $otherUser = User::factory()->create();
-        Cases::factory()->create([
+        $otherCase = Cases::factory()->create([
             'project_id' => $otherProject->id,
             'user_id' => $otherUser->id,
             'name' => $name,
@@ -282,19 +281,18 @@ class MartApiTest extends TestCase
                 'timing_config' => ['start_date_time' => ['date' => '2025-01-01', 'time' => '09:00']],
                 'notification_config' => [],
             ]);
-            $this->createMartEntry($otherSchedule, $name, $otherUser->email, 1700000900);
+            $this->createMartEntry($otherSchedule, $name, 1700000900);
         }
         MartStat::create([
             'mart_project_id' => $otherMartProject->id,
             'participant_id' => $name,
-            'user_id' => $otherUser->email,
             'android_usage_stats' => [['packageName' => 'com.example.other']],
             'timestamp' => 1700000900,
             'timezone' => 'Europe/Berlin',
         ]);
         MartDeviceInfo::create([
             'participant_id' => $name,
-            'user_id' => $otherUser->email,
+            'case_id' => $otherCase->id,
             'os' => 'ios',
             'os_version' => '18',
             'model' => 'Other phone',
@@ -303,18 +301,17 @@ class MartApiTest extends TestCase
         ]);
 
         // The participant's own data, which must still come through.
-        $this->createMartEntry($ownSchedule, $name, $this->user->email, 1700000100);
+        $this->createMartEntry($ownSchedule, $name, 1700000100);
         MartStat::create([
             'mart_project_id' => $ownMartProject->id,
             'participant_id' => $name,
-            'user_id' => $this->user->email,
             'android_usage_stats' => [['packageName' => 'com.example.own']],
             'timestamp' => 1700000100,
             'timezone' => 'Europe/Berlin',
         ]);
         MartDeviceInfo::create([
             'participant_id' => $name,
-            'user_id' => $this->user->email,
+            'case_id' => $this->case->id,
             'os' => 'android',
             'os_version' => '14',
             'model' => 'Own phone',
@@ -350,7 +347,6 @@ class MartApiTest extends TestCase
         $stat = MartStat::create([
             'mart_project_id' => $this->project->martProject()->id,
             'participant_id' => $name,
-            'user_id' => $this->user->email,
             'android_usage_stats' => [['packageName' => 'com.example.app']],
             'android_event_stats' => array_fill(0, 30000, ['packageName' => 'com.example.app', 'eventType' => 1, 'timeStamp' => 1700000000000]),
             'timestamp' => 1700000500,
@@ -370,13 +366,12 @@ class MartApiTest extends TestCase
         }
     }
 
-    private function createMartEntry(MartSchedule $schedule, string $participantId, string $userId, int $timestamp): MartEntry
+    private function createMartEntry(MartSchedule $schedule, string $participantId, int $timestamp): MartEntry
     {
         return MartEntry::create([
             'schedule_id' => $schedule->id,
             'questionnaire_id' => $schedule->questionnaire_id,
             'participant_id' => $participantId,
-            'user_id' => $userId,
             'started_at' => now()->subMinute(),
             'completed_at' => now(),
             'duration_ms' => 60000,
@@ -449,7 +444,6 @@ class MartApiTest extends TestCase
             'questionnaire_id' => $iosSchedule->questionnaire_id,
             'main_entry_id' => $iosEntry->id,
             'participant_id' => $this->case->name,
-            'user_id' => 'donation@test.com',
             'started_at' => now()->subMinutes(10),
             'completed_at' => now()->subMinutes(9),
             'duration_ms' => 60000,
@@ -462,7 +456,6 @@ class MartApiTest extends TestCase
             'questionnaire_id' => $androidSchedule->questionnaire_id,
             'main_entry_id' => $androidEntry->id,
             'participant_id' => $this->case->name,
-            'user_id' => 'donation@test.com',
             'started_at' => now()->subMinutes(1),
             'completed_at' => now(),
             'duration_ms' => 60000,
@@ -723,9 +716,7 @@ class MartApiTest extends TestCase
         $this->assertEquals('Device information stored successfully', $responseData['message']);
 
         // Verify device info was stored in MART database
-        $deviceInfo = \App\Mart\MartDeviceInfo::where('participant_id', 'Participant_001')
-            ->where('user_id', 'test@example.com')
-            ->first();
+        $deviceInfo = \App\Mart\MartDeviceInfo::where('case_id', $this->case->id)->first();
         $this->assertNotNull($deviceInfo);
         $this->assertEquals('android', $deviceInfo->os);
         $this->assertEquals('Pixel 7', $deviceInfo->model);
@@ -908,7 +899,7 @@ class MartApiTest extends TestCase
         $this->assertEquals(404, $response->getStatusCode());
         $responseData = $response->getData(true);
         $this->assertFalse($responseData['success']);
-        $this->assertStringContainsString('participant_id', $responseData['message']);
+        $this->assertSame('case_not_found', $responseData['step']);
     }
 
     /**

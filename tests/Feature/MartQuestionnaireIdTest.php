@@ -274,7 +274,6 @@ class MartQuestionnaireIdTest extends TestCase
             'schedule_id' => $schedule->id,
             'questionnaire_id' => $schedule->questionnaire_id,
             'participant_id' => $this->case->name,
-            'user_id' => $this->user->email,
             'started_at' => '2026-05-01 10:00:00',
             'completed_at' => '2026-05-01 10:05:00',
             'duration_ms' => 300000,

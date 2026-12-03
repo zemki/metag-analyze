@@ -121,7 +121,7 @@ require an answer for a `display` item, so older rows saved as mandatory are acc
 | `questionnaireId` | `mart_entries.questionnaire_id` | MART DB |
 | `projectId` | Via `mart_entries.schedule_id` → `mart_schedules.mart_project_id` | |
 | `participantId` | `mart_entries.participant_id` | From `cases.name` |
-| `userId` | `mart_entries.user_id` | Email |
+| `userId` | not stored | Checked: the case owner's email, ignoring case |
 | `questionnaireStarted` | `mart_entries.started_at` | Timestamp |
 | `questionnaireDuration` | `mart_entries.duration_ms` | Milliseconds |
 | `answers` | `mart_answers.answer_value` | Per question UUID |
@@ -140,7 +140,7 @@ sends `file`.
 | API Field | Database Column | Table |
 |-----------|-----------------|-------|
 | `participantId` | `mart_device_info.participant_id` | MART DB |
-| `userId` | `mart_device_info.user_id` | Email |
+| `userId` | not stored | Checked: the bearer's account and the case owner. The row is keyed by `mart_device_info.case_id`, one per case |
 | `os` | `mart_device_info.os` | `android`/`ios` |
 | `osVersion` | `mart_device_info.os_version` | |
 | `model` | `mart_device_info.model` | |
@@ -151,7 +151,7 @@ sends `file`.
 | API Field | Database Column | Table |
 |-----------|-----------------|-------|
 | `participantId` | `mart_stats.participant_id` | MART DB |
-| `userId` | `mart_stats.user_id` | Email |
+| `userId` | not stored | Checked: the bearer's account and the case owner. `device_id` is the case's device row |
 | `androidUsageStats` | `mart_stats.android_usage_stats` | JSON |
 | `androidEventStats` | `mart_stats.android_event_stats` | JSON |
 | `timestamp` | `mart_stats.timestamp` | Unix timestamp |

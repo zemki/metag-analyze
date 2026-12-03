@@ -21,7 +21,7 @@ class MartDeviceInfo extends Model
      */
     protected $fillable = [
         'participant_id',
-        'user_id',
+        'case_id',
         'os',
         'os_version',
         'model',
@@ -45,10 +45,10 @@ class MartDeviceInfo extends Model
     }
 
     /**
-     * Scope to get device info for a specific user.
+     * Scope to get device info for a specific case.
      */
-    public function scopeForUser($query, $userId)
+    public function scopeForCase($query, $caseId)
     {
-        return $query->where('user_id', $userId);
+        return $query->where('case_id', $caseId);
     }
 }

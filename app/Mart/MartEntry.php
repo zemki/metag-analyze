@@ -27,8 +27,8 @@ class MartEntry extends Model
         'case_id',
         'schedule_id',
         'questionnaire_id',
+        'questionnaire_version',
         'participant_id',
-        'user_id',
         'started_at',
         'completed_at',
         'duration_ms',
@@ -44,6 +44,7 @@ class MartEntry extends Model
         'completed_at' => 'datetime',
         'duration_ms' => 'integer',
         'timestamp' => 'integer',
+        'questionnaire_version' => 'integer',
     ];
 
     /**

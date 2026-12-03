@@ -64,7 +64,6 @@ class MartFileDownloadTest extends TestCase
             'schedule_id' => $schedule->id,
             'questionnaire_id' => $schedule->questionnaire_id,
             'participant_id' => $this->case->name,
-            'user_id' => $this->user->email,
             'started_at' => '2025-01-01 10:00:00',
             'completed_at' => '2025-01-01 10:01:00',
             'duration_ms' => 60000,
