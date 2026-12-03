@@ -392,4 +392,21 @@ describe('EditProject pages', () => {
 
     expect(wrapper.vm.projectData.pages).toHaveLength(2);
   });
+
+  describe('special page purpose', () => {
+    const successLabel = (index) => mountWith(martInputs({ pages: [{ ...page, pageType: 'success' }, { ...page, name: 'Second' }] }))
+      .find(`label[for="page-type-success-${index}"]`);
+
+    it('greys out the whole label of a type another page holds', () => {
+      expect(successLabel(1).classes()).toEqual(expect.arrayContaining(['text-gray-400']));
+    });
+
+    it('drops the dark text from the label of a type another page holds', () => {
+      expect(successLabel(1).classes()).not.toContain('text-gray-700');
+    });
+
+    it('keeps the label dark on the page that holds the type', () => {
+      expect(successLabel(0).classes()).toContain('text-gray-700');
+    });
+  });
 });

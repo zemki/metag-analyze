@@ -515,7 +515,7 @@
                       :disabled="!editable || hasPageType('success', index)"
                       class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300"
                   />
-                  <label :for="'page-type-success-' + index" class="ml-2 text-sm text-gray-700" :class="{'text-gray-400': hasPageType('success', index)}">
+                  <label :for="'page-type-success-' + index" class="ml-2 text-sm" :class="pageTypeLabelClass('success', index)">
                     {{ trans('Success Page') }}
                     <span class="text-xs text-gray-400">{{ trans('(shown after questionnaire completion)') }}</span>
                   </label>
@@ -530,7 +530,7 @@
                       :disabled="!editable || hasPageType('android_stats_permission', index)"
                       class="h-4 w-4 text-green-600 focus:ring-green-500 border-gray-300"
                   />
-                  <label :for="'page-type-android-stats-' + index" class="ml-2 text-sm text-gray-700" :class="{'text-gray-400': hasPageType('android_stats_permission', index)}">
+                  <label :for="'page-type-android-stats-' + index" class="ml-2 text-sm" :class="pageTypeLabelClass('android_stats_permission', index)">
                     {{ trans('Android Stats Permission') }}
                     <span class="text-xs text-gray-400">{{ trans('(instructions for log data access)') }}</span>
                   </label>
@@ -545,7 +545,7 @@
                       :disabled="!editable || hasPageType('android_notification_permission', index)"
                       class="h-4 w-4 text-orange-600 focus:ring-orange-500 border-gray-300"
                   />
-                  <label :for="'page-type-android-notif-' + index" class="ml-2 text-sm text-gray-700" :class="{'text-gray-400': hasPageType('android_notification_permission', index)}">
+                  <label :for="'page-type-android-notif-' + index" class="ml-2 text-sm" :class="pageTypeLabelClass('android_notification_permission', index)">
                     {{ trans('Android Notification Permission') }}
                   </label>
                 </div>
@@ -559,7 +559,7 @@
                       :disabled="!editable || hasPageType('ios_notification_permission', index)"
                       class="h-4 w-4 text-purple-600 focus:ring-purple-500 border-gray-300"
                   />
-                  <label :for="'page-type-ios-notif-' + index" class="ml-2 text-sm text-gray-700" :class="{'text-gray-400': hasPageType('ios_notification_permission', index)}">
+                  <label :for="'page-type-ios-notif-' + index" class="ml-2 text-sm" :class="pageTypeLabelClass('ios_notification_permission', index)">
                     {{ trans('iOS Notification Permission') }}
                   </label>
                 </div>
@@ -1153,6 +1153,11 @@ export default {
       return this.projectData.pages.some((page, index) =>
         index !== currentIndex && page.pageType === type
       );
+    },
+
+    // A type another page holds is greyed out, label included
+    pageTypeLabelClass(type, currentIndex) {
+      return this.hasPageType(type, currentIndex) ? 'text-gray-400 cursor-not-allowed' : 'text-gray-700';
     },
 
     // Utility Methods

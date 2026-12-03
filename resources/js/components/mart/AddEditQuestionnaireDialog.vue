@@ -241,6 +241,7 @@
                 </div>
 
                 <div v-if="!formData.start_on_first_login" id="start-date-fields" class="grid grid-cols-2 gap-4">
+                  <p class="col-span-2 -mb-2 text-xs text-amber-600" data-test="same-start-note">({{ trans('Same start date and time for everyone') }})</p>
                   <div>
                     <label class="block text-sm font-medium text-gray-700">{{ trans('Start Date') }} *</label>
                     <input
@@ -340,24 +341,16 @@
                 </div>
               </div>
 
-              <!-- End Date/Time (for repeating) -->
-              <div v-if="formData.type === 'repeating'" class="grid grid-cols-2 gap-4">
+              <!-- End Date/Time (for repeating): hidden with individual end dates, which are calculated per participant -->
+              <div v-if="formData.type === 'repeating' && !formData.use_dynamic_end_date" id="end-date-fields" class="grid grid-cols-2 gap-4">
+                <p class="col-span-2 -mb-2 text-xs text-amber-600" data-test="same-end-note">({{ trans('Same end date and time for everyone') }})</p>
                 <div>
-                  <label class="block text-sm font-medium text-gray-700">
-                    {{ trans('End Date') }} *
-                    <span v-if="formData.start_on_first_login && !formData.use_dynamic_end_date" class="text-xs text-amber-600 font-normal ml-1">({{ trans('Same cutoff for everyone') }})</span>
-                  </label>
+                  <label class="block text-sm font-medium text-gray-700">{{ trans('End Date') }} *</label>
                   <input
                       v-model="formData.end_date_time.date"
                       type="date"
-                      :disabled="formData.use_dynamic_end_date && !!calculatedEndDate"
-                      :class="[
-                        errorBorder('end_date'),
-                        'mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-xs',
-                        formData.use_dynamic_end_date && calculatedEndDate
-                          ? 'bg-gray-100 cursor-not-allowed text-gray-500'
-                          : 'focus:ring-blue-500 focus:border-blue-500'
-                      ]"
+                      :class="errorBorder('end_date')"
+                      class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-xs focus:ring-blue-500 focus:border-blue-500"
                   />
                 </div>
                 <div>
@@ -365,13 +358,7 @@
                   <input
                       v-model="formData.end_date_time.time"
                       type="time"
-                      :disabled="formData.use_dynamic_end_date && !!calculatedEndDate"
-                      :class="[
-                        'mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-xs',
-                        formData.use_dynamic_end_date && calculatedEndDate
-                          ? 'bg-gray-100 cursor-not-allowed text-gray-500'
-                          : 'focus:ring-blue-500 focus:border-blue-500'
-                      ]"
+                      class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-xs focus:ring-blue-500 focus:border-blue-500"
                   />
                 </div>
               </div>

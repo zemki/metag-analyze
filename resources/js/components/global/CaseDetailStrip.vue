@@ -4,7 +4,7 @@
       <!-- Top line: name · ID · status · QR-revoked badge -->
       <div :style="topLineStyle">
         <h2 :style="nameStyle">{{ caseItem.name }}</h2>
-        <IDPill :id="caseItem.id" />
+        <IDPill v-if="!capabilities.isMartProject" :id="caseItem.id" />
         <StatusPill v-if="resolvedStatus" :status="resolvedStatus" />
         <QRRevokedBadge v-if="capabilities.showQRAction && caseItem.qr_token_revoked_at" />
       </div>

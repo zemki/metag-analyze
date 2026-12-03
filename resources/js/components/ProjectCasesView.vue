@@ -68,8 +68,8 @@
             {{ trans('Project Settings') }}
           </button>
 
-          <!-- More Actions Dropdown -->
-          <div class="relative">
+          <!-- More Actions Dropdown: Notification Center and Treemap, both MeTag only -->
+          <div v-if="!isMartProject" data-test="actions-menu" class="relative">
             <button @click="actionsDropdownOpen = !actionsDropdownOpen" type="button"
                     class="inline-flex items-center px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
               <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -92,7 +92,7 @@
                   </svg>
                   {{ trans('Notification Center') }}
                 </a>
-                <a v-if="!isMartProject" :href="urlToCreateCase + '/treemap'"
+                <a :href="urlToCreateCase + '/treemap'"
                    class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
                   <svg class="w-4 h-4 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />

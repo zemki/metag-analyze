@@ -2048,6 +2048,45 @@ describe('AddEditQuestionnaireDialog form layout and validation', () => {
     });
   });
 
+  describe('schedule dates for everyone', () => {
+    async function repeatingForm() {
+      const wrapper = mounted();
+      wrapper.vm.formData.type = 'repeating';
+      await wrapper.vm.$nextTick();
+
+      return wrapper;
+    }
+
+    it('notes that the start date is the same for everyone', () => {
+      expect(mounted().find('[data-test="same-start-note"]').text()).toBe('(Same start date and time for everyone)');
+    });
+
+    it('notes that the end date is the same for everyone', async () => {
+      expect((await repeatingForm()).find('[data-test="same-end-note"]').text()).toBe('(Same end date and time for everyone)');
+    });
+
+    it('notes the shared end date also when the start follows login', async () => {
+      const wrapper = await repeatingForm();
+      await wrapper.find('#start_on_first_login').setValue(true);
+
+      expect(wrapper.find('[data-test="same-end-note"]').exists()).toBe(true);
+    });
+
+    it('hides the end date fields with individual end dates', async () => {
+      const wrapper = await repeatingForm();
+      await wrapper.find('#use_dynamic_end_date').setValue(true);
+
+      expect(wrapper.find('#end-date-fields').exists()).toBe(false);
+    });
+
+    it('does not need an end date with individual end dates', async () => {
+      const wrapper = await repeatingForm();
+      await wrapper.find('#use_dynamic_end_date').setValue(true);
+
+      expect(wrapper.vm.validationErrors).not.toContain('Enter an end date.');
+    });
+  });
+
   describe('show after a repeating questionnaire', () => {
     async function checked() {
       const wrapper = mounted({ allSchedules: [repeating] });

@@ -8,14 +8,35 @@ describe('ProjectCasesView actions menu', () => {
     window.axios = { get: jest.fn(() => new Promise(() => {})) };
   });
 
-  const treemapLink = async (projectInputs) => {
+  const menuLink = async (projectInputs, path) => {
     const wrapper = shallowMount(ProjectCasesView, {
       props: { project: { id: 1, name: 'Study', description: 'A study' }, projectInputs },
     });
     await wrapper.setData({ actionsDropdownOpen: true });
 
-    return wrapper.find('a[href$="/treemap"]');
+    return wrapper.find(`a[href$="${path}"]`);
   };
+  const treemapLink = (projectInputs) => menuLink(projectInputs, '/treemap');
+
+  it('offers the Notification Center on a MeTag project', async () => {
+    const link = await menuLink(JSON.stringify([{ name: 'Mood', type: 'text' }]), '/notifications');
+
+    expect(link.exists()).toBe(true);
+  });
+
+  it('hides the Notification Center on a MART project', async () => {
+    const link = await menuLink(JSON.stringify([{ type: 'mart' }]), '/notifications');
+
+    expect(link.exists()).toBe(false);
+  });
+
+  it('hides the actions menu on a MART project', () => {
+    const wrapper = shallowMount(ProjectCasesView, {
+      props: { project: { id: 1, name: 'Study', description: 'A study' }, projectInputs: JSON.stringify([{ type: 'mart' }]) },
+    });
+
+    expect(wrapper.find('[data-test="actions-menu"]').exists()).toBe(false);
+  });
 
   it('offers the treemap on a MeTag project', async () => {
     const link = await treemapLink(JSON.stringify([{ name: 'Mood', type: 'text' }]));
