@@ -847,7 +847,7 @@ export default {
 
         // Straight to the new project's questionnaire setup.
         const projectId = response.data?.id;
-        window.location.href = this.productionUrl + (projectId ? `/projects/${projectId}?questionnaires=1` : '/projects');
+        window.location.href = this.productionUrl + (projectId ? `/projects/${projectId}?settings=1` : '/projects');
       } catch (error) {
         console.error('MART project creation error:', error);
 

@@ -331,44 +331,6 @@
             </div>
           </div>
         </div>
-
-        <!-- Collect Data Donations Toggle -->
-        <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 space-y-4">
-          <div class="flex items-start">
-            <div class="flex items-center h-5">
-              <input
-                  type="checkbox"
-                  id="collect-data-donations"
-                  v-model="projectData.collectDataDonations"
-                  :disabled="!editable"
-                  class="h-4 w-4 text-green-600 focus:ring-green-500 border-gray-300 rounded"
-              />
-            </div>
-            <div class="ml-3">
-              <label for="collect-data-donations" class="text-sm font-medium text-gray-900">
-                {{ trans('Collect data donations') }}
-              </label>
-              <p class="text-xs text-gray-500">
-                {{ trans('Lets single questionnaires be marked as data donation questionnaires.') }}
-              </p>
-            </div>
-          </div>
-
-          <!-- Minimum break between data donation questionnaires -->
-          <div v-if="projectData.collectDataDonations" class="ml-7 pt-3 border-t border-gray-200">
-            <label for="min-break-data-donation" class="block text-xs font-medium text-gray-700">{{ trans('Minimum break between data donation questionnaires (hours)') }}</label>
-            <input
-                type="number"
-                id="min-break-data-donation"
-                v-model.number="projectData.minBreakBetweenDataDonationQuestionnaires"
-                :disabled="!editable"
-                min="0"
-                step="any"
-                class="mt-1 block w-48 px-3 py-2 text-sm rounded-md border-gray-300 shadow-xs focus:border-green-500 focus:ring focus:ring-green-200"
-            />
-            <p class="text-xs text-gray-400 mt-1">{{ trans('How long a participant waits after a data donation before the next one. Only matters when the project has a data donation questionnaire. Leave empty for no break.') }}</p>
-          </div>
-        </div>
       </div>
 
       <!-- MART Pages Section -->
@@ -818,14 +780,8 @@ export default {
         collectAndroidStats: false,
         initialHoursOfAndroidStats: 24,
         overlapAndroidStatsHours: 2,
-        // MART minimum breaks in hours; empty = no break, the key is left out
+        // MART minimum break in hours; empty = no break, the key is left out
         minBreakBetweenAndroidStats: '',
-        minBreakBetweenDataDonationQuestionnaires: '',
-        // MART "Collect data donations": web editor only, never sent to the app
-        collectDataDonations: false,
-        // Whether the project saved that setting; if not, it defaults from
-        // the break and the questionnaires
-        collectDataDonationsSaved: false,
         // MART Project Availability Window (both optional;
         // empty start = available right away, empty end = available indefinitely)
         projectStartDate: '',
@@ -882,24 +838,6 @@ export default {
   methods: {
     // Questionnaires live in their own overlay; only their data donation
     // flags matter here, for the default below.
-    async loadQuestionnaires() {
-      try {
-        const response = await window.axios.get(`/projects/${this.project.id}/questionnaires`);
-        this.onQuestionnairesLoaded(response.data?.questionnaires || []);
-      } catch (error) {
-        // Without them the setting keeps its saved or break-based value.
-      }
-    },
-
-    // A project that never saved "Collect data donations" has it on when it
-    // has a data donation questionnaire.
-    onQuestionnairesLoaded(schedules) {
-      if (this.projectData.collectDataDonationsSaved) return;
-      if (schedules.some(schedule => schedule.is_ios_data_donation || schedule.is_android_data_donation)) {
-        this.projectData.collectDataDonations = true;
-      }
-    },
-
     trans(key) {
       // Translation helper
       if (typeof window.trans === 'undefined' || typeof window.trans[key] === 'undefined') {
@@ -967,18 +905,6 @@ export default {
           this.projectData.initialHoursOfAndroidStats = martConfig?.projectOptions?.initialHoursOfAndroidStats ?? 24;
           this.projectData.overlapAndroidStatsHours = martConfig?.projectOptions?.overlapAndroidStatsHours ?? 2;
           this.projectData.minBreakBetweenAndroidStats = martConfig?.projectOptions?.minBreakBetweenAndroidStats ?? '';
-          this.projectData.minBreakBetweenDataDonationQuestionnaires = martConfig?.projectOptions?.minBreakBetweenDataDonationQuestionnaires ?? '';
-          // Unsaved, it is on for a project with a data donation break; a data
-          // donation questionnaire turns it on too, in onQuestionnairesLoaded.
-          const savedCollectDataDonations = martConfig?.projectOptions?.collectDataDonations;
-          this.projectData.collectDataDonationsSaved = typeof savedCollectDataDonations === 'boolean';
-          this.projectData.collectDataDonations = this.projectData.collectDataDonationsSaved
-            ? savedCollectDataDonations
-            : this.projectData.minBreakBetweenDataDonationQuestionnaires !== '';
-          if (!this.projectData.collectDataDonations && !this.projectData.collectDataDonationsSaved && this.project.id) {
-            this.loadQuestionnaires();
-          }
-
           // Extract Project Availability Window (both optional)
           this.projectData.projectStartDate = martConfig?.projectOptions?.startDateAndTime?.date ?? '';
           this.projectData.projectStartTime = martConfig?.projectOptions?.startDateAndTime?.time ?? '';
@@ -1327,15 +1253,17 @@ export default {
             martConfig.projectOptions.initialHoursOfAndroidStats = this.projectData.initialHoursOfAndroidStats;
             martConfig.projectOptions.overlapAndroidStatsHours = this.projectData.overlapAndroidStatsHours;
 
-            // The web editor's own setting; ProjectOptionsResource leaves it out.
-            martConfig.projectOptions.collectDataDonations = this.projectData.collectDataDonations;
+            // Data donations need no project switch: the questionnaire editor
+            // marks the questionnaire and sets the break, which the server
+            // keeps on this save.
+            delete martConfig.projectOptions.collectDataDonations;
 
-            // Save the minimum breaks. The app applies a break only when its
+            // Save the minimum break. The app applies a break only when its
             // key is present, so an empty field deletes the key. 0 is kept.
             // A negative or non-numeric value is deleted too: the API would
             // leave it out, so keeping it would show a break never applied.
             // The empty check comes first because Number('') is 0.
-            for (const key of ['minBreakBetweenAndroidStats', 'minBreakBetweenDataDonationQuestionnaires']) {
+            for (const key of ['minBreakBetweenAndroidStats']) {
               const hours = this.projectData[key];
               const value = Number(hours);
               if (hours === '' || hours === null || hours === undefined || !Number.isFinite(value) || value < 0) {

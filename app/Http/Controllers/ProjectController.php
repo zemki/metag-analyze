@@ -540,6 +540,8 @@ class ProjectController extends Controller
             }
 
             $decodedAttributes = $this->withTrimmedProjectPassword($decodedAttributes);
+            // The questionnaire editor owns the data donation break.
+            $decodedAttributes = Project::withMartDataDonationBreak($decodedAttributes, $project->martDataDonationBreak());
             $attributes[self::INPUTS] = json_encode($decodedAttributes);
         }
 

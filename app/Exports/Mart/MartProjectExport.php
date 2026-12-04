@@ -48,7 +48,7 @@ class MartProjectExport extends FormulaSafeValueBinder implements WithCustomValu
 
         return [
             new MartEntriesSheet($schedules, $scheduleIds, $participantId),
-            new MartDeviceInfoSheet($scheduleIds, $participantId),
+            new MartDeviceInfoSheet($caseId ? [$caseId] : $this->project->cases()->pluck('id')->all()),
             new MartStatsSheet($projectId, $participantId),
             new MartFilesSheet($mainProjectId, $caseId),
             // Last, so the earlier sheets keep their place for anyone who

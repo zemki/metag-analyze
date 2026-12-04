@@ -313,6 +313,46 @@ class Project extends Model
     }
 
     /**
+     * The minimum break between data donation questionnaires in hours, from
+     * the MART config's projectOptions; null when none is stored.
+     */
+    public function martDataDonationBreak(): int|float|null
+    {
+        $inputs = json_decode($this->inputs, true);
+        $martConfig = is_array($inputs) ? collect($inputs)->firstWhere('type', 'mart') : null;
+        $hours = $martConfig['projectOptions']['minBreakBetweenDataDonationQuestionnaires'] ?? null;
+
+        return is_numeric($hours) ? $hours + 0 : null;
+    }
+
+    /**
+     * Gives the MART config in $inputs this break, or none for null. The
+     * questionnaire editor sets the break; Project Settings save it through
+     * here with the stored value, so they never change it.
+     */
+    public static function withMartDataDonationBreak(array $inputs, int|float|null $hours): array
+    {
+        foreach ($inputs as $index => $input) {
+            if (($input['type'] ?? null) !== 'mart') {
+                continue;
+            }
+            if ($hours === null) {
+                unset($inputs[$index]['projectOptions']['minBreakBetweenDataDonationQuestionnaires']);
+            } else {
+                $inputs[$index]['projectOptions']['minBreakBetweenDataDonationQuestionnaires'] = $hours;
+            }
+        }
+
+        return $inputs;
+    }
+
+    public function setMartDataDonationBreak(int|float|null $hours): void
+    {
+        $inputs = json_decode($this->inputs, true) ?: [];
+        $this->update(['inputs' => json_encode(self::withMartDataDonationBreak($inputs, $hours))]);
+    }
+
+    /**
      * Get the MART project from the MART database (cross-DB query).
      * Returns null if this is not a MART project or no MART data exists, and
      * never queries MART for a MeTag project.

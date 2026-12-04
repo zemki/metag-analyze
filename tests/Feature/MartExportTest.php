@@ -240,20 +240,8 @@ class MartExportTest extends TestCase
     /** @test */
     public function it_exports_device_info()
     {
-        // Need an entry so device info is linked via participant_id
-        $entry = MartEntry::create([
-            'schedule_id' => $this->schedule->id,
-            'questionnaire_id' => 1,
-            'main_entry_id' => 0,
-            'participant_id' => 'TEST_PARTICIPANT',
-            'started_at' => now(),
-            'completed_at' => now(),
-            'duration_ms' => 1000,
-            'timezone' => 'Europe/Berlin',
-            'timestamp' => now()->timestamp,
-        ]);
-
         MartDeviceInfo::create([
+            'case_id' => $this->case->id,
             'participant_id' => 'TEST_PARTICIPANT',
             'os' => 'android',
             'os_version' => '14',

@@ -45,6 +45,7 @@ class MartQuestionnaireController extends Controller
             'success' => true,
             'questionnaires' => $questionnaires,
             'questionnaire_ids_locked' => $this->questionnaireIdsLocked($project, $martProject),
+            'data_donation_break' => $project->martDataDonationBreak(),
         ]);
     }
 
@@ -126,6 +127,7 @@ class MartQuestionnaireController extends Controller
             'notification_text' => 'nullable|string',
             'is_ios_data_donation' => 'nullable|boolean',
             'is_android_data_donation' => 'nullable|boolean',
+            'data_donation_break' => 'nullable|numeric|min:0',
             'daily_interval_duration' => 'nullable|integer|min:1|max:24',
             'min_break_between' => 'nullable|integer|min:0',
             'max_daily_submits' => 'nullable|integer|min:1',
@@ -246,6 +248,12 @@ class MartQuestionnaireController extends Controller
                 ]);
             }
 
+            // The break is a project option; the editor sends it with a data
+            // donation questionnaire.
+            if (array_key_exists('data_donation_break', $validated)) {
+                $project->setMartDataDonationBreak($validated['data_donation_break'] === null ? null : $validated['data_donation_break'] + 0);
+            }
+
             DB::connection('mart')->commit();
 
             // Create notifications for existing users when new repeating schedule is added
@@ -315,6 +323,7 @@ class MartQuestionnaireController extends Controller
             'notification_text' => 'nullable|string',
             'is_ios_data_donation' => 'nullable|boolean',
             'is_android_data_donation' => 'nullable|boolean',
+            'data_donation_break' => 'nullable|numeric|min:0',
             'daily_interval_duration' => 'nullable|integer|min:1|max:24',
             'min_break_between' => 'nullable|integer|min:0',
             'max_daily_submits' => 'nullable|integer|min:1',
@@ -523,6 +532,10 @@ class MartQuestionnaireController extends Controller
 
             if ($schedule->fresh()->contentFingerprint() !== $contentBefore) {
                 $schedule->increment('version');
+            }
+
+            if (array_key_exists('data_donation_break', $validated)) {
+                $mainProject->setMartDataDonationBreak($validated['data_donation_break'] === null ? null : $validated['data_donation_break'] + 0);
             }
 
             DB::connection('mart')->commit();

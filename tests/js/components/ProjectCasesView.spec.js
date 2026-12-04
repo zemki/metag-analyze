@@ -203,33 +203,17 @@ describe('ProjectCasesView questionnaires', () => {
     expect(manager(wrapper).exists()).toBe(true);
   });
 
-  it('opens the questionnaires for a project just created', () => {
-    window.history.replaceState(null, '', '/projects/1?questionnaires=1');
+  it('opens the project settings for a project just created', () => {
+    window.history.replaceState(null, '', '/projects/1?settings=1');
 
-    expect(mountView().vm.showQuestionnaires).toBe(true);
+    expect(mountView().vm.showProjectSettings).toBe(true);
   });
 
-  it('drops the questionnaires flag from the address once used', () => {
-    window.history.replaceState(null, '', '/projects/1?questionnaires=1');
+  it('drops the settings flag from the address once used', () => {
+    window.history.replaceState(null, '', '/projects/1?settings=1');
     mountView();
 
     expect(window.location.search).toBe('');
-  });
-
-  it('passes a saved data donation setting to the manager', async () => {
-    const wrapper = mountView(JSON.stringify([{ type: 'mart', projectOptions: { collectDataDonations: true } }]));
-    await wrapper.find('[data-test="mart-questionnaires"]').trigger('click');
-
-    expect(manager(wrapper).props('collectDataDonations')).toBe(true);
-  });
-
-  it('turns data donations on for a project with a data donation questionnaire', async () => {
-    const wrapper = mountView();
-    await wrapper.find('[data-test="mart-questionnaires"]').trigger('click');
-    manager(wrapper).vm.$emit('loaded', [{ id: 1, is_ios_data_donation: true }]);
-    await wrapper.vm.$nextTick();
-
-    expect(manager(wrapper).props('collectDataDonations')).toBe(true);
   });
 });
 

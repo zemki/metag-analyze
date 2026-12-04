@@ -540,9 +540,8 @@
                 </div>
               </div>
 
-              <!-- Data Donation Settings: single questionnaires of a project
-                   that collects data donations, or one already marked. -->
-              <div v-if="formData.type === 'single' && (collectDataDonations || dataDonationType !== 'none')" id="data-donation-settings" class="space-y-3 p-4 bg-purple-50 rounded-lg border border-purple-200">
+              <!-- Data Donation Settings: single questionnaires only. -->
+              <div v-if="formData.type === 'single'" id="data-donation-settings" class="space-y-3 p-4 bg-purple-50 rounded-lg border border-purple-200">
                 <h4 class="text-sm font-medium text-gray-900">{{ trans('Data Donation Settings') }}</h4>
                 <p class="text-xs text-gray-600">{{ trans('Mark this questionnaire as a data donation questionnaire for device statistics collection. Only one questionnaire per project can be marked for each platform.') }}</p>
 
@@ -593,12 +592,28 @@
                   </div>
                 </div>
 
+                <!-- One break for the project, shared by the iOS and the
+                     Android data donation questionnaire. -->
+                <div v-if="dataDonationType !== 'none'">
+                  <label for="data-donation-break" class="block text-sm font-medium text-gray-700">{{ trans('Minimum break between data donation questionnaires (hours)') }}</label>
+                  <input
+                      v-model.number="dataDonationBreakHours"
+                      :class="errorBorder('data_donation_break')"
+                      type="number"
+                      id="data-donation-break"
+                      min="0"
+                      step="any"
+                      class="mt-1 block w-48 px-3 py-2 text-sm border border-gray-300 rounded-md shadow-xs focus:ring-purple-500 focus:border-purple-500"
+                  />
+                  <p class="mt-1 text-xs text-gray-500">{{ trans('How long a participant waits after a data donation before the next one. It applies to both platforms. Leave empty for no break.') }}</p>
+                </div>
+
                 <!-- Explanatory note when a donation platform is picked.
                      Sits inside the donation block so it appears right where
                      the user just toggled, making clear *why* the scheduling
                      fields above disappeared. -->
                 <div v-if="dataDonationType !== 'none'" id="data-donation-note" class="mt-2 p-2.5 bg-purple-100 rounded text-xs text-purple-800 leading-relaxed">
-                  {{ trans('The app shows a data donation questionnaire after a regular single or repeating questionnaire. The minimum break between data donations is set in the project settings. Type, scheduling and login-relative options above don\'t apply and are hidden.') }}
+                  {{ trans('The app shows a data donation questionnaire after a regular single or repeating questionnaire. Type, scheduling and login-relative options above don\'t apply and are hidden.') }}
                 </div>
               </div>
             </div>
@@ -1550,11 +1565,10 @@ export default {
       type: Boolean,
       default: false
     },
-    // The project's "Collect data donations" setting: single questionnaires
-    // show the data donation settings only when it is on.
-    collectDataDonations: {
-      type: Boolean,
-      default: false
+    // The project's minimum break between data donations in hours, or null.
+    dataDonationBreak: {
+      type: Number,
+      default: null
     }
   },
 
@@ -1563,6 +1577,8 @@ export default {
       // "Show answering options (disabled)" on text-only items is hidden for
       // now; the code stays so it can come back.
       showDisplaySelectionSetting: false,
+      // Saved with a data donation questionnaire; '' = no break.
+      dataDonationBreakHours: this.dataDonationBreak ?? '',
       saving: false,
       showFormula: false,
       saveAttempted: false,
@@ -2532,6 +2548,7 @@ export default {
         if (this.formData.is_ios_data_donation || this.formData.is_android_data_donation) {
           payload.show_progress_bar = true;
           payload.show_notifications = false;
+          payload.data_donation_break = this.dataDonationBreakHours === '' ? null : this.dataDonationBreakHours;
         }
 
         if (this.isEditMode) {
@@ -2596,6 +2613,13 @@ export default {
         } else if (!this.isEditMode && !this.formData.start_date_time.date) {
           add('start_date', this.trans('Enter a start date, or start after the participant logs in.'));
         }
+      }
+
+      const donationBreak = this.dataDonationBreakHours;
+      if ((this.formData.is_ios_data_donation || this.formData.is_android_data_donation) &&
+          donationBreak !== '' && donationBreak !== null && donationBreak !== undefined &&
+          !(Number.isFinite(donationBreak) && donationBreak >= 0)) {
+        add('data_donation_break', this.trans('The break must be a number of hours, 0 or more.'));
       }
 
       if (this.formData.type === 'repeating') {

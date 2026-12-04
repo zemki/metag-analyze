@@ -64,7 +64,7 @@
         </div>
         <div class="ml-3 text-sm">
             <label for="comments"
-                class="font-medium text-gray-700">{{__('The duration start when the user Log in')}}</label>
+                class="font-medium text-gray-700">{{__('The duration starts when the user logs in')}}</label>
 
         </div>
     </div>

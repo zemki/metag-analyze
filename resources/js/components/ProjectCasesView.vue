@@ -454,9 +454,7 @@
         <MartQuestionnaireManager
           :project-id="project.id"
           :editable="!!project.isEditable"
-          :collect-data-donations="collectDataDonations"
           :open-questionnaire-id="openQuestionnaireId"
-          @loaded="questionnaireSchedules = $event"
         />
       </div>
     </OverlayPanel>
@@ -474,7 +472,6 @@ import QRCodeModal from './QRCodeModal.vue';
 import MartQuestionsModal from './mart/MartQuestionsModal.vue';
 import MartQuestionnaireManager from './mart/MartQuestionnaireManager.vue';
 import OverlayPanel from './global/OverlayPanel.vue';
-import { collectsDataDonations } from '@/utils/martDataDonations';
 // Redesign primitives (stage 2)
 import StatusPill from './global/StatusPill.vue';
 import SectionBar from './global/SectionBar.vue';
@@ -670,7 +667,6 @@ export default {
       showQuestionnaires: false,
       // questionnaire_id to open in the editor when the overlay loads.
       openQuestionnaireId: null,
-      questionnaireSchedules: [],
 
       // QR Code Modal
       qrCodeModalVisible: false,
@@ -707,20 +703,6 @@ export default {
      * Reads the inputs like Project::isMartProject() does, because the project
      * prop on this page carries no is_mart_project flag.
      */
-    // The project's "Collect data donations" setting, read from the inputs
-    // saved last, for the questionnaire editor.
-    collectDataDonations() {
-      let inputs = this.localProject.inputs ?? this.parsedProjectInputs;
-      if (typeof inputs === 'string') {
-        try {
-          inputs = JSON.parse(inputs);
-        } catch (e) {
-          inputs = [];
-        }
-      }
-      const mart = Array.isArray(inputs) ? inputs.find((input) => input?.type === 'mart') : null;
-      return collectsDataDonations(mart?.projectOptions ?? {}, this.questionnaireSchedules);
-    },
     isMartProject() {
       const inputs = this.parsedProjectInputs;
       return Array.isArray(inputs) && inputs.some((input) => input?.type === 'mart');
@@ -756,11 +738,11 @@ export default {
     // Fetch API v2 cutoff date for QR code availability check
     this.fetchApiV2CutoffDate();
 
-    // A new MART project lands here with ?questionnaires=1 to set them up.
+    // A new MART project lands here with ?settings=1 to set it up.
     const params = new URLSearchParams(window.location.search);
-    if (this.isMartProject && params.get('questionnaires') === '1') {
-      this.openQuestionnaires();
-      params.delete('questionnaires');
+    if (this.isMartProject && params.get('settings') === '1') {
+      this.openProjectSettings();
+      params.delete('settings');
       const query = params.toString();
       window.history.replaceState(null, '', window.location.pathname + (query ? '?' + query : ''));
     }

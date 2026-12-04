@@ -1,4 +1,7 @@
 {
+    "The app shows a data donation questionnaire after a regular single or repeating questionnaire. Type, scheduling and login-relative options above don't apply and are hidden.": "Die App zeigt einen Daten-Spende-Fragebogen nach einem regulären Einzel- oder wiederholenden Fragebogen an. Typ, Planung und login-relative Optionen oben gelten nicht und sind ausgeblendet.",
+    "How long a participant waits after a data donation before the next one. It applies to both platforms. Leave empty for no break.": "Wie lange ein Teilnehmer nach einer Daten-Spende auf die nächste warten muss. Gilt für beide Plattformen. Leer lassen für keine Pause.",
+    "The break must be a number of hours, 0 or more.": "Die Pause muss eine Anzahl von Stunden sein, 0 oder mehr.",
     "\"Other\" Answering Option Label": "Bezeichnung der Antwortoption „Sonstiges“",
     "A move changed which items a jump skips: the app counts the items to skip by position. Check the jump settings.": "Durch das Verschieben überspringt ein Sprung andere Items: Die App zählt die zu überspringenden Items nach Position. Prüfen Sie die Sprung-Einstellungen.",
     "A slider with labels needs at least 2 labels.": "Ein Schieberegler mit Beschriftungen braucht mindestens 2 Beschriftungen.",
@@ -79,6 +82,7 @@
     "Show answering options (disabled)": "Antwortoptionen anzeigen (deaktiviert)",
     "Show Items": "Items anzeigen",
     "Starts at the participant's first login time plus the delay": "Beginnt zum Zeitpunkt der ersten Anmeldung der teilnehmenden Person plus Verzögerung",
+    "The duration starts when the user logs in": "Die Dauer beginnt, wenn der Benutzer sich anmeldet",
     "The end date is fixed for everyone: participants who log in later get fewer days, and anyone who starts after it gets no prompts. Tick \"Calculate individual end dates per participant\" to give everyone the same duration.": "Das Enddatum ist für alle gleich: Wer sich später anmeldet, hat weniger Tage, und wer erst danach beginnt, erhält keine Abfragen. Aktivieren Sie „Individuelle Enddaten pro teilnehmender Person berechnen“, damit alle die gleiche Dauer haben.",
     "The items could not be loaded.": "Die Items konnten nicht geladen werden.",
     "This questionnaire already has answers, so the IDs of its saved items can't change: the app files answers under them. You can still move items and add new ones.": "Dieser Fragebogen hat bereits Antworten, daher können die IDs gespeicherter Items nicht mehr geändert werden: Die App speichert Antworten unter diesen IDs. Items können weiterhin verschoben und neue hinzugefügt werden.",

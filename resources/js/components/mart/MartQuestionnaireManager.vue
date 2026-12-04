@@ -266,7 +266,7 @@
         :next-questionnaire-id="getNextQuestionnaireId()"
         :all-schedules="schedules"
         :questionnaire-ids-locked="questionnaireIdsLocked"
-        :collect-data-donations="collectDataDonations"
+        :data-donation-break="dataDonationBreak"
         @close="closeScheduleDialog"
         @saved="handleScheduleSaved"
     />
@@ -361,11 +361,6 @@ export default {
       type: Boolean,
       default: false
     },
-    // The project's "Collect data donations" setting, for the dialog.
-    collectDataDonations: {
-      type: Boolean,
-      default: false
-    },
     // questionnaire_id of a questionnaire to open in the editor once loaded.
     openQuestionnaireId: {
       type: Number,
@@ -378,6 +373,8 @@ export default {
       schedules: [],
       // Questionnaire IDs are fixed once a participant has logged in.
       questionnaireIdsLocked: false,
+      // The project's minimum break between data donations in hours, or null.
+      dataDonationBreak: null,
       reassigning: false,
       loading: true,
       showScheduleDialog: false,
@@ -413,6 +410,7 @@ export default {
         const response = await window.axios.get(`/projects/${this.projectId}/questionnaires`);
         this.schedules = response.data.questionnaires || [];
         this.questionnaireIdsLocked = !!response.data.questionnaire_ids_locked;
+        this.dataDonationBreak = response.data.data_donation_break ?? null;
         this.$emit('loaded', this.schedules);
       } catch (error) {
         // Check if it's a MART project not found error (project not fully set up yet)

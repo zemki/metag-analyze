@@ -3,7 +3,6 @@
 namespace App\Exports\Mart;
 
 use App\Mart\MartDeviceInfo;
-use App\Mart\MartEntry;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
@@ -12,14 +11,15 @@ use Maatwebsite\Excel\Concerns\WithTitle;
 
 class MartDeviceInfoSheet implements FromCollection, WithHeadings, WithMapping, WithTitle
 {
-    protected array $scheduleIds;
+    /** @var array<int, int> */
+    protected array $caseIds;
 
-    protected ?string $participantId;
-
-    public function __construct(array $scheduleIds, ?string $participantId = null)
+    /**
+     * @param  array<int, int>  $caseIds  the exported cases
+     */
+    public function __construct(array $caseIds)
     {
-        $this->scheduleIds = $scheduleIds;
-        $this->participantId = $participantId;
+        $this->caseIds = $caseIds;
     }
 
     public function title(): string
@@ -29,15 +29,9 @@ class MartDeviceInfoSheet implements FromCollection, WithHeadings, WithMapping, 
 
     public function collection(): Collection
     {
-        // Get participant IDs: single participant or all from project's schedules
-        $participantIds = $this->participantId
-            ? [$this->participantId]
-            : MartEntry::whereIn('schedule_id', $this->scheduleIds)
-                ->distinct()
-                ->pluck('participant_id')
-                ->toArray();
-
-        return MartDeviceInfo::whereIn('participant_id', $participantIds)
+        // By case: a participant ID can repeat across projects, and a
+        // participant who never submitted still has a device.
+        return MartDeviceInfo::whereIn('case_id', $this->caseIds)
             ->orderBy('participant_id')
             ->get();
     }

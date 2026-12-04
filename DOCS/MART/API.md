@@ -262,7 +262,8 @@ per-participant data when `participant_id` is provided.
 
 **Minimum breaks** (`projectOptions.options`, both optional, in hours, decimals allowed):
 - `minBreakBetweenDataDonationQuestionnaires`: the minimum break between two data donation
-  questionnaires. It only matters when the project has one.
+  questionnaires. It only matters when the project has one. Researchers set it in the
+  questionnaire editor, with the data donation questionnaire.
 - `minBreakBetweenAndroidStats`: the minimum break between two Android stats collections,
   which run after a single or repeating questionnaire is submitted.
 - Both are stored in `projects.inputs`, in the MART entry's `projectOptions`. The app applies

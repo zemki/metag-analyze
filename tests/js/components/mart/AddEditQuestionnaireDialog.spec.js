@@ -1137,9 +1137,9 @@ describe('AddEditQuestionnaireDialog data donation questionnaire settings', () =
 
   const settingIds = ['#show_progress_bar', '#show_notifications', '#notification_text'];
 
-  function mountedDialog(schedule = null) {
+  function mountedDialog(schedule = null, props = {}) {
     return mount(AddEditQuestionnaireDialog, {
-      props: { projectId: 1, nextQuestionnaireId: 1, schedule, collectDataDonations: true },
+      props: { projectId: 1, nextQuestionnaireId: 1, schedule, ...props },
       global: { stubs: { SchedulePreview: true } },
     });
   }
@@ -1180,6 +1180,40 @@ describe('AddEditQuestionnaireDialog data donation questionnaire settings', () =
       notifications: wrapper.find('#show_notifications').element.checked,
     };
   }
+
+  describe('break between data donations', () => {
+    it('is sent with a data donation questionnaire', async () => {
+      const wrapper = newQuestionnaire();
+      await wrapper.find('#data_donation_android').setValue();
+      await wrapper.find('#data-donation-break').setValue('1.5');
+
+      await wrapper.vm.save();
+
+      expect(window.axios.post.mock.calls[0][1].data_donation_break).toBe(1.5);
+    });
+
+    it('is sent as null when emptied', async () => {
+      const wrapper = mountedDialog(null, { dataDonationBreak: 6 });
+      Object.assign(wrapper.vm.formData, { name: 'Donation' });
+      wrapper.vm.formData.start_date_time.date = '2026-11-11';
+      wrapper.vm.addQuestion();
+      Object.assign(wrapper.vm.formData.questions[0], { text: 'Question', type: 'text' });
+      await wrapper.find('#data_donation_ios').setValue();
+      await wrapper.find('#data-donation-break').setValue('');
+
+      await wrapper.vm.save();
+
+      expect(window.axios.post.mock.calls[0][1].data_donation_break).toBeNull();
+    });
+
+    it('is not sent with a regular questionnaire', async () => {
+      const wrapper = newQuestionnaire();
+
+      await wrapper.vm.save();
+
+      expect(window.axios.post.mock.calls[0][1]).not.toHaveProperty('data_donation_break');
+    });
+  });
 
   // The date fields are hidden for a data donation questionnaire, and the
   // server never sends its start date to the app.
@@ -2117,21 +2151,42 @@ describe('AddEditQuestionnaireDialog form layout and validation', () => {
   });
 
   describe('data donation settings', () => {
-    it('are hidden while the project does not collect data donations', () => {
-      expect(mounted().find('#data-donation-settings').exists()).toBe(false);
+    it('are shown for a single questionnaire', () => {
+      expect(mounted().find('#data-donation-settings').exists()).toBe(true);
     });
 
-    it('are shown when the project collects data donations', () => {
-      expect(mounted({ collectDataDonations: true }).find('#data-donation-settings').exists()).toBe(true);
-    });
-
-    it('are shown for a questionnaire already marked as one', async () => {
-      const wrapper = mounted({
-        schedule: { id: 7, name: 'Donation', type: 'single', is_ios_data_donation: true, questions: [] },
-      });
+    it('are hidden for a repeating questionnaire', async () => {
+      const wrapper = mounted();
+      wrapper.vm.setTypeRepeating();
       await wrapper.vm.$nextTick();
 
-      expect(wrapper.find('#data-donation-settings').exists()).toBe(true);
+      expect(wrapper.find('#data-donation-settings').exists()).toBe(false);
+    });
+
+    it('hide the break while the questionnaire is no data donation', () => {
+      expect(mounted().find('#data-donation-break').exists()).toBe(false);
+    });
+
+    it('show the break for a data donation questionnaire', async () => {
+      const wrapper = mounted();
+      await wrapper.find('#data_donation_android').setValue();
+
+      expect(wrapper.find('#data-donation-break').exists()).toBe(true);
+    });
+
+    it('fill the break with the stored one', async () => {
+      const wrapper = mounted({ dataDonationBreak: 6 });
+      await wrapper.find('#data_donation_ios').setValue();
+
+      expect(wrapper.find('#data-donation-break').element.value).toBe('6');
+    });
+
+    it('refuse a negative break', async () => {
+      const wrapper = mounted();
+      await wrapper.find('#data_donation_ios').setValue();
+      await wrapper.find('#data-donation-break').setValue('-1');
+
+      expect(wrapper.vm.validationErrors).toContain('The break must be a number of hours, 0 or more.');
     });
   });
 

@@ -114,7 +114,6 @@ class ProjectOptionsPersistenceTest extends TestCase
                     'endDateAndTime' => ['date' => '2027-06-06', 'time' => '19:30'],
                     'collectAndroidStats' => true,
                     'initialHoursOfAndroidStats' => 480,
-                    'minBreakBetweenDataDonationQuestionnaires' => 12,
                     'minBreakBetweenAndroidStats' => 4,
                 ],
             ]]),
@@ -126,12 +125,10 @@ class ProjectOptionsPersistenceTest extends TestCase
         $this->assertSame(['date' => '2027-06-06', 'time' => '19:30'], $options['endDateAndTime']);
         $this->assertTrue($options['collectAndroidStats']);
         $this->assertSame(480, $options['initialHoursOfAndroidStats']);
-        $this->assertSame(12, $options['minBreakBetweenDataDonationQuestionnaires']);
         $this->assertSame(4, $options['minBreakBetweenAndroidStats']);
 
         $served = $this->structureOptions($this->project);
 
-        $this->assertSame(12, $served['minBreakBetweenDataDonationQuestionnaires']);
         $this->assertSame(4, $served['minBreakBetweenAndroidStats']);
     }
 
