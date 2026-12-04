@@ -297,7 +297,7 @@ class MartApiTest extends TestCase
             'os_version' => '18',
             'model' => 'Other phone',
             'manufacturer' => 'Apple',
-            'last_updated' => now(),
+            'detected_at' => now(),
         ]);
 
         // The participant's own data, which must still come through.
@@ -316,7 +316,7 @@ class MartApiTest extends TestCase
             'os_version' => '14',
             'model' => 'Own phone',
             'manufacturer' => 'Google',
-            'last_updated' => now(),
+            'detected_at' => now(),
         ]);
 
         $request = $this->structureRequest($this->project, ['participant_id' => $name]);

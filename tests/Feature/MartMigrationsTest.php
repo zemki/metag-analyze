@@ -31,6 +31,7 @@ class MartMigrationsTest extends TestCase
         '2026_11_30_000001_add_item_id_to_mart_questions',
         '2026_12_03_000001_remove_participant_emails_from_mart_tables',
         '2026_12_03_000002_add_questionnaire_versions',
+        '2026_12_04_000001_add_device_history_and_raw_timestamps',
     ];
 
     private const MART_TABLES = [
@@ -102,7 +103,7 @@ class MartMigrationsTest extends TestCase
     }
 
     /** @test */
-    public function the_mart_folder_holds_the_twelve_mart_migrations()
+    public function the_mart_folder_holds_the_thirteen_mart_migrations()
     {
         $inFolder = collect(File::glob(database_path('migrations/mart/*.php')))
             ->map(fn (string $path) => basename($path, '.php'))

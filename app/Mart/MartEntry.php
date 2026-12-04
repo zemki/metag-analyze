@@ -30,6 +30,7 @@ class MartEntry extends Model
         'questionnaire_version',
         'participant_id',
         'started_at',
+        'started_at_ms',
         'completed_at',
         'duration_ms',
         'timezone',
@@ -41,6 +42,7 @@ class MartEntry extends Model
      */
     protected $casts = [
         'started_at' => 'datetime',
+        'started_at_ms' => 'integer',
         'completed_at' => 'datetime',
         'duration_ms' => 'integer',
         'timestamp' => 'integer',

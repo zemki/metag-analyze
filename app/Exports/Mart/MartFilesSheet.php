@@ -51,6 +51,7 @@ class MartFilesSheet implements FromCollection, WithHeadings, WithMapping, WithT
             'original_name',
             'size',
             'created_at',
+            'created_at_ms',
             'download_url',
         ];
     }
@@ -69,6 +70,7 @@ class MartFilesSheet implements FromCollection, WithHeadings, WithMapping, WithT
             $file->original_name,
             $file->size,
             $file->created_at?->toDateTimeString(),
+            $file->created_at?->getTimestampMs(),
             MartEntryAnswers::downloadUrl($file),
         ];
     }

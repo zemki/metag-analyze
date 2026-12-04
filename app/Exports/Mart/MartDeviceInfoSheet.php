@@ -33,6 +33,7 @@ class MartDeviceInfoSheet implements FromCollection, WithHeadings, WithMapping, 
         // participant who never submitted still has a device.
         return MartDeviceInfo::whereIn('case_id', $this->caseIds)
             ->orderBy('participant_id')
+            ->orderBy('id')
             ->get();
     }
 
@@ -44,7 +45,8 @@ class MartDeviceInfoSheet implements FromCollection, WithHeadings, WithMapping, 
             'os_version',
             'model',
             'manufacturer',
-            'last_updated',
+            'detected_at',
+            'detected_at_ms',
         ];
     }
 
@@ -59,7 +61,8 @@ class MartDeviceInfoSheet implements FromCollection, WithHeadings, WithMapping, 
             $deviceInfo->os_version,
             $deviceInfo->model,
             $deviceInfo->manufacturer,
-            $deviceInfo->last_updated?->toDateTimeString(),
+            $deviceInfo->detected_at?->toDateTimeString(),
+            $deviceInfo->detected_at_ms ?? $deviceInfo->detected_at?->getTimestampMs(),
         ];
     }
 }

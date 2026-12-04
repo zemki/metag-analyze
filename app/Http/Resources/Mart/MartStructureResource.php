@@ -179,7 +179,7 @@ class MartStructureResource extends JsonResource
             return [];
         }
 
-        $deviceInfos = MartDeviceInfo::forCase($this->caseId)->get();
+        $deviceInfos = MartDeviceInfo::forCase($this->caseId)->orderBy('id')->get();
 
         return $deviceInfos->map(function ($deviceInfo) {
             return [
@@ -187,7 +187,7 @@ class MartStructureResource extends JsonResource
                 'osVersion' => $deviceInfo->os_version,
                 'model' => $deviceInfo->model,
                 'manufacturer' => $deviceInfo->manufacturer,
-                'lastUpdated' => $deviceInfo->last_updated ? $deviceInfo->last_updated->toISOString() : null,
+                'lastUpdated' => $deviceInfo->detected_at ? $deviceInfo->detected_at->toISOString() : null,
             ];
         })->toArray();
     }

@@ -5,7 +5,7 @@
       <div :style="topLineStyle">
         <h2 :style="nameStyle">{{ caseItem.name }}</h2>
         <IDPill v-if="!capabilities.isMartProject" :id="caseItem.id" />
-        <StatusPill v-if="resolvedStatus" :status="resolvedStatus" />
+        <StatusPill v-if="resolvedStatus" :status="resolvedStatus" :mart="capabilities.isMartProject" />
         <QRRevokedBadge v-if="capabilities.showQRAction && caseItem.qr_token_revoked_at" />
       </div>
       <!-- Bottom line: email (MeTag only) · entry count · created date -->
@@ -113,7 +113,7 @@
       </CaseAction>
 
       <CaseAction
-        :title="trans('Delete case')"
+        :title="capabilities.isMartProject ? trans('Delete participant') : trans('Delete case')"
         tone="danger"
         @click="$emit('delete', caseItem)"
       >

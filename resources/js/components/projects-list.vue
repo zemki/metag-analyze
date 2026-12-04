@@ -136,7 +136,9 @@
             <div
                 class="max-w-sm p-2 text-sm text-left text-gray-500 lex bg-zinc-100"
             >
-              {{ trans('Cases N°: :count', { count: Project.casescount ?? '' }) }}<br/>
+              {{ Project.is_mart_project
+                  ? trans('Participants: :count', { count: Project.casescount ?? '' })
+                  : trans('Cases N°: :count', { count: Project.casescount ?? '' }) }}<br/>
               {{ trans('Overall Entries N°: :count', { count: Project.entries ?? '' }) }}
             </div>
             <span

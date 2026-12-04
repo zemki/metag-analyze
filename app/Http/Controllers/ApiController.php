@@ -401,7 +401,7 @@ class ApiController extends Controller
         // 7. Send verification email using existing infrastructure
         try {
             Mail::to($user->email)->send(
-                new VerificationEmail($user, config('utilities.emailDefaultText'))
+                new VerificationEmail($user, config('utilities.martEmailText'), 'MART')
             );
         } catch (Exception $e) {
             \Log::error('Failed to send password setup email', [

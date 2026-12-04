@@ -283,7 +283,7 @@
                 {{ trans('Collect Android Event Log Data') }}
               </label>
               <p class="text-xs text-gray-500">
-                {{ trans('Enable automatic collection of Android event log data in the background.') }}
+                {{ trans('Enables automatic collection of Android event log data and app usage summaries in the background.') }}
               </p>
             </div>
           </div>
@@ -313,7 +313,7 @@
                     max="24"
                     class="mt-1 block w-full px-3 py-2 text-sm rounded-md border-gray-300 shadow-xs focus:border-green-500 focus:ring focus:ring-green-200"
                 />
-                <p class="text-xs text-gray-400 mt-1">{{ trans('Overlap to ensure no data is missed') }}</p>
+                <p class="text-xs text-gray-400 mt-1">{{ trans('Overlap with previous collection to avoid missing data') }}</p>
               </div>
               <div>
                 <label for="min-break-android-stats" class="block text-xs font-medium text-gray-700">{{ trans('Minimum break between Android stats collections (hours)') }}</label>

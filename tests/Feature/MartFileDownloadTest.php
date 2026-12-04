@@ -131,7 +131,7 @@ class MartFileDownloadTest extends TestCase
     {
         $sheet = new MartFilesSheet($this->project->id);
 
-        $this->assertSame(url($this->downloadPath()), $sheet->map($this->file)[8]);
+        $this->assertSame(url($this->downloadPath()), $sheet->map($this->file)[9]);
     }
 
     /** @test */

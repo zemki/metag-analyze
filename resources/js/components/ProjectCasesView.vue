@@ -108,13 +108,14 @@
            :style="{ height: casesListHeight + 'px' }">
         <!-- Cases section bar (redesigned) -->
         <SectionBar
-          :title="trans('Cases')"
+          :title="isMartProject ? trans('Participants') : trans('Cases')"
           :count="totalCasesCount"
-          :count-label="totalCasesCount === 1 ? trans(':count case', { count: totalCasesCount }) : trans(':count cases', { count: totalCasesCount })"
+          :count-label="countLabel"
         >
           <template #trailing>
             <a :href="urlToCreateCase + '/export'"
                data-test="download-all-data"
+               @click="chooseExportFormat($event, urlToCreateCase + '/export')"
                class="inline-flex items-center ml-4 px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 whitespace-nowrap">
               <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -129,7 +130,7 @@
           <span :style="statusGuideLabelStyle">{{ trans('Status guide') }}</span>
           <span v-for="status in capabilities.visibleStatuses" :key="status"
                 style="display: inline-flex; align-items: center; gap: 6px;">
-            <StatusPill :status="status" />
+            <StatusPill :status="status" :mart="isMartProject" />
             <span style="color: #c4cce0;">—</span>
             <span>{{ STATUS_NOTES[status] }}</span>
           </span>
@@ -150,7 +151,7 @@
               v-model="searchQuery"
               @input="debouncedSearch"
               type="text"
-              :placeholder="trans('Search cases…')"
+              :placeholder="isMartProject ? trans('Search participants…') : trans('Search cases…')"
               :style="searchInputStyle"
             />
           </div>
@@ -236,7 +237,9 @@
         <div v-if="pagination.total > 0" class="px-6 py-3 bg-gray-50 border-t border-gray-200 relative z-10">
           <div class="flex items-center justify-between">
             <div class="text-sm text-gray-700">
-              {{ trans('Showing :from to :to of :total cases', { from: pagination.from || 0, to: pagination.to || 0, total: pagination.total || 0 }) }}
+              {{ isMartProject
+                ? trans('Showing :from to :to of :total participants', { from: pagination.from || 0, to: pagination.to || 0, total: pagination.total || 0 })
+                : trans('Showing :from to :to of :total cases', { from: pagination.from || 0, to: pagination.to || 0, total: pagination.total || 0 }) }}
             </div>
             <PaginationControls
               :pagination="pagination"
@@ -253,7 +256,7 @@
       <div @mousedown="startResize"
            class="flex-shrink-0 cursor-row-resize relative group select-none transition-colors"
            style="height: 18px; background: #e2e8f0; border-top: 1px solid #cbd5e1; border-bottom: 1px solid #cbd5e1;"
-           :title="trans('Drag to resize the cases list')">
+           :title="isMartProject ? trans('Drag to resize the participants list') : trans('Drag to resize the cases list')">
         <!-- Hover highlight overlay (no extra DOM cost) -->
         <div class="absolute inset-0 group-hover:bg-blue-100 transition-colors pointer-events-none"></div>
         <!-- Grip dots — six dots arranged in two rows so the affordance is unmistakable -->
@@ -304,9 +307,9 @@
             <svg class="mx-auto h-12 w-12 text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
-            <h3 class="text-lg font-medium text-gray-900 mb-2">{{ trans('Select a case to view details') }}</h3>
+            <h3 class="text-lg font-medium text-gray-900 mb-2">{{ isMartProject ? trans('Select a participant to view details') : trans('Select a case to view details') }}</h3>
             <p class="text-sm text-gray-500">
-              {{ trans('Choose a case from the list above to see its entries and data') }}
+              {{ isMartProject ? trans('Choose a participant from the list above to see their entries and data') : trans('Choose a case from the list above to see its entries and data') }}
             </p>
           </div>
         </div>
@@ -343,6 +346,26 @@
                  @regenerate="handleRegenerateQR"
                  @revoke="handleRevokeQR"
                  @unrevoke="handleUnrevokeQR" />
+
+    <!-- Export format choice (MART): the workbook, or one CSV per sheet in a zip -->
+    <div v-if="exportChoiceUrl" class="fixed inset-0 z-50 overflow-y-auto" data-test="export-format-menu">
+      <div class="fixed inset-0 bg-black/50 z-40" @click="exportChoiceUrl = null"></div>
+      <div class="flex min-h-full items-center justify-center p-4 relative z-50">
+        <div class="relative bg-white rounded-lg shadow-xl w-full max-w-xs p-4 space-y-2">
+          <h3 class="text-base font-medium text-gray-900 mb-2">{{ trans('Download format') }}</h3>
+          <button type="button" data-test="export-xlsx"
+                  class="w-full px-3 py-2 text-sm font-medium text-left text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
+                  @click="downloadExport('xlsx')">
+            {{ trans('XLSX (separate tabs)') }}
+          </button>
+          <button type="button" data-test="export-csv"
+                  class="w-full px-3 py-2 text-sm font-medium text-left text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
+                  @click="downloadExport('csv')">
+            {{ trans('CSV (separate files)') }}
+          </button>
+        </div>
+      </div>
+    </div>
 
     <!-- Close Case Early Modal -->
     <div v-if="closeCaseModalVisible" class="fixed inset-0 z-50 overflow-y-auto">
@@ -487,14 +510,7 @@ import CasesEmptyState from './global/CasesEmptyState.vue';
 import { useProjectCapabilities } from '../utils/useProjectCapabilities.js';
 import { emitter } from '../emitter.js';
 import { trans } from '@/utils/trans';
-
-// Status note copy used by the inline status-guide legend.
-const statusNotes = () => ({
-  pending: trans('Case not yet started by user'),
-  active: trans('Case currently in progress'),
-  completed: trans('Case has ended'),
-  backend: trans('Backend-only case'),
-});
+import { caseStatusNotes } from '@/utils/caseStatusNotes';
 
 // Reusable inline-style fragments for the redesigned filter row.
 const STATUS_GUIDE_STYLE = {
@@ -618,7 +634,6 @@ export default {
   data() {
     return {
       // Redesign primitives — exposed so the template can use them
-      STATUS_NOTES: statusNotes(),
       statusGuideStyle: STATUS_GUIDE_STYLE,
       statusGuideLabelStyle: STATUS_GUIDE_LABEL_STYLE,
       searchWrapStyle: SEARCH_WRAP_STYLE,
@@ -681,6 +696,8 @@ export default {
 
       // Close Case Early Modal
       closeCaseModalVisible: false,
+      // Export URL waiting for the format choice (MART only).
+      exportChoiceUrl: null,
       closeCaseTarget: null,
       mathChallenge: {
         num1: 0,
@@ -712,6 +729,16 @@ export default {
     isMartProject() {
       const inputs = this.parsedProjectInputs;
       return Array.isArray(inputs) && inputs.some((input) => input?.type === 'mart');
+    },
+    STATUS_NOTES() {
+      return caseStatusNotes(this.isMartProject);
+    },
+    countLabel() {
+      const count = this.totalCasesCount;
+      if (this.isMartProject) {
+        return count === 1 ? this.trans(':count participant', { count }) : this.trans(':count participants', { count });
+      }
+      return count === 1 ? this.trans(':count case', { count }) : this.trans(':count cases', { count });
     },
     /**
      * Project-type capabilities. Centralizes regular vs MART rules so the
@@ -955,14 +982,35 @@ export default {
     },
 
     exportCase(caseItem) {
-      window.open(`${this.productionUrl}/cases/${caseItem.id}/export`, '_blank');
+      const url = `${this.productionUrl}/cases/${caseItem.id}/export`;
+      if (this.isMartProject) {
+        this.exportChoiceUrl = url;
+        return;
+      }
+      window.open(url, '_blank');
+    },
+
+    /** MART exports ask for the format first; MeTag downloads the workbook. */
+    chooseExportFormat(event, url) {
+      if (!this.isMartProject) {
+        return;
+      }
+      event.preventDefault();
+      this.exportChoiceUrl = url;
+    },
+
+    downloadExport(format) {
+      window.open(`${this.exportChoiceUrl}?format=${format}`, '_blank');
+      this.exportChoiceUrl = null;
     },
 
     confirmDeleteCase(caseItem) {
       this.dialog.show = true;
       this.dialog.title = this.trans('Confirm Delete');
-      this.dialog.message = this.trans('Do you want to delete this case and all the entries?');
-      this.dialog.confirmText = this.trans('Delete Case');
+      this.dialog.message = this.isMartProject
+        ? this.trans('Do you want to delete this participant and all their entries?')
+        : this.trans('Do you want to delete this case and all the entries?');
+      this.dialog.confirmText = this.isMartProject ? this.trans('Delete participant') : this.trans('Delete Case');
       this.dialog.danger = true;
       this.dialog.onConfirm = () => this.deleteCase(caseItem);
       this.dialog.onCancel = () => {
@@ -987,13 +1035,13 @@ export default {
           this.dialog.show = false;
 
           // Show success message
-          emitter.emit('show-snackbar', this.trans('Case deleted successfully'));
+          emitter.emit('show-snackbar', this.isMartProject ? this.trans('Participant deleted successfully') : this.trans('Case deleted successfully'));
         } else {
           throw new Error('Delete failed');
         }
       } catch (error) {
         console.error('Error deleting case:', error);
-        emitter.emit('show-snackbar', this.trans('Error deleting case. Please try again.'));
+        emitter.emit('show-snackbar', this.isMartProject ? this.trans('Error deleting participant. Please try again.') : this.trans('Error deleting case. Please try again.'));
       }
     },
 

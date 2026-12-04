@@ -21,3 +21,17 @@ describe('CasesEmptyState', () => {
     expect(wrapper.find('a').attributes('href')).toBe('/projects/1/cases/new');
   });
 });
+
+describe('CasesEmptyState heading', () => {
+  it('says no participants yet on a MART project', () => {
+    const wrapper = shallowMount(CasesEmptyState, { props: { mart: true } });
+
+    expect(wrapper.find('h3').text()).toBe('No participants yet');
+  });
+
+  it('says no cases yet on a MeTag project', () => {
+    const wrapper = shallowMount(CasesEmptyState, { props: { createUrl: '/x' } });
+
+    expect(wrapper.find('h3').text()).toBe('No cases yet');
+  });
+});

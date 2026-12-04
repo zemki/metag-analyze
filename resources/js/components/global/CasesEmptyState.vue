@@ -10,11 +10,13 @@
       </svg>
     </div>
     <h3 :style="headingStyle">
-      {{ filtered ? trans('No cases match your filters') : trans('No cases yet') }}
+      {{ heading }}
     </h3>
     <p :style="bodyStyle">
       {{ filtered
-          ? trans('Try clearing your search or status filter to see all cases in this project.')
+          ? (mart
+            ? trans('Try clearing your search or status filter to see all participants in this project.')
+            : trans('Try clearing your search or status filter to see all cases in this project.'))
           : mart
             ? trans('Participants appear here once they log in to the MART app with the project ID and password.')
             : trans('Create your first case to invite a participant. Each case generates a unique QR code so the participant can join via the MeTag App.')
@@ -35,6 +37,7 @@
 
 <script setup>
 import { computed } from 'vue';
+import { trans } from '@/utils/trans';
 
 /**
  * CasesEmptyState — shown in the cases list when there are no rows to
@@ -49,13 +52,20 @@ import { computed } from 'vue';
  *   heading 15/600 · body 13/#6b7795 max-w 380 · primary button when not filtered
  */
 
-defineProps({
+const props = defineProps({
   /** True when search/filter is active — switches the copy + hides the CTA. */
   filtered: { type: Boolean, default: false },
   /** Href for the "Create your first case" CTA. Required when filtered=false. */
   createUrl: { type: String, default: '' },
   /** MART project: participants join from the app, so the copy says so. */
   mart: { type: Boolean, default: false },
+});
+
+const heading = computed(() => {
+  if (props.mart) {
+    return props.filtered ? trans('No participants match your filters') : trans('No participants yet');
+  }
+  return props.filtered ? trans('No cases match your filters') : trans('No cases yet');
 });
 
 const containerStyle = {

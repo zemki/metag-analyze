@@ -177,7 +177,7 @@ class MartReferenceProjectSeeder extends Seeder
                 continue;
             }
 
-            // One row per case, as the endpoint keeps it.
+            // The fixtures hold one device state per participant.
             MartDeviceInfo::updateOrCreate(
                 ['case_id' => $cases[$info['participantId']]->id],
                 [
@@ -186,7 +186,8 @@ class MartReferenceProjectSeeder extends Seeder
                     'os_version' => $info['osVersion'],
                     'model' => $info['model'],
                     'manufacturer' => $info['manufacturer'],
-                    'last_updated' => date('Y-m-d H:i:s', (int) ($info['timestamp'] / 1000)),
+                    'detected_at' => date('Y-m-d H:i:s', (int) ($info['timestamp'] / 1000)),
+                    'detected_at_ms' => (int) $info['timestamp'],
                 ],
             );
         }

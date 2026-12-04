@@ -59,7 +59,7 @@ class MartDeviceInfoSheetTest extends TestCase
 
     private function device(Cases $case, string $participantId): void
     {
-        MartDeviceInfo::create(['case_id' => $case->id, 'participant_id' => $participantId, 'os' => 'android', 'os_version' => '16', 'model' => 'Pixel', 'manufacturer' => 'Google', 'last_updated' => now()]);
+        MartDeviceInfo::create(['case_id' => $case->id, 'participant_id' => $participantId, 'os' => 'android', 'os_version' => '16', 'model' => 'Pixel', 'manufacturer' => 'Google', 'detected_at' => now()]);
     }
 
     private function listedParticipants(Project $project, ?Cases $case = null): array

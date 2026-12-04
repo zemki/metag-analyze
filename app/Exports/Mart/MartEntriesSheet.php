@@ -58,7 +58,9 @@ class MartEntriesSheet implements FromCollection, WithHeadings, WithMapping, Wit
             'questionnaire',
             'questionnaire_version',
             'started_at',
+            'started_at_ms',
             'completed_at',
+            'completed_at_ms',
             'duration_ms',
             'timezone',
         ];
@@ -77,13 +79,19 @@ class MartEntriesSheet implements FromCollection, WithHeadings, WithMapping, Wit
     {
         $schedule = $this->schedules->firstWhere('id', $entry->schedule_id);
         $scheduleName = $schedule ? $schedule->name : '';
+        // The app's own milliseconds; older submissions only have seconds.
+        $startedMs = $entry->started_at_ms ?? $entry->started_at?->getTimestampMs();
 
         $row = [
             $entry->participant_id,
             $scheduleName,
             $entry->questionnaire_version,
             $entry->started_at?->toDateTimeString(),
+            $startedMs,
             $entry->completed_at?->toDateTimeString(),
+            $startedMs !== null && $entry->duration_ms !== null
+                ? $startedMs + $entry->duration_ms
+                : $entry->completed_at?->getTimestampMs(),
             $entry->duration_ms,
             $entry->timezone,
         ];

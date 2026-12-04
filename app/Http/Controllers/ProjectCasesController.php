@@ -313,8 +313,9 @@ class ProjectCasesController extends Controller
 
         // MART projects use separate export (data lives in MART database)
         if ($case->project->isMartProject()) {
-            return (new \App\Exports\Mart\MartProjectExport($case->project, $case))
-                ->download($case->project->name . ' - ' . $case->name . ' - MART data.xlsx');
+            $export = new \App\Exports\Mart\MartProjectExport($case->project, $case);
+
+            return $export->respond(request('format'));
         }
 
         $headings = $this->getProjectInputHeadings($case->project);

@@ -13,6 +13,7 @@ use App\Project;
 use App\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class MartApiController extends Controller
@@ -259,6 +260,7 @@ class MartApiController extends Controller
                     "Y-m-d H:i:s",
                     $request->questionnaireStarted / 1000,
                 ),
+                "started_at_ms" => (int) $request->questionnaireStarted,
                 "completed_at" => date(
                     "Y-m-d H:i:s",
                     ($request->questionnaireStarted +
@@ -393,19 +395,27 @@ class MartApiController extends Controller
         }
         $user = $case->user;
 
-        // One device row per case: the table has no project column, and the
-        // participant ID alone can recur in another project.
-        $deviceInfo = MartDeviceInfo::updateOrCreate(
-            ["case_id" => $case->id],
-            [
+        // Rows belong to the case: the table has no project column, and the
+        // participant ID alone can recur in another project. Each row is a
+        // device state, so a change adds a row and the history stays.
+        $device = [
+            "os" => $request->os,
+            "os_version" => $request->osVersion,
+            "model" => $request->model,
+            "manufacturer" => $request->manufacturer,
+        ];
+        $deviceInfo = MartDeviceInfo::latestForCase($case->id);
+        if (!$deviceInfo || !$deviceInfo->describes($device)) {
+            $detectedMs = (int) $request->timestamp;
+            $deviceInfo = MartDeviceInfo::create([
+                ...$device,
+                "case_id" => $case->id,
                 "participant_id" => $request->participantId,
-                "os" => $request->os,
-                "os_version" => $request->osVersion,
-                "model" => $request->model,
-                "manufacturer" => $request->manufacturer,
-                "last_updated" => now(),
-            ],
-        );
+                "detected_at" => Carbon::createFromTimestampMs($detectedMs)
+                    ->setTimezone(config("app.timezone")),
+                "detected_at_ms" => $detectedMs,
+            ]);
+        }
 
         // Registering the push token here is a convenience: it saves the app a
         // second call at login. Token *refresh* still needs the dedicated
@@ -510,7 +520,7 @@ class MartApiController extends Controller
         }
 
         // Get device ID from MART database
-        $deviceInfo = MartDeviceInfo::forCase($case->id)->first();
+        $deviceInfo = MartDeviceInfo::latestForCase($case->id);
 
         // Prepare stats data for MART database
         $statsData = [

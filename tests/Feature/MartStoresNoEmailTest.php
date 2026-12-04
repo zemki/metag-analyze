@@ -92,15 +92,6 @@ class MartStoresNoEmailTest extends TestCase
     }
 
     /** @test */
-    public function sending_device_info_again_updates_the_cases_row()
-    {
-        $this->sendDeviceInfo();
-        $this->sendDeviceInfo(['model' => 'Pixel 8']);
-
-        $this->assertSame(['Pixel 8'], MartDeviceInfo::where('case_id', $this->case->id)->pluck('model')->all());
-    }
-
-    /** @test */
     public function device_info_still_refuses_another_accounts_email()
     {
         $other = User::factory()->create();
@@ -119,7 +110,7 @@ class MartStoresNoEmailTest extends TestCase
         ]);
         MartDeviceInfo::create([
             'participant_id' => $this->participantId, 'case_id' => $otherCase->id,
-            'os' => 'ios', 'os_version' => '18', 'model' => 'Other phone', 'manufacturer' => 'Apple', 'last_updated' => now(),
+            'os' => 'ios', 'os_version' => '18', 'model' => 'Other phone', 'manufacturer' => 'Apple', 'detected_at' => now(),
         ]);
         $this->sendDeviceInfo();
 

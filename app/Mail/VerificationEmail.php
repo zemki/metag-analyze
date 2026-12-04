@@ -14,15 +14,19 @@ class VerificationEmail extends Mailable
     protected $user;
     protected $emailtext;
 
+    /** The app named in the email: "Metag" or "MART". */
+    public string $product;
+
     /**
      * Create a new message instance.
      *
      * @return void
      */
-    public function __construct(User $user, $emailtext)
+    public function __construct(User $user, $emailtext, string $product = 'Metag')
     {
         $this->user = $user;
         $this->emailtext = $emailtext;
+        $this->product = $product;
     }
 
     /**

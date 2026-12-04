@@ -255,3 +255,57 @@ describe('ProjectCasesView row status', () => {
     expect(wrapper.vm.calculateStatusFromDate({ status: 'active', last_day: 'Case not started by the user' })).toBe('pending');
   });
 });
+
+// MART exports come as a workbook or as a zip of CSV files; MeTag keeps the
+// workbook. MART projects speak of participants, not cases.
+describe('ProjectCasesView MART export and wording', () => {
+  beforeEach(() => {
+    window.axios = { get: jest.fn(() => new Promise(() => {})) };
+    window.open = jest.fn();
+  });
+
+  const mountView = (projectInputs) => shallowMount(ProjectCasesView, {
+    props: { project: { id: 1, name: 'Study', description: 'A study', isEditable: true }, projectInputs },
+    global: { stubs: { SectionBar: false } },
+  });
+  const mart = JSON.stringify([{ type: 'mart' }]);
+  const metag = JSON.stringify([{ name: 'Mood', type: 'text' }]);
+
+  it('asks for the format before downloading all MART data', async () => {
+    const wrapper = mountView(mart);
+    await wrapper.find('[data-test="download-all-data"]').trigger('click');
+
+    expect(wrapper.find('[data-test="export-format-menu"]').exists()).toBe(true);
+  });
+
+  it('downloads MeTag data without asking', async () => {
+    const wrapper = mountView(metag);
+    await wrapper.find('[data-test="download-all-data"]').trigger('click');
+
+    expect(wrapper.find('[data-test="export-format-menu"]').exists()).toBe(false);
+  });
+
+  it('asks for the format before a MART participant export', async () => {
+    const wrapper = mountView(mart);
+    wrapper.vm.exportCase({ id: 7 });
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.find('[data-test="export-format-menu"]').exists()).toBe(true);
+  });
+
+  it('downloads the CSV zip when CSV is chosen', async () => {
+    const wrapper = mountView(mart);
+    wrapper.vm.exportCase({ id: 7 });
+    await wrapper.vm.$nextTick();
+    await wrapper.find('[data-test="export-csv"]').trigger('click');
+
+    expect(window.open).toHaveBeenCalledWith(expect.stringMatching(/\/cases\/7\/export\?format=csv$/), '_blank');
+  });
+
+  it('counts participants on a MART project', async () => {
+    const wrapper = mountView(mart);
+    await wrapper.setData({ totalCasesCount: 2 });
+
+    expect(wrapper.vm.countLabel).toBe('2 participants');
+  });
+});

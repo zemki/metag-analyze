@@ -26,14 +26,16 @@ class MartDeviceInfo extends Model
         'os_version',
         'model',
         'manufacturer',
-        'last_updated',
+        'detected_at',
+        'detected_at_ms',
     ];
 
     /**
      * The attributes that should be cast.
      */
     protected $casts = [
-        'last_updated' => 'datetime',
+        'detected_at' => 'datetime',
+        'detected_at_ms' => 'integer',
     ];
 
     /**
@@ -50,5 +52,29 @@ class MartDeviceInfo extends Model
     public function scopeForCase($query, $caseId)
     {
         return $query->where('case_id', $caseId);
+    }
+
+    /**
+     * The case's current device: its newest row.
+     */
+    public static function latestForCase(int $caseId): ?self
+    {
+        return static::forCase($caseId)->orderByDesc('id')->first();
+    }
+
+    /**
+     * Whether this row describes the same device state as the given values.
+     *
+     * @param  array{os: string, os_version: string, model: string, manufacturer: string}  $device
+     */
+    public function describes(array $device): bool
+    {
+        foreach (['os', 'os_version', 'model', 'manufacturer'] as $field) {
+            if ((string) $this->{$field} !== (string) $device[$field]) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

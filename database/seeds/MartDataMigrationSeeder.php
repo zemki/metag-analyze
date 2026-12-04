@@ -295,7 +295,7 @@ class MartDataMigrationSeeder extends Seeder
                     'os_version' => $deviceInfo['osVersion'] ?? 'unknown',
                     'model' => $deviceInfo['model'] ?? 'unknown',
                     'manufacturer' => $deviceInfo['manufacturer'] ?? 'unknown',
-                    'last_updated' => $deviceInfo['lastUpdated'] ?? now(),
+                    'detected_at' => $deviceInfo['lastUpdated'] ?? now(),
                 ]);
                 $count++;
             }

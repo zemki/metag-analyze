@@ -145,7 +145,7 @@ class MartAuthController extends Controller
         // 6. Send verification email
         try {
             Mail::to($user->email)->send(
-                new VerificationEmail($user, config('utilities.emailDefaultText'))
+                new VerificationEmail($user, config('utilities.martEmailText'), 'MART')
             );
         } catch (Exception $e) {
             \Log::error('Failed to send password setup email', [

@@ -77,7 +77,7 @@ class MartExportTest extends TestCase
             ->get("/projects/{$this->project->id}/export")
             ->assertOk();
 
-        Excel::assertDownloaded($this->project->name . ' - MART data.xlsx');
+        Excel::assertDownloaded('mart_project_' . $this->project->id . '_data_all.xlsx');
     }
 
     /** @test */
@@ -148,8 +148,8 @@ class MartExportTest extends TestCase
 
         $row = $entriesSheet->map($collection->first());
         $this->assertEquals('TEST_PARTICIPANT', $row[0]);
-        $this->assertEquals('7', $row[7]); // First question answer
-        $this->assertEquals('Work, Exercise', $row[8]); // Multiple choice joined
+        $this->assertEquals('7', $row[9]); // First question answer
+        $this->assertEquals('Work, Exercise', $row[10]); // Multiple choice joined
     }
 
     /** @test */
@@ -184,7 +184,7 @@ class MartExportTest extends TestCase
             'answer_value' => json_encode(['=HYPERLINK("https://example.test/?"&A2,"Open")']),
         ]);
 
-        $answerCell = $this->exportedWorkbook()->getSheetByName('Questionnaire answers')->getCell('H2');
+        $answerCell = $this->exportedWorkbook()->getSheetByName('Questionnaire answers')->getCell('J2');
 
         $this->assertSame(DataType::TYPE_STRING, $answerCell->getDataType());
     }
@@ -219,7 +219,7 @@ class MartExportTest extends TestCase
             'answer_value' => json_encode([7]),
         ]);
 
-        $answerCell = $this->exportedWorkbook()->getSheetByName('Questionnaire answers')->getCell('H2');
+        $answerCell = $this->exportedWorkbook()->getSheetByName('Questionnaire answers')->getCell('J2');
 
         $this->assertSame(DataType::TYPE_NUMERIC, $answerCell->getDataType());
     }
@@ -247,7 +247,7 @@ class MartExportTest extends TestCase
             'os_version' => '14',
             'model' => 'Pixel 8',
             'manufacturer' => 'Google',
-            'last_updated' => now(),
+            'detected_at' => now(),
         ]);
 
         $export = new MartProjectExport($this->project);
@@ -374,5 +374,81 @@ class MartExportTest extends TestCase
             ->assertOk();
 
         Excel::assertDownloaded('cases from ' . $this->project->name . ' project.xlsx');
+    }
+
+    /** @test */
+    public function the_project_export_is_named_after_the_project_id()
+    {
+        Excel::fake();
+
+        $this->actingAs($this->user)->get("/projects/{$this->project->id}/export")->assertOk();
+
+        Excel::assertDownloaded('mart_project_' . $this->project->id . '_data_all.xlsx');
+    }
+
+    /** @test */
+    public function a_participant_export_is_named_after_the_participant_id()
+    {
+        $this->case->update(['name' => 'PA808A6']);
+        Excel::fake();
+
+        $this->actingAs($this->user)->get("/cases/{$this->case->id}/export")->assertOk();
+
+        Excel::assertDownloaded('mart_project_' . $this->project->id . '_data_PA808A6.xlsx');
+    }
+
+    /** @test */
+    public function the_stats_sheet_names_its_android_columns()
+    {
+        $headings = (new MartProjectExport($this->project))->sheets()[2]->headings();
+
+        $this->assertSame(['participant_id', 'timestamp', 'timezone', 'android_app_usage_summary', 'android_event_logs'], $headings);
+    }
+
+    /** @test */
+    public function answers_have_the_apps_start_time_in_milliseconds()
+    {
+        $row = $this->answerRow(['started_at_ms' => 1796380000123, 'duration_ms' => 300000]);
+
+        $this->assertSame(1796380000123, $row['started_at_ms']);
+    }
+
+    /** @test */
+    public function answers_have_the_completion_time_in_milliseconds()
+    {
+        $row = $this->answerRow(['started_at_ms' => 1796380000123, 'duration_ms' => 300000]);
+
+        $this->assertSame(1796380300123, $row['completed_at_ms']);
+    }
+
+    /** @test */
+    public function older_answers_take_the_milliseconds_from_the_stored_start()
+    {
+        $row = $this->answerRow(['started_at' => '2026-12-04 10:00:00']);
+
+        $this->assertSame(\Illuminate\Support\Carbon::parse('2026-12-04 10:00:00')->getTimestampMs(), $row['started_at_ms']);
+    }
+
+    /**
+     * @return array<string, mixed> the entry's export row, keyed by heading
+     */
+    private function answerRow(array $fields): array
+    {
+        MartEntry::create([
+            'schedule_id' => $this->schedule->id,
+            'questionnaire_id' => 1,
+            'main_entry_id' => 0,
+            'participant_id' => 'TEST_PARTICIPANT',
+            'started_at' => now()->subMinutes(5),
+            'completed_at' => now(),
+            'duration_ms' => 300000,
+            'timezone' => 'Europe/Berlin',
+            'timestamp' => now()->timestamp,
+            ...$fields,
+        ]);
+        $sheet = (new MartProjectExport($this->project))->sheets()[0];
+        $headings = $sheet->headings();
+
+        return array_combine($headings, array_slice($sheet->map($sheet->collection()->first()), 0, count($headings)));
     }
 }

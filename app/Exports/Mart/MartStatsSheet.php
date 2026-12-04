@@ -45,11 +45,8 @@ class MartStatsSheet implements FromCollection, WithHeadings, WithMapping, WithT
             'participant_id',
             'timestamp',
             'timezone',
-            'android_usage_stats',
-            'android_event_stats',
-            'ios_activations',
-            'ios_screen_time',
-            'ios_stats',
+            'android_app_usage_summary',
+            'android_event_logs',
         ];
     }
 
@@ -64,9 +61,6 @@ class MartStatsSheet implements FromCollection, WithHeadings, WithMapping, WithT
             $stat->timezone,
             $stat->android_usage_stats ? json_encode($stat->android_usage_stats) : '',
             $stat->android_event_stats ? json_encode($stat->android_event_stats) : '',
-            $stat->ios_activations,
-            $stat->ios_screen_time,
-            $stat->ios_stats ? json_encode($stat->ios_stats) : '',
         ];
     }
 }

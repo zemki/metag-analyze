@@ -11,7 +11,7 @@
       <div :style="topLineStyle">
         <span :style="nameStyle">{{ caseItem.name }}</span>
         <IDPill v-if="!capabilities.isMartProject" :id="caseItem.id" />
-        <StatusPill :status="resolvedStatus" />
+        <StatusPill :status="resolvedStatus" :mart="capabilities.isMartProject" />
         <QRRevokedBadge v-if="capabilities.showQRAction && caseItem.qr_token_revoked_at" />
       </div>
       <!-- Bottom line: email (MeTag only) · entry count · created date -->
@@ -43,7 +43,7 @@
     <!-- Right side: action icons -->
     <div :style="actionsStyle" @click.stop>
       <!-- View (eye) — same as clicking the row -->
-      <CaseAction :title="trans('View case')" tone="neutral" :disabled="!consultable" @click="onSelect">
+      <CaseAction :title="capabilities.isMartProject ? trans('View participant') : trans('View case')" tone="neutral" :disabled="!consultable" @click="onSelect">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
           <circle cx="12" cy="12" r="3" />
@@ -96,7 +96,7 @@
       </CaseAction>
 
       <!-- Delete -->
-      <CaseAction :title="trans('Delete case')" tone="danger" @click="$emit('delete', caseItem)">
+      <CaseAction :title="capabilities.isMartProject ? trans('Delete participant') : trans('Delete case')" tone="danger" @click="$emit('delete', caseItem)">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M3 6h18" />
           <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />

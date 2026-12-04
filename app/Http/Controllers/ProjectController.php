@@ -835,8 +835,9 @@ class ProjectController extends Controller
         }
 
         if ($project->isMartProject()) {
-            return (new \App\Exports\Mart\MartProjectExport($project))
-                ->download($project->name . ' - MART data.xlsx');
+            $export = new \App\Exports\Mart\MartProjectExport($project);
+
+            return $export->respond(request('format'));
         }
 
         $headings = Project::getProjectInputHeadings($project);
