@@ -215,7 +215,7 @@
                       {{ trans('Progress bar') }}
                     </span>
                   </template>
-                  <span v-if="schedule.is_ios_data_donation" class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-gray-700 text-white">
+                  <span v-if="schedule.is_ios_data_donation" class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-purple-600 text-white">
                     {{ trans('iOS Data Donation') }}
                   </span>
                   <span v-if="schedule.is_android_data_donation" class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-green-600 text-white">

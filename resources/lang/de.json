@@ -1,6 +1,6 @@
 {
-    "The app shows a data donation questionnaire after a regular single or repeating questionnaire. Type, scheduling and login-relative options above don't apply and are hidden.": "Die App zeigt einen Daten-Spende-Fragebogen nach einem regulären Einzel- oder wiederholenden Fragebogen an. Typ, Planung und login-relative Optionen oben gelten nicht und sind ausgeblendet.",
-    "How long a participant waits after a data donation before the next one. It applies to both platforms. Leave empty for no break.": "Wie lange ein Teilnehmer nach einer Daten-Spende auf die nächste warten muss. Gilt für beide Plattformen. Leer lassen für keine Pause.",
+    "The app shows a data donation questionnaire after a regular single or repeating questionnaire. Type, scheduling and login-relative options above don't apply and are hidden.": "Die App zeigt einen Datenspende-Fragebogen nach einem regulären Einzel- oder wiederholenden Fragebogen an. Typ, Planung und login-relative Optionen oben gelten nicht und sind ausgeblendet.",
+    "How long a participant waits after a data donation before the next one. It applies to both platforms. Leave empty for no break.": "Wie lange ein Teilnehmer nach einer Datenspende auf die nächste warten muss. Gilt für beide Plattformen. Leer lassen für keine Pause.",
     "The break must be a number of hours, 0 or more.": "Die Pause muss eine Anzahl von Stunden sein, 0 oder mehr.",
     "\"Other\" Answering Option Label": "Bezeichnung der Antwortoption „Sonstiges“",
     "A move changed which items a jump skips: the app counts the items to skip by position. Check the jump settings.": "Durch das Verschieben überspringt ein Sprung andere Items: Die App zählt die zu überspringenden Items nach Position. Prüfen Sie die Sprung-Einstellungen.",
@@ -109,5 +109,10 @@
     "Participants have already logged in to this project, so its questionnaire IDs can't change: their phones file answers under them.": "Teilnehmende haben sich bereits in diesem Projekt angemeldet, daher können sich die Fragebogen-IDs nicht mehr ändern: Ihre Telefone speichern Antworten unter diesen IDs.",
     "Number the questionnaires 1, 2, 3... in the order of the list.": "Die Fragebögen in der Reihenfolge der Liste mit 1, 2, 3... nummerieren.",
     "Questionnaire IDs reassigned": "Fragebogen-IDs neu vergeben",
-    "Failed to reassign questionnaire IDs": "Fragebogen-IDs konnten nicht neu vergeben werden"
+    "Failed to reassign questionnaire IDs": "Fragebogen-IDs konnten nicht neu vergeben werden",
+    "Project ID:": "Projekt-ID:",
+    "Participants appear here once they log in to the MART app with the project ID and password.": "Teilnehmende erscheinen hier, sobald sie sich mit der Projekt-ID und dem Passwort in der MART-App anmelden.",
+    "Collect Android Event Log Data": "Android-Event-Log-Daten sammeln",
+    "Collection runs after submitting a questionnaire. Leave empty for no break.": "Sammlung erfolgt nach dem Absenden eines Fragebogens. Leer lassen für keine Pause.",
+    "Manage pages with HTML content shown in the mobile app. Useful for welcome messages, instructions, data protection policies, contact information, etc.": "Verwalten Sie Seiten mit HTML-Inhalten, die in der mobilen App angezeigt werden. Nützlich für Willkommensnachrichten, Anweisungen, Datenschutzinformationen, Kontaktinformationen etc."
 }

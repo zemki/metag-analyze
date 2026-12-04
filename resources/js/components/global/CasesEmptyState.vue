@@ -15,7 +15,9 @@
     <p :style="bodyStyle">
       {{ filtered
           ? trans('Try clearing your search or status filter to see all cases in this project.')
-          : trans('Create your first case to invite a participant. Each case generates a unique QR code so the participant can join via the MeTag App.')
+          : mart
+            ? trans('Participants appear here once they log in to the MART app with the project ID and password.')
+            : trans('Create your first case to invite a participant. Each case generates a unique QR code so the participant can join via the MeTag App.')
       }}
     </p>
     <a v-if="!filtered && createUrl"
@@ -52,6 +54,8 @@ defineProps({
   filtered: { type: Boolean, default: false },
   /** Href for the "Create your first case" CTA. Required when filtered=false. */
   createUrl: { type: String, default: '' },
+  /** MART project: participants join from the app, so the copy says so. */
+  mart: { type: Boolean, default: false },
 });
 
 const containerStyle = {

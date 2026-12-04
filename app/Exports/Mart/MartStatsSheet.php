@@ -23,7 +23,7 @@ class MartStatsSheet implements FromCollection, WithHeadings, WithMapping, WithT
 
     public function title(): string
     {
-        return 'Stats';
+        return 'Android event logs';
     }
 
     public function collection(): Collection

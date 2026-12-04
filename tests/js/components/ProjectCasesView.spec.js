@@ -148,8 +148,25 @@ describe('ProjectCasesView header', () => {
     props: { project: { id: 1, name: 'Study', description: 'A study', isEditable: true }, projectInputs: JSON.stringify([{ type: 'mart' }]) },
   });
 
-  it('shows the download of all data without opening the actions menu', () => {
-    expect(mountView().find('[data-test="download-all-data"]').exists()).toBe(true);
+  it('shows the download of all data in the cases bar', () => {
+    const wrapper = shallowMount(ProjectCasesView, {
+      props: { project: { id: 1, name: 'Study', description: 'A study', isEditable: true }, projectInputs: JSON.stringify([{ type: 'mart' }]) },
+      global: { stubs: { SectionBar: false } },
+    });
+
+    expect(wrapper.find('[data-test="download-all-data"]').exists()).toBe(true);
+  });
+
+  it('offers no case creation on a MART project', () => {
+    expect(mountView().find('[data-test="create-case"]').exists()).toBe(false);
+  });
+
+  it('offers case creation on a MeTag project', () => {
+    const wrapper = shallowMount(ProjectCasesView, {
+      props: { project: { id: 1, name: 'Study', description: 'A study', isEditable: true }, projectInputs: JSON.stringify([{ name: 'Mood', type: 'text' }]) },
+    });
+
+    expect(wrapper.find('[data-test="create-case"]').exists()).toBe(true);
   });
 
   it('opens the questionnaires with the one asked for in the items list', async () => {

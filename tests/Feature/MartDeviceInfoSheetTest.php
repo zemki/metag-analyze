@@ -10,7 +10,7 @@ use App\Project;
 use Tests\TestCase;
 
 /**
- * The export's Device Info sheet lists the device of each case of the
+ * The export's Device info sheet lists the device of each case of the
  * project, found by case, whether or not the participant has submitted.
  */
 class MartDeviceInfoSheetTest extends TestCase

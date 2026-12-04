@@ -9,9 +9,9 @@
         </div>
         <div v-if="isMartProject" class="flex items-center gap-3">
           <!-- Participants type this ID into the MART app to log in -->
-          <span class="text-sm text-gray-600" :title="trans('Participants enter this ID in the MART app to log in.')">
-            {{ trans('Project ID') }}
-            <span data-test="project-id" class="font-mono font-semibold text-gray-900">{{ project.id }}</span>
+          <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-yellow-100 border border-yellow-300 text-base text-yellow-900" :title="trans('Participants enter this ID in the MART app to log in.')">
+            {{ trans('Project ID:') }}
+            <span data-test="project-id" class="font-mono text-lg font-bold">{{ project.id }}</span>
           </span>
           <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
             <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -280,7 +280,7 @@
             </div>
             <div class="ml-3">
               <label for="collect-android-stats" class="text-sm font-medium text-gray-900">
-                {{ trans('Collect Android Stats') }}
+                {{ trans('Collect Android Event Log Data') }}
               </label>
               <p class="text-xs text-gray-500">
                 {{ trans('Enable automatic collection of Android event log data in the background.') }}
@@ -326,7 +326,7 @@
                     step="any"
                     class="mt-1 block w-full px-3 py-2 text-sm rounded-md border-gray-300 shadow-xs focus:border-green-500 focus:ring focus:ring-green-200"
                 />
-                <p class="text-xs text-gray-400 mt-1">{{ trans('Collection runs after each questionnaire submit. Leave empty for no break.') }}</p>
+                <p class="text-xs text-gray-400 mt-1">{{ trans('Collection runs after submitting a questionnaire. Leave empty for no break.') }}</p>
               </div>
             </div>
           </div>
@@ -336,13 +336,12 @@
       <!-- MART Pages Section -->
       <div class="pt-8 space-y-6">
         <div class="pb-6 border-b border-gray-200">
-          <h3 class="text-lg font-medium text-gray-900">{{ trans('Instruction Pages') }}</h3>
-          <p class="mt-2 text-sm text-gray-600">{{ trans('Manage instruction pages with HTML content shown in the mobile app.') }}</p>
+          <h3 class="text-lg font-medium text-gray-900">{{ trans('Pages') }}</h3>
+          <p class="mt-2 text-sm text-gray-600">{{ trans('Manage pages with HTML content shown in the mobile app. Useful for welcome messages, instructions, data protection policies, contact information, etc.') }}</p>
         </div>
 
         <!-- Pages List -->
         <div class="space-y-4">
-          <h4 class="text-md font-medium text-gray-900">{{ trans('Pages') }}</h4>
 
           <!-- Page Items -->
           <div v-if="projectData.pages.length === 0" class="text-center py-8 text-gray-500">

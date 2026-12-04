@@ -9,16 +9,19 @@
             <h1 class="text-2xl font-bold text-gray-900">{{ localProject.name }}</h1>
             <p class="text-sm text-gray-600 mt-1">{{ localProject.description }}</p>
             <!-- Participants type this ID into the MART app to log in -->
-            <p v-if="isMartProject" class="text-sm text-gray-600 mt-1">
-              {{ trans('Project ID for the app:') }}
-              <span data-test="project-id" class="font-mono font-semibold text-gray-900">{{ localProject.id }}</span>
+            <p v-if="isMartProject" class="inline-flex items-center gap-2 mt-2 px-3 py-1.5 rounded-md bg-yellow-100 border border-yellow-300 text-base text-yellow-900">
+              {{ trans('Project ID:') }}
+              <span data-test="project-id" class="font-mono text-lg font-bold">{{ localProject.id }}</span>
             </p>
           </div>
         </div>
 
         <!-- Action Buttons -->
         <div class="flex items-center space-x-3">
-          <a :href="urlToCreateCase + '/cases/new'"
+          <!-- MART participants create their own case when they log in to the app -->
+          <a v-if="!isMartProject"
+             :href="urlToCreateCase + '/cases/new'"
+             data-test="create-case"
              class="inline-flex items-center px-3 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 whitespace-nowrap">
             <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
@@ -48,15 +51,6 @@
             </svg>
             {{ trans('Items') }}
           </button>
-
-          <a :href="urlToCreateCase + '/export'"
-             data-test="download-all-data"
-             class="inline-flex items-center px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 whitespace-nowrap">
-            <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
-            {{ trans('Download all data') }}
-          </a>
 
           <!-- Project Settings Button -->
           <button @click="openProjectSettings()"
@@ -117,7 +111,18 @@
           :title="trans('Cases')"
           :count="totalCasesCount"
           :count-label="totalCasesCount === 1 ? trans(':count case', { count: totalCasesCount }) : trans(':count cases', { count: totalCasesCount })"
-        />
+        >
+          <template #trailing>
+            <a :href="urlToCreateCase + '/export'"
+               data-test="download-all-data"
+               class="inline-flex items-center ml-4 px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 whitespace-nowrap">
+              <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              {{ trans('Download all data') }}
+            </a>
+          </template>
+        </SectionBar>
 
         <!-- Status guide (redesigned) -->
         <div :style="statusGuideStyle">
@@ -222,7 +227,8 @@
           <CasesEmptyState
             v-else
             :filtered="!!(searchQuery || statusFilter)"
-            :create-url="urlToCreateCase + '/cases/new'"
+            :create-url="isMartProject ? '' : urlToCreateCase + '/cases/new'"
+            :mart="isMartProject"
           />
         </div>
 

@@ -24,7 +24,7 @@ class MartDeviceInfoSheet implements FromCollection, WithHeadings, WithMapping, 
 
     public function title(): string
     {
-        return 'Device Info';
+        return 'Device info';
     }
 
     public function collection(): Collection

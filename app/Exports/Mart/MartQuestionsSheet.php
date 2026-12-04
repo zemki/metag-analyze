@@ -10,7 +10,7 @@ use Maatwebsite\Excel\Concerns\WithTitle;
 
 /**
  * One row per question with the values its answers are stored as, so the
- * numbers in "Questionnaire Responses" can be read without the editor.
+ * numbers in "Questionnaire answers" can be read without the editor.
  * MartProjectExport keeps texts starting with "=" as text.
  */
 class MartQuestionsSheet implements FromArray, WithHeadings, WithTitle
@@ -22,7 +22,7 @@ class MartQuestionsSheet implements FromArray, WithHeadings, WithTitle
 
     public function title(): string
     {
-        return 'Items';
+        return 'Questionnaire items';
     }
 
     public function headings(): array

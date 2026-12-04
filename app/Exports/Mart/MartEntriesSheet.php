@@ -34,7 +34,7 @@ class MartEntriesSheet implements FromCollection, WithHeadings, WithMapping, Wit
 
     public function title(): string
     {
-        return 'Questionnaire Responses';
+        return 'Questionnaire answers';
     }
 
     public function collection(): Collection

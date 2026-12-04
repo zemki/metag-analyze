@@ -186,7 +186,7 @@ class MartCodebookTest extends TestCase
     {
         $sheets = (new MartProjectExport($this->project))->sheets();
 
-        $this->assertSame('Items', end($sheets)->title());
+        $this->assertSame('Questionnaire items', end($sheets)->title());
     }
 
     /** @test */

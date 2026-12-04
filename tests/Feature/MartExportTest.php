@@ -184,7 +184,7 @@ class MartExportTest extends TestCase
             'answer_value' => json_encode(['=HYPERLINK("https://example.test/?"&A2,"Open")']),
         ]);
 
-        $answerCell = $this->exportedWorkbook()->getSheetByName('Questionnaire Responses')->getCell('H2');
+        $answerCell = $this->exportedWorkbook()->getSheetByName('Questionnaire answers')->getCell('H2');
 
         $this->assertSame(DataType::TYPE_STRING, $answerCell->getDataType());
     }
@@ -219,7 +219,7 @@ class MartExportTest extends TestCase
             'answer_value' => json_encode([7]),
         ]);
 
-        $answerCell = $this->exportedWorkbook()->getSheetByName('Questionnaire Responses')->getCell('H2');
+        $answerCell = $this->exportedWorkbook()->getSheetByName('Questionnaire answers')->getCell('H2');
 
         $this->assertSame(DataType::TYPE_NUMERIC, $answerCell->getDataType());
     }
