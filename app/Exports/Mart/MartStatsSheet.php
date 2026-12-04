@@ -34,9 +34,15 @@ class MartStatsSheet implements FromCollection, WithHeadings, WithMapping, WithT
             $query->where('participant_id', $this->participantId);
         }
 
-        return $query->orderBy('participant_id')
+        // Rows run to megabytes of event data, more than MySQL's sort buffer
+        // holds, so only the ids are sorted and the rows follow that order.
+        $ids = $query->orderBy('participant_id')
             ->orderBy('timestamp')
-            ->get();
+            ->pluck('id');
+
+        $rows = MartStat::whereIn('id', $ids)->get()->keyBy('id');
+
+        return $ids->map(fn ($id) => $rows[$id])->values();
     }
 
     public function headings(): array

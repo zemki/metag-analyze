@@ -451,4 +451,42 @@ class MartExportTest extends TestCase
 
         return array_combine($headings, array_slice($sheet->map($sheet->collection()->first()), 0, count($headings)));
     }
+
+    /**
+     * Android stats rows run to megabytes of event data, and MySQL refuses to
+     * sort rows that outgrow its sort buffer ("Out of sort memory").
+     *
+     * @test
+     */
+    public function stats_with_megabytes_of_events_still_export()
+    {
+        $stat = MartStat::create([
+            'mart_project_id' => $this->martProject->id,
+            'participant_id' => 'TEST_PARTICIPANT',
+            'android_event_stats' => array_fill(0, 30000, ['packageName' => 'com.example.app', 'eventType' => 1, 'timeStamp' => 1700000000000]),
+            'timestamp' => 1776767220,
+            'timezone' => 'Europe/Berlin',
+        ]);
+
+        try {
+            $file = Excel::raw(new MartProjectExport($this->project), \Maatwebsite\Excel\Excel::XLSX);
+
+            $this->assertNotEmpty($file);
+        } finally {
+            $stat->delete();
+        }
+    }
+
+    /** @test */
+    public function stats_are_ordered_by_participant_then_time()
+    {
+        foreach ([['B', 2], ['A', 3], ['A', 1]] as [$participant, $timestamp]) {
+            MartStat::create(['mart_project_id' => $this->martProject->id, 'participant_id' => $participant, 'timestamp' => $timestamp, 'timezone' => 'Europe/Berlin']);
+        }
+
+        $rows = (new MartProjectExport($this->project))->sheets()[2]->collection()
+            ->map(fn ($stat) => $stat->participant_id . $stat->timestamp)->all();
+
+        $this->assertSame(['A1', 'A3', 'B2'], $rows);
+    }
 }
