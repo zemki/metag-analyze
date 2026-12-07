@@ -60,7 +60,8 @@ Route::group(['middleware' => ['auth', 'authorised', 'verified', 'LoggedUser']],
     Route::delete('/projects/{project}', 'ProjectController@destroy')->name('projects.destroy');
 
     Route::get('/projects/{project}/export', 'ProjectController@export');
-    Route::post('/projects/invite', 'ProjectController@inviteUser');
+    // Sends mail, so it gets its own limit.
+    Route::post('/projects/invite', 'ProjectController@inviteUser')->middleware('throttle:30,10,project-invite');
     Route::post('/projects/invite/{user}', 'ProjectController@removeFromProject');
     Route::get('/projects/{project}/duplicate', 'ProjectController@duplicate');
 

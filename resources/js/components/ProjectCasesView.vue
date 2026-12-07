@@ -52,6 +52,18 @@
             {{ trans('Items') }}
           </button>
 
+          <!-- Who else can open this project -->
+          <button type="button"
+                  data-test="share-project"
+                  @click="showSharing = true"
+                  class="inline-flex items-center px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 whitespace-nowrap">
+            <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+            </svg>
+            {{ trans('Share') }}
+            <span v-if="members.length" class="ml-1.5 px-1.5 text-xs text-gray-600 bg-gray-100 rounded-full">{{ members.length }}</span>
+          </button>
+
           <!-- Project Settings Button -->
           <button @click="openProjectSettings()"
                   class="inline-flex items-center px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 whitespace-nowrap">
@@ -474,6 +486,19 @@
       </template>
     </OverlayPanel>
 
+    <!-- Sharing -->
+    <OverlayPanel v-if="showSharing"
+                  :title="trans('Share project')"
+                  data-test="sharing-overlay"
+                  @close="showSharing = false">
+      <ProjectInvites
+        v-model:invitedlist="members"
+        :can-manage="canManageMembers"
+        :owner-email="ownerEmail"
+        :project="project.id"
+      />
+    </OverlayPanel>
+
     <!-- Questionnaires (MART) -->
     <OverlayPanel v-if="showQuestionnaires"
                   :title="trans('Questionnaires')"
@@ -629,6 +654,15 @@ export default {
     isCreator: {
       type: Boolean,
       default: false
+    },
+    // Owner and admins invite and remove people; members only see the list.
+    canManageMembers: {
+      type: Boolean,
+      default: false
+    },
+    ownerEmail: {
+      type: String,
+      default: ''
     }
   },
   data() {
@@ -686,6 +720,9 @@ export default {
       // MART questions list
       showMartQuestions: false,
       showQuestionnaires: false,
+      showSharing: false,
+      // Invited people, kept in step with the sharing overlay.
+      members: [...this.invites],
       // questionnaire_id to open in the editor when the overlay loads.
       openQuestionnaireId: null,
 

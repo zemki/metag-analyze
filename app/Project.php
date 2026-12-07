@@ -419,6 +419,43 @@ class Project extends Model
     }
 
     /**
+     * What the sharing screen shows of one invited person: never a token.
+     * `pending` means they have not set their password yet.
+     */
+    public static function memberForDisplay(User $user): array
+    {
+        return ['id' => $user->id, 'email' => $user->email, 'pending' => ! $user->email_verified_at];
+    }
+
+    /** @return array<int, array{id: int, email: string, pending: bool}> */
+    public function membersForDisplay(): array
+    {
+        return self::membersForDisplayByProject([$this->id])[$this->id] ?? [];
+    }
+
+    /**
+     * Invited people of several projects in one query, keyed by project id.
+     *
+     * @param  array<int, int>  $projectIds
+     * @return array<int, array<int, array{id: int, email: string, pending: bool}>>
+     */
+    public static function membersForDisplayByProject(array $projectIds): array
+    {
+        if ($projectIds === []) {
+            return [];
+        }
+
+        return User::query()
+            ->join('user_projects', 'user_projects.user_id', '=', 'users.id')
+            ->whereIn('user_projects.project_id', $projectIds)
+            ->orderBy('users.email')
+            ->get(['users.id', 'users.email', 'users.email_verified_at', 'user_projects.project_id'])
+            ->groupBy('project_id')
+            ->map(fn ($users) => $users->map(fn (User $user) => self::memberForDisplay($user))->values()->all())
+            ->all();
+    }
+
+    /**
      * @return User instance of the creator of the study.
      */
     public function creator()

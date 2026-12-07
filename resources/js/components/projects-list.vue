@@ -141,6 +141,18 @@
                   : trans('Cases N°: :count', { count: Project.casescount ?? '' }) }}<br/>
               {{ trans('Overall Entries N°: :count', { count: Project.entries ?? '' }) }}
             </div>
+            <!-- Who the owner shared the project with -->
+            <div v-if="Project.authiscreator && Project.members && Project.members.length"
+                 class="flex flex-wrap items-center gap-1.5 text-sm"
+                 data-test="project-members">
+              <span class="font-medium text-gray-700">{{ trans('Shared with:') }}</span>
+              <span v-for="member in Project.members"
+                    :key="member.id"
+                    class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-gray-100 text-gray-700"
+                    :title="member.pending ? trans('Has not set a password yet') : ''">
+                {{ member.email }}<span v-if="member.pending" class="ml-1 text-amber-700">({{ trans('pending') }})</span>
+              </span>
+            </div>
             <span
                 v-if="!Project.authiscreator"
                 class="inline-flex items-center px-2.5 py-0.5 rounded-md text-sm font-medium bg-blue-100 text-blue-700"

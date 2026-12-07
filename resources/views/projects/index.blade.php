@@ -5,7 +5,7 @@
             <!-- Studies List -->
             <div class="bg-white lg:min-w-0 lg:flex-1">
 
-                @if(count($projects) === 0 && count($invited_projects) === 0)
+                @if(count($projects) === 0)
 
 
                     <div class="mt-12 text-center">

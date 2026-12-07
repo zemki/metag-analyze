@@ -6,6 +6,7 @@ use App\AllCasesExport;
 use App\Cases;
 use App\Enums\CaseStatus;
 use App\Mail\VerificationEmail;
+use App\Mart\MartEntry;
 use App\Mart\MartPage;
 use App\Mart\MartProject;
 use App\Mart\MartQuestion;
@@ -19,10 +20,12 @@ use DB;
 use Helper;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Throwable;
 
@@ -44,14 +47,7 @@ class ProjectController extends Controller
 
     public function index()
     {
-        $data['projects'] = auth()->user()->projects()->get();
-        $data['invites'] = auth()->user()->invites()->get();
-
-        $data['projects'] = $this->prepareProjects($data['projects']);
-        $data['invites'] = $this->prepareInvites($data['invites']);
-
-        $data['invited_projects'] = auth()->user()->invites;
-        $data['projects'] = $data['projects']->merge($data['invites']);
+        $data['projects'] = $this->projectListFor(auth()->user());
 
         $data = $this->checkNewsletter($data);
 
@@ -142,7 +138,8 @@ class ProjectController extends Controller
         // Only include media if project uses entity field or is legacy project
         $useEntity = $project->use_entity ?? true;
         $data[self::PROJECT . 'media'] = $useEntity ? $project->media()->pluck('media.name')->toArray() : [];
-        $data['invites'] = $project->invited()->get();
+        $data['invites'] = $project->membersForDisplay();
+        $data['canManageMembers'] = auth()->user()->can('manageMembers', $project);
         $data['inputs'] = config('inputs');
 
         return view('projects.show', $data);
@@ -441,14 +438,7 @@ class ProjectController extends Controller
         }
 
         // return all the users projects
-        $data['projects'] = auth()->user()->projects()->get();
-        $data['invites'] = auth()->user()->invites()->get();
-
-        $data['projects'] = $this->prepareProjects($data['projects']);
-        $data['invites'] = $this->prepareInvites($data['invites']);
-
-        $data['invited_projects'] = auth()->user()->invites;
-        $data['projects'] = $data['projects']->merge($data['invites']);
+        $data['projects'] = $this->projectListFor(auth()->user());
 
         $data[self::MESSAGE] = __('project created!');
         $data = $this->checkNewsletter($data);
@@ -724,14 +714,7 @@ class ProjectController extends Controller
         } else {
             return response()->json([self::MESSAGE => __('You can\'t delete this project')], 401);
         }
-        $projects = auth()->user()->projects()->get();
-        $invites = auth()->user()->invites()->get();
-
-        $projects = $this->prepareProjects($projects);
-        $invites = $this->prepareInvites($invites);
-
-        $data['invited_projects'] = auth()->user()->invites;
-        $projects = $projects->merge($invites);
+        $projects = $this->projectListFor(auth()->user());
 
         return response()->json([self::MESSAGE => __('Project Deleted.'), 'projects' => $projects], 200);
     }
@@ -741,11 +724,24 @@ class ProjectController extends Controller
      */
     public function inviteUser(Request $request)
     {
-        $project = Project::where('id', $request->input(self::PROJECT))->first();
+        $request->validate([
+            'email' => 'required|email|max:255',
+            self::PROJECT => 'required|integer|exists:projects,id',
+        ]);
+
+        $project = Project::findOrFail($request->input(self::PROJECT));
+        $this->authorize('manageMembers', $project);
+
+        $email = trim($request->input('email'));
+        $owner = $project->created_by();
+        if ($owner && strcasecmp($owner->email, $email) === 0) {
+            throw ValidationException::withMessages(['email' => __('The project owner already has access.')]);
+        }
+
         // Include soft-deleted users so admin-deleted invitees can be re-invited
         // without colliding with the UNIQUE email index. Restore happens in
         // Auth\VerificationController::newpassword once they prove ownership.
-        $user = User::withTrashed()->where('email', '=', $request->email)->first();
+        $user = User::withTrashed()->where('email', '=', $email)->first();
 
         // Whether this invitation needs a "set your password" mail: either the
         // account is brand new, or it exists but was never verified.
@@ -753,12 +749,11 @@ class ProjectController extends Controller
 
         if (! $user) {
             $user = new User;
-            $user->email = $request->email;
+            $user->email = $email;
             $user->password = Helper::random_str(60);
             $user->password_token = Helper::random_str(60);
             $needsInvitationMail = true;
         } elseif (! $user->hasVerifiedEmail()) {
-            $user->api_token = Helper::random_str(60);
             $user->password_token = Helper::random_str(60);
             $needsInvitationMail = true;
         }
@@ -767,14 +762,13 @@ class ProjectController extends Controller
         DB::transaction(function () use ($user, $project, $needsInvitationMail) {
             if ($needsInvitationMail) {
                 $user->save();
+            }
 
-                $role = Role::where('name', '=', 'researcher')->first();
-
-                // Guard against a missing role: sync(null) would silently
-                // detach every role the user has instead of assigning one.
-                if ($role) {
-                    $user->roles()->sync($role);
-                }
+            // Researchers reach the project pages. Other roles the account
+            // already has (a MART participant's "user") stay.
+            $role = Role::where('name', '=', 'researcher')->first();
+            if ($role) {
+                $user->roles()->syncWithoutDetaching([$role->id]);
             }
 
             $project->invited()->syncWithoutDetaching($user->id);
@@ -784,7 +778,8 @@ class ProjectController extends Controller
         // never reference a user that was rolled back.
         if ($needsInvitationMail) {
             try {
-                Mail::to($user->email)->send(new VerificationEmail($user, $request->emailtext ? $request->emailtext : config('utilities.emailDefaultText')));
+                // The text is fixed: request input would end up as HTML in a mail sent from this server.
+                Mail::to($user->email)->send(new VerificationEmail($user, config('utilities.emailDefaultText')));
             } catch (Throwable $e) {
                 Log::error('Failed to send project invitation email', [
                     'email' => $user->email,
@@ -796,14 +791,14 @@ class ProjectController extends Controller
                 // response: the researcher needs to know the mail did not go
                 // out, while the user stays in the invited list.
                 return response()->json([
-                    'user' => $user,
+                    'user' => Project::memberForDisplay($user),
                     self::MESSAGE => __('The user was invited, but the invitation email could not be sent. Please check the mail configuration and invite again.'),
                     'mail_failed' => true,
                 ], 200);
             }
         }
 
-        return response()->json(['user' => $user, self::MESSAGE => __('user was invited!')], 200);
+        return response()->json(['user' => Project::memberForDisplay($user), self::MESSAGE => __('user was invited!')], 200);
     }
 
     public function removeFromProject(Request $request)
@@ -816,7 +811,7 @@ class ProjectController extends Controller
 
         $userWantsToBeRemovedFromStudy = $request->email != auth()->user()->email;
         if ($userWantsToBeRemovedFromStudy) {
-            $this->authorize(self::UPDATESTRING, Project::where('id', $request->input(self::PROJECT))->first());
+            $this->authorize('manageMembers', Project::where('id', $request->input(self::PROJECT))->first());
         }
         $user = User::where('email', '=', $request->email)->first();
         if ($user) {
@@ -861,56 +856,85 @@ class ProjectController extends Controller
     }
 
     /**
-     * Cases of MeTag projects are skipped, so this stays off the MART database
-     * unless the list holds a MART project.
+     * The home page list: the user's own projects, then those they were
+     * invited to, each with the figures its card shows. The number of queries
+     * stays the same however many projects or cases there are.
      */
-    private function loadMartEntriesCounts($projects): void
+    private function projectListFor(User $user): EloquentCollection
     {
-        Cases::loadMartEntriesCounts(
-            $projects->filter(fn ($project) => $project->isMartProject())->flatMap->cases
+        $owned = $user->projects()->withCount('cases')->get();
+        $invited = $user->invites()->withCount('cases')->get();
+        $all = $owned->concat($invited);
+
+        $isMart = $all->mapWithKeys(fn (Project $project) => [$project->id => $project->isMartProject()]);
+        $entries = $this->entryTotals(
+            $isMart->reject(fn ($mart) => $mart)->keys()->all(),
+            $isMart->filter()->keys()->all(),
         );
+        $members = Project::membersForDisplayByProject($owned->pluck('id')->all());
+        $owners = User::whereIn('id', $invited->pluck('created_by')->unique())->pluck('email', 'id');
+
+        $card = function (Project $project, bool $own) use ($isMart, $entries, $members, $owners) {
+            $mart = $isMart[$project->id];
+
+            return $project->forceFill([
+                'authiscreator' => $own,
+                'casescount' => $project->cases_count,
+                'entries' => $entries[$project->id] ?? 0,
+                // MART projects stay editable (questions are versioned); MeTag ones lock once cases exist.
+                'editable' => $own && ($mart || $project->cases_count === 0),
+                'entity_name' => $project->entity_name ?? 'media',
+                'use_entity' => $project->use_entity ?? true,
+                'is_mart_project' => $mart,
+                // Only the owner's card lists who it is shared with; an invited card names the owner.
+                'members' => $own ? ($members[$project->id] ?? []) : [],
+                'owner' => $own ? null : ($owners[$project->created_by] ?? null),
+            ]);
+        };
+
+        // Keyed by id like merge(), so a project that is both owned and invited appears once.
+        return $owned->map(fn (Project $project) => $card($project, true))
+            ->merge($invited->map(fn (Project $project) => $card($project, false)));
     }
 
     /**
-     * Prepare Projects Data
+     * Entries per project: MeTag entries from the main database, MART
+     * submissions from the MART database (whose older empty rows in `entries`
+     * are not counted). The MART database is only asked when the list holds a
+     * MART project.
+     *
+     * @return array<int, int> project id => total
      */
-    private function prepareProjects($projects)
+    private function entryTotals(array $metagProjectIds, array $martProjectIds): array
     {
-        $this->loadMartEntriesCounts($projects);
+        $totals = [];
 
-        foreach ($projects as $key => $project) {
-            $projects[$key]['authiscreator'] = auth()->user()->is($project->creator());
-            $projects[$key]['entries'] = $project->cases->sum('entries_count');
-            $projects[$key]['casescount'] = $project->cases()->count();
-            $projects[$key]['editable'] = $project->isEditable();
-
-            // Add entity information for frontend compatibility
-            $projects[$key]['entity_name'] = $project->entity_name ?? 'media';
-            $projects[$key]['use_entity'] = $project->use_entity ?? true;
-
-            // Add MART project detection for frontend
-            $projects[$key]['is_mart_project'] = $project->isMartProject();
+        if ($metagProjectIds !== []) {
+            $totals = DB::table('entries')
+                ->join('cases', 'cases.id', '=', 'entries.case_id')
+                ->whereIn('cases.project_id', $metagProjectIds)
+                ->groupBy('cases.project_id')
+                ->selectRaw('cases.project_id, count(*) as total')
+                ->pluck('total', 'project_id')
+                ->map(fn ($total) => (int) $total)
+                ->all();
         }
 
-        return $projects;
-    }
-
-    /**
-     * Prepare Invites Data
-     */
-    private function prepareInvites($invites)
-    {
-        $this->loadMartEntriesCounts($invites);
-
-        foreach ($invites as $key => $invite) {
-            $invites[$key]['casescount'] = $invite->cases()->count();
-            $invites[$key]['authiscreator'] = false;
-            $invites[$key]['editable'] = false;
-            $invites[$key]['owner'] = $invite->creator()->email;
-            $invites[$key]['entries'] = $invite->cases->sum('entries_count');
+        if ($martProjectIds !== []) {
+            $projectOfCase = Cases::whereIn('project_id', $martProjectIds)->pluck('project_id', 'id');
+            if ($projectOfCase->isNotEmpty()) {
+                $perCase = MartEntry::whereIn('case_id', $projectOfCase->keys())
+                    ->selectRaw('case_id, count(*) as total')
+                    ->groupBy('case_id')
+                    ->pluck('total', 'case_id');
+                foreach ($perCase as $caseId => $total) {
+                    $projectId = $projectOfCase[$caseId];
+                    $totals[$projectId] = ($totals[$projectId] ?? 0) + (int) $total;
+                }
+            }
         }
 
-        return $invites;
+        return $totals;
     }
 
     /**

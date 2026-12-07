@@ -19,4 +19,10 @@ class ProjectPolicy
     {
         return $user->is($project->created_by()) || in_array($project->id, $user->invites()->pluck('project_id')->toArray()) || $user->isAdmin();
     }
+
+    /** Inviting and removing people: the owner and admins only, not other members. */
+    public function manageMembers(User $user, Project $project)
+    {
+        return $user->is($project->created_by()) || $user->isAdmin();
+    }
 }
