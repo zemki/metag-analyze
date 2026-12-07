@@ -139,6 +139,6 @@ class MartDeviceInfoHistoryTest extends TestCase
         $sheet = (new MartProjectExport($this->project))->sheets()[1];
         $row = array_combine($sheet->headings(), $sheet->map($sheet->collection()->first()));
 
-        $this->assertSame(self::DETECTED_MS, $row['detected_at_ms']);
+        $this->assertSame(self::DETECTED_MS, $row['detected_at_ts']);
     }
 }

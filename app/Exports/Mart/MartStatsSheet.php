@@ -3,6 +3,7 @@
 namespace App\Exports\Mart;
 
 use App\Mart\MartStat;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
@@ -49,7 +50,8 @@ class MartStatsSheet implements FromCollection, WithHeadings, WithMapping, WithT
     {
         return [
             'participant_id',
-            'timestamp',
+            'collected_at_datetime',
+            'collected_at_ts',
             'timezone',
             'android_app_usage_summary',
             'android_event_logs',
@@ -63,6 +65,9 @@ class MartStatsSheet implements FromCollection, WithHeadings, WithMapping, WithT
     {
         return [
             $stat->participant_id,
+            $stat->timestamp !== null
+                ? Carbon::createFromTimestampMs($stat->timestamp)->setTimezone(config('app.timezone'))->toDateTimeString()
+                : null,
             $stat->timestamp,
             $stat->timezone,
             $stat->android_usage_stats ? json_encode($stat->android_usage_stats) : '',

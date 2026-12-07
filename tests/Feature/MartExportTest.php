@@ -268,7 +268,7 @@ class MartExportTest extends TestCase
         MartStat::create([
             'mart_project_id' => $this->martProject->id,
             'participant_id' => 'TEST_PARTICIPANT',
-            'timestamp' => 1776767220,
+            'timestamp' => 1776767220123,
             'timezone' => 'Europe/Berlin',
         ]);
 
@@ -278,9 +278,9 @@ class MartExportTest extends TestCase
         $collection = $statsSheet->collection();
         $this->assertCount(1, $collection);
 
-        $row = $statsSheet->map($collection->first());
-        $this->assertEquals('TEST_PARTICIPANT', $row[0]);
-        $this->assertEquals(1776767220, $row[1]);
+        $row = array_combine($statsSheet->headings(), $statsSheet->map($collection->first()));
+        $this->assertEquals('TEST_PARTICIPANT', $row['participant_id']);
+        $this->assertEquals(1776767220123, $row['collected_at_ts']);
     }
 
     /** @test */
@@ -402,7 +402,7 @@ class MartExportTest extends TestCase
     {
         $headings = (new MartProjectExport($this->project))->sheets()[2]->headings();
 
-        $this->assertSame(['participant_id', 'timestamp', 'timezone', 'android_app_usage_summary', 'android_event_logs'], $headings);
+        $this->assertSame(['participant_id', 'collected_at_datetime', 'collected_at_ts', 'timezone', 'android_app_usage_summary', 'android_event_logs'], $headings);
     }
 
     /** @test */
@@ -410,7 +410,7 @@ class MartExportTest extends TestCase
     {
         $row = $this->answerRow(['started_at_ms' => 1796380000123, 'duration_ms' => 300000]);
 
-        $this->assertSame(1796380000123, $row['started_at_ms']);
+        $this->assertSame(1796380000123, $row['started_at_ts']);
     }
 
     /** @test */
@@ -418,7 +418,7 @@ class MartExportTest extends TestCase
     {
         $row = $this->answerRow(['started_at_ms' => 1796380000123, 'duration_ms' => 300000]);
 
-        $this->assertSame(1796380300123, $row['completed_at_ms']);
+        $this->assertSame(1796380300123, $row['completed_at_ts']);
     }
 
     /** @test */
@@ -426,7 +426,7 @@ class MartExportTest extends TestCase
     {
         $row = $this->answerRow(['started_at' => '2026-12-04 10:00:00']);
 
-        $this->assertSame(\Illuminate\Support\Carbon::parse('2026-12-04 10:00:00')->getTimestampMs(), $row['started_at_ms']);
+        $this->assertSame(\Illuminate\Support\Carbon::parse('2026-12-04 10:00:00')->getTimestampMs(), $row['started_at_ts']);
     }
 
     /**
@@ -488,5 +488,29 @@ class MartExportTest extends TestCase
             ->map(fn ($stat) => $stat->participant_id . $stat->timestamp)->all();
 
         $this->assertSame(['A1', 'A3', 'B2'], $rows);
+    }
+
+    /** @test */
+    public function stats_have_the_collection_time_as_a_date()
+    {
+        $sheet = (new MartProjectExport($this->project))->sheets()[2];
+        $stat = new MartStat(['participant_id' => 'A', 'timestamp' => 1796380000123, 'timezone' => 'Europe/Berlin']);
+        $row = array_combine($sheet->headings(), $sheet->map($stat));
+
+        $this->assertSame(
+            \Illuminate\Support\Carbon::createFromTimestampMs(1796380000123)->setTimezone(config('app.timezone'))->toDateTimeString(),
+            $row['collected_at_datetime'],
+        );
+    }
+
+    /** @test */
+    public function the_entries_sheet_names_date_columns_datetime_and_ts()
+    {
+        $headings = (new MartProjectExport($this->project))->sheets()[0]->headings();
+
+        $this->assertSame(
+            ['started_at_datetime', 'started_at_ts', 'completed_at_datetime', 'completed_at_ts'],
+            array_slice($headings, 3, 4),
+        );
     }
 }

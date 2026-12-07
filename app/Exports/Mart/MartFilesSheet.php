@@ -50,8 +50,8 @@ class MartFilesSheet implements FromCollection, WithHeadings, WithMapping, WithT
             'mime_type',
             'original_name',
             'size',
-            'created_at',
-            'created_at_ms',
+            'created_at_datetime',
+            'created_at_ts',
             'download_url',
         ];
     }

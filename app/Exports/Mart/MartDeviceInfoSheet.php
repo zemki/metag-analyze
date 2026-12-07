@@ -45,8 +45,8 @@ class MartDeviceInfoSheet implements FromCollection, WithHeadings, WithMapping, 
             'os_version',
             'model',
             'manufacturer',
-            'detected_at',
-            'detected_at_ms',
+            'detected_at_datetime',
+            'detected_at_ts',
         ];
     }
 
