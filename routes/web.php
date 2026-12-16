@@ -15,6 +15,8 @@ use App\Http\Controllers\EntryController;
 
 Auth::routes(['verify' => true]);
 
+Route::get('/mart/login', 'Auth\LoginController@showMartLoginForm')->name('mart.login');
+
 // Test route for Vue 3
 Route::get('/test-vue3', function () {
     return view('test-vue3');

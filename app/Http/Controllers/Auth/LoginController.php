@@ -9,7 +9,10 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 
 class LoginController extends Controller
 {
@@ -25,6 +28,9 @@ class LoginController extends Controller
     */
     use AuthenticatesUsers;
 
+    /** Cookie set while the user's last login was through /mart/login. */
+    public const MART_LOGIN_COOKIE = 'mart_login';
+
     /**
      * Where to redirect users after login.
      *
@@ -39,7 +45,34 @@ class LoginController extends Controller
      */
     public function __construct()
     {
-        $this->middleware('guest')->except('logout');
+        $this->middleware('guest')->except('logout', 'showMartLoginForm');
+    }
+
+    /**
+     * The login page with the MART logo, at /mart/login. It leads to the same
+     * interface as /login; only the project form then starts with MART selected.
+     */
+    public function showMartLoginForm(Request $request): View|RedirectResponse
+    {
+        // The main server maps only this address to the app, which lives under
+        // /metag: every link has to lead there, on the host that was opened.
+        $folder = rtrim((string) parse_url((string) config('app.url'), PHP_URL_PATH), '/');
+        URL::forceRootUrl($request->getSchemeAndHttpHost() . $folder);
+
+        if (Auth::check()) {
+            $this->rememberLoginPage(true);
+
+            return redirect('/home');
+        }
+
+        return view('auth.login', ['mart' => true]);
+    }
+
+    private function rememberLoginPage(bool $mart): void
+    {
+        Cookie::queue($mart
+            ? Cookie::forever(self::MART_LOGIN_COOKIE, '1')
+            : Cookie::forget(self::MART_LOGIN_COOKIE));
     }
 
     /**
@@ -64,6 +97,8 @@ class LoginController extends Controller
         // Attempt to log the user in
         if (Auth::attempt($request->only('email', 'password'), $request->filled('remember'))) {
             // Authentication passed...
+            $this->rememberLoginPage($request->input('tool') === 'mart');
+
             return redirect()->intended($this->redirectPath());
         }
 

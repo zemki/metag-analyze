@@ -62,6 +62,15 @@ describe('CreateProject.vue', () => {
     expect(wrapper.find('input#name').attributes('placeholder')).toBe('Enter project name');
   });
 
+  test('preselects MART when asked to', () => {
+    const martWrapper = mount(CreateProject, {
+      props: { inputs: { available: [] }, userId: 1, martPreselected: true },
+      global: { mocks: { trans: (key) => key } },
+    });
+
+    expect(martWrapper.vm.projectType).toBe('mart');
+  });
+
   test('tracks project name length', async () => {
     const nameInput = wrapper.find('input#name');
 

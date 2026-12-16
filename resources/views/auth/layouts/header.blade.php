@@ -9,7 +9,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="base-url" content="{{ config('app.url') }}">
 
-    <title>{{ config('app.name', 'Metag') }}</title>
+    <title>{{ $pageTitle ?? config('app.name', 'Metag') }}</title>
 
     <!-- Scripts -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])

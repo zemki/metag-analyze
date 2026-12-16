@@ -556,6 +556,10 @@ export default {
       type: Boolean,
       default: true,
     },
+    martPreselected: {
+      type: Boolean,
+      default: false,
+    },
   },
   mounted() {
     // Component mounted
@@ -563,7 +567,7 @@ export default {
 
   data() {
     return {
-      projectType: 'standard', // Default to standard project
+      projectType: this.martPreselected ? 'mart' : 'standard',
       newProject: {
         name: '',
         description: '',

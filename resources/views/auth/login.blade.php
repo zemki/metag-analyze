@@ -1,4 +1,5 @@
-@extends('auth.layouts.app')
+@php($mart = $mart ?? false)
+@extends('auth.layouts.app', $mart ? ['pageTitle' => 'MART'] : [])
 
 @section('content')
 
@@ -17,7 +18,7 @@
             <div class="ml-3">
                 <h3 class="text-sm font-medium text-yellow-800">{{__('Attention Needed')}}</h3>
                 <div class="mt-2 text-sm text-yellow-700">
-                    <p>{{__('Metag Analyze is intended to be used on a Tablet or Computer')}}</p>
+                    <p>{{ $mart ? __('MART is intended to be used on a Tablet or Computer') : __('Metag Analyze is intended to be used on a Tablet or Computer') }}</p>
                 </div>
             </div>
         </div>
@@ -47,18 +48,25 @@
     <div class="flex items-center justify-center min-h-full px-4 py-12 sm:px-6 lg:px-8">
         <div class="w-full max-w-md space-y-8">
             <div>
-                <img class="w-auto h-24 mx-auto" src="{{config('utilities.base64logo')}}" alt="{{ __('Metag Analyze Logo') }}">
-                <h1 class="mt-6 text-3xl font-extrabold text-center text-gray-900">{{__('Sign in to Metag Analyze')}}</h1>
+                @if($mart)
+                    <img class="w-auto h-16 mx-auto" src="{{ asset('images/mart.svg') }}" alt="{{ __('MART Logo') }}">
+                @else
+                    <img class="w-auto h-24 mx-auto" src="{{config('utilities.base64logo')}}" alt="{{ __('Metag Analyze Logo') }}">
+                @endif
+                <h1 class="mt-6 text-3xl font-extrabold text-center text-gray-900">{{ $mart ? __('Sign in to MART') : __('Sign in to Metag Analyze') }}</h1>
                 <p class="mt-2 text-sm text-center text-gray-600">
                     {{ __('Or') }}
-                    <a href="{{url('register')}}" class="font-medium text-blue-500 hover:text-blue-700"> {{__('Register to use
-          Metag Analyze')}}
+                    <a href="{{url('register')}}" class="font-medium text-blue-500 hover:text-blue-700"> {{ $mart ? __('Register to use MART') : __('Register to use
+          Metag Analyze') }}
                     </a>
                 </p>
             </div>
             <form class="mt-8 space-y-6" action="{{ route('login') }}" method="POST">
 
                 <input type="hidden" name="remember" value="true">
+                @if($mart)
+                    <input type="hidden" name="tool" value="mart">
+                @endif
                 @csrf
                 <div class="-space-y-px rounded-md shadow-xs">
                     <div>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\AllCasesExport;
 use App\Cases;
 use App\Enums\CaseStatus;
+use App\Http\Controllers\Auth\LoginController;
 use App\Mail\VerificationEmail;
 use App\Mart\MartEntry;
 use App\Mart\MartPage;
@@ -289,6 +290,7 @@ class ProjectController extends Controller
         // Get setting and ensure it's boolean
         $martEnabledValue = \App\Setting::get('mart_enabled', true);
         $data['martEnabled'] = filter_var($martEnabledValue, FILTER_VALIDATE_BOOLEAN);
+        $data['martPreselected'] = $data['martEnabled'] && $request->hasCookie(LoginController::MART_LOGIN_COOKIE);
 
         return view('projects.create', $data);
     }
