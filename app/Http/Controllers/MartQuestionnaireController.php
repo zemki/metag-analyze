@@ -139,7 +139,7 @@ class MartQuestionnaireController extends Controller
             'show_after_repeating.repeatingQuestId' => 'nullable|integer',
             'show_after_repeating.showAfterAmount' => 'nullable|integer|min:1',
             'questions' => 'required|array',
-            'questions.*' => [$this->rangeValuesHaveTwoOptions(), $this->fileUploadHasLimits(), $this->displaySelectionHasTwoOptions(), $this->posterUrlIsAUrl(), $this->randomPositionIsABoolean(), $this->configCountsAreWholeNumbers()],
+            'questions.*' => [$this->rangeValuesHaveTwoOptions(), $this->fileUploadHasLimits(), $this->displaySelectionHasTwoOptions(), $this->posterUrlIsAUrl(), $this->randomPositionIsABoolean(), $this->configCountsAreWholeNumbers(), $this->jumpLeavesAnItem($request)],
             'questions.*.text' => 'required|string',
             'questions.*.image_url' => 'nullable|url|max:2048',
             'questions.*.video_url' => 'nullable|url|max:2048',
@@ -335,7 +335,7 @@ class MartQuestionnaireController extends Controller
             'show_after_repeating.repeatingQuestId' => 'nullable|integer',
             'show_after_repeating.showAfterAmount' => 'nullable|integer|min:1',
             'questions' => 'required|array',
-            'questions.*' => [$this->rangeValuesHaveTwoOptions(), $this->fileUploadHasLimits(), $this->displaySelectionHasTwoOptions(), $this->posterUrlIsAUrl(), $this->randomPositionIsABoolean(), $this->configCountsAreWholeNumbers()],
+            'questions.*' => [$this->rangeValuesHaveTwoOptions(), $this->fileUploadHasLimits(), $this->displaySelectionHasTwoOptions(), $this->posterUrlIsAUrl(), $this->randomPositionIsABoolean(), $this->configCountsAreWholeNumbers(), $this->jumpLeavesAnItem($request)],
             'questions.*.uuid' => 'nullable|string',
             'questions.*.text' => 'required|string',
             'questions.*.image_url' => 'nullable|url|max:2048',
@@ -860,6 +860,41 @@ class MartQuestionnaireController extends Controller
                 if ($value !== null && (is_bool($value) || filter_var($value, FILTER_VALIDATE_INT) === false)) {
                     $fail(__('Item :number: :field must be a whole number.', ['number' => $number, 'field' => $field]));
                 }
+            }
+        };
+    }
+
+    /**
+     * A jump may skip at most all items after the question but one: the app
+     * shows an empty page when a jump skips every remaining item. The app
+     * counts the items to skip by position, so the question's place is its
+     * place in the order the questions arrive in, the order they are saved in.
+     * A display item's jump is never sent, so it is not checked.
+     *
+     * On the whole question, like rangeValuesHaveTwoOptions(), so the other
+     * config keys are kept.
+     */
+    private function jumpLeavesAnItem(Request $request): \Closure
+    {
+        return function (string $attribute, $question, \Closure $fail) use ($request) {
+            $questions = $request->input('questions');
+            if (! is_array($question) || ! is_array($questions) || ($question['type'] ?? null) === 'display') {
+                return;
+            }
+
+            $jumpOver = filter_var(data_get($question, 'config.jump.jumpOver'), FILTER_VALIDATE_INT);
+            if ($jumpOver === false) {
+                return;
+            }
+
+            $position = array_search(Str::afterLast($attribute, '.'), array_map('strval', array_keys($questions)), true);
+            if ($position === false) {
+                return;
+            }
+
+            $itemsAfter = count($questions) - $position - 1;
+            if ($jumpOver > $itemsAfter - 1) {
+                $fail(__('Item :number: A jump must leave at least one item after it.', ['number' => $position + 1]));
             }
         };
     }

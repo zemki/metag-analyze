@@ -332,6 +332,57 @@ describe('EditProject pages', () => {
     expect(wrapper.vm.projectData.pages).toHaveLength(2);
   });
 
+  it('ticks "first app start" for a new page', async () => {
+    const wrapper = mountWith(martInputs({ pages: [] }));
+    await wrapper.find('[data-test="add-page"]').trigger('click');
+
+    expect(wrapper.vm.projectData.pages[0].showOnFirstAppStart).toBe(true);
+  });
+
+  it('keeps the stored "first app start" value of an existing page', () => {
+    const wrapper = mountWith(martInputs({ pages: [{ ...page, showOnFirstAppStart: false }] }));
+
+    expect(wrapper.vm.projectData.pages[0].showOnFirstAppStart).toBe(false);
+  });
+
+  it('shows the HTML help text with its tags as text', () => {
+    const wrapper = mountWith(martInputs({ pages: [page] }));
+
+    expect(wrapper.text()).toContain('(e.g., <h1>, <p>, <strong>, <br>, etc.)');
+  });
+
+  describe('preview', () => {
+    const previewOf = async (content) => {
+      const wrapper = mountWith(martInputs({ pages: [{ ...page, content }] }));
+      await wrapper.find('[data-test="toggle-page-preview"]').trigger('click');
+
+      return wrapper.find('[data-test="page-preview"]');
+    };
+
+    it('is hidden until asked for', () => {
+      const wrapper = mountWith(martInputs({ pages: [page] }));
+
+      expect(wrapper.find('[data-test="page-preview"]').exists()).toBe(false);
+    });
+
+    it('renders in an iframe without any sandbox permission', async () => {
+      expect((await previewOf('<p>Hi</p>')).attributes('sandbox')).toBe('');
+    });
+
+    it('shows the typed HTML in the iframe document', async () => {
+      expect((await previewOf('<p>Hi</p>')).attributes('srcdoc')).toContain('<p>Hi</p>');
+    });
+
+    it('is hidden again by the same button', async () => {
+      const wrapper = mountWith(martInputs({ pages: [page] }));
+      const toggle = wrapper.find('[data-test="toggle-page-preview"]');
+      await toggle.trigger('click');
+      await toggle.trigger('click');
+
+      expect(wrapper.find('[data-test="page-preview"]').exists()).toBe(false);
+    });
+  });
+
   describe('special page purpose', () => {
     const successLabel = (index) => mountWith(martInputs({ pages: [{ ...page, pageType: 'success' }, { ...page, name: 'Second' }] }))
       .find(`label[for="page-type-success-${index}"]`);

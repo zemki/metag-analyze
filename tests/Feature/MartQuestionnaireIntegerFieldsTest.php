@@ -168,7 +168,7 @@ class MartQuestionnaireIntegerFieldsTest extends TestCase
         $this->actingAs($this->user);
 
         $response = $this->postJson("/projects/{$this->project->id}/questionnaires", $this->repeatingPayload([
-            'questions' => [$this->item($type, $config)],
+            'questions' => [$this->item($type, $config), $this->item('text', []), $this->item('text', []), $this->item('text', [])],
         ]));
 
         $response->assertStatus(422)->assertJsonValidationErrors('questions.0');
@@ -180,7 +180,7 @@ class MartQuestionnaireIntegerFieldsTest extends TestCase
         $this->actingAs($this->user);
 
         $response = $this->putJson("/questionnaires/{$this->repeatingSchedule()->id}/questions", [
-            'questions' => [$this->item($type, $config)],
+            'questions' => [$this->item($type, $config), $this->item('text', []), $this->item('text', []), $this->item('text', [])],
         ]);
 
         $response->assertStatus(422)->assertJsonValidationErrors('questions.0');
@@ -210,8 +210,10 @@ class MartQuestionnaireIntegerFieldsTest extends TestCase
 
         $response = $this->putJson("/questionnaires/{$this->repeatingSchedule()->id}/questions", [
             'questions' => [
-                $this->item('range', ['min' => 0, 'max' => 10, 'step' => 1, 'timer' => ['time' => 20, 'showCountdown' => false]]),
                 $this->item('one choice', ['options' => ['Yes', 'No'], 'jump' => ['jumpCondition' => '1', 'jumpOver' => 2]]),
+                $this->item('range', ['min' => 0, 'max' => 10, 'step' => 1, 'timer' => ['time' => 20, 'showCountdown' => false]]),
+                $this->item('text', []),
+                $this->item('text', []),
             ],
         ]);
 

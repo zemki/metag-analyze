@@ -2,11 +2,14 @@
 
 namespace App;
 
+use App\Mart\MartSchedule;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Http\Request;
 
 class Project extends Model
 {
@@ -310,6 +313,40 @@ class Project extends Model
         $password = trim((string) ($martConfig['projectOptions']['projectPassword'] ?? ''));
 
         return $password === '' ? null : $password;
+    }
+
+    /**
+     * The project a page is about: the route's {project}, or the project of
+     * its {case}; null on pages about neither.
+     */
+    public static function forRequest(Request $request): ?self
+    {
+        $project = $request->route('project');
+        if (is_numeric($project)) {
+            $project = self::find($project);
+        }
+        if ($project instanceof self) {
+            return $project;
+        }
+
+        $case = $request->route('case');
+        if (is_numeric($case)) {
+            $case = Cases::find($case);
+        }
+
+        return $case instanceof Cases ? $case->project : null;
+    }
+
+    /**
+     * The end of the MART project's availability window, from the MART
+     * config's projectOptions; null when none is set.
+     */
+    public function martEndDateTime(): ?Carbon
+    {
+        $inputs = json_decode($this->inputs, true);
+        $martConfig = is_array($inputs) ? collect($inputs)->firstWhere('type', 'mart') : null;
+
+        return MartSchedule::dateTimeFrom($martConfig['projectOptions']['endDateAndTime'] ?? null);
     }
 
     /**

@@ -4,11 +4,13 @@ namespace App;
 
 use App\Enums\CaseStatus;
 use App\Helpers\Helper;
+use App\Mart\MartCaseSchedule;
 use App\Mart\MartEntry;
 use App\Mart\MartEntryAnswers;
 use App\Mart\MartSchedule;
 use App\Notifications\researcherNotificationToUser;
 use App\Setting;
+use Carbon\Carbon;
 use File;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -566,6 +568,52 @@ class Cases extends Model
         foreach ($cases as $case) {
             $case->martEntriesCount = (int) ($counts[$case->id] ?? 0);
         }
+    }
+
+    /**
+     * The planned end of each of these MART cases, keyed by case id: the latest
+     * of the project's end and the end of each repeating questionnaire for that
+     * participant (their own end, written at first login, else the
+     * questionnaire's). Null when none of them is known, or when a questionnaire
+     * with a login-dependent end has no end for the participant yet. All times are
+     * wall-clock values in the app time zone. Two MART queries for the whole list.
+     *
+     * @return array<int, Carbon|null>
+     */
+    public static function plannedEnds(Project $project, Collection $cases): array
+    {
+        $martProject = $project->martProject();
+        $schedules = $martProject
+            ? MartSchedule::forProject($martProject->id)->repeating()->get(['id', 'timing_config'])
+            : collect();
+        $overrides = $schedules->isEmpty() || $cases->isEmpty()
+            ? collect()
+            : MartCaseSchedule::whereIn('case_id', $cases->pluck('id'))
+                ->whereIn('schedule_id', $schedules->pluck('id'))
+                ->get(['case_id', 'schedule_id', 'timing_overrides'])
+                ->groupBy('case_id');
+        $projectEnd = $project->martEndDateTime();
+
+        $ends = [];
+        foreach ($cases as $case) {
+            $own = collect($overrides[$case->id] ?? [])->keyBy('schedule_id');
+            $candidates = [$projectEnd];
+            $unknown = false;
+            foreach ($schedules as $schedule) {
+                // A dynamic end depends on the participant's first login, so
+                // before it the whole planned end is unknown.
+                $timing = $schedule->timing_config ?? [];
+                $ownEnd = $own->get($schedule->id)?->timing_overrides['end_date_time'] ?? null;
+                if ($ownEnd === null && ($timing['use_dynamic_end_date'] ?? false)) {
+                    $unknown = true;
+                    break;
+                }
+                $candidates[] = MartSchedule::dateTimeFrom($ownEnd ?? ($timing['end_date_time'] ?? null));
+            }
+            $ends[$case->id] = $unknown ? null : collect($candidates)->filter()->max();
+        }
+
+        return $ends;
     }
 
     /**

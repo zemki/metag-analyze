@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Helpers\InterfaceTranslations;
+use App\Http\Controllers\Auth\LoginController;
+use App\Project;
 use Dedoc\Scramble\Scramble;
 use Dedoc\Scramble\Support\Generator\OpenApi;
 use Dedoc\Scramble\Support\Generator\SecurityScheme;
@@ -43,6 +45,15 @@ class AppServiceProvider extends ServiceProvider
                 'appName'   => config('app.name'),
                 'appOwner' => config('app.owner'),
             ]);
+        });
+
+        // The navbar shows the MART logo on a MART project's pages. On pages
+        // about no project it follows the login page the user came through.
+        View::composer('layouts.nav', function ($view) {
+            $project = Project::forRequest(request());
+            $view->with('martLogo', $project
+                ? $project->isMartProject()
+                : request()->hasCookie(LoginController::MART_LOGIN_COOKIE));
         });
 
         // Scramble: document the MART app routes. The /api/mart and /mart-api

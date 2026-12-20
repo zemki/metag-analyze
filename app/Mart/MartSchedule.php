@@ -2,6 +2,7 @@
 
 namespace App\Mart;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -206,6 +207,34 @@ class MartSchedule extends Model
         }
 
         return $format;
+    }
+
+    /**
+     * A stored {date, time} pair as a wall-clock moment in the app time zone.
+     * The date is YYYY-MM-DD or DD.MM.YYYY, the time HH:MM; a missing time
+     * is $defaultTime. Null when there is no valid date.
+     */
+    public static function dateTimeFrom(mixed $value, string $defaultTime = '23:59'): ?Carbon
+    {
+        $date = is_array($value) ? ($value['date'] ?? null) : null;
+        if (! is_string($date)) {
+            return null;
+        }
+
+        $time = $value['time'] ?? null;
+        if (! is_string($time) || ! preg_match('/^\d{1,2}:\d{2}$/', $time)) {
+            $time = $defaultTime;
+        }
+
+        foreach (['Y-m-d', 'd.m.Y'] as $format) {
+            if (Carbon::canBeCreatedFromFormat($date, $format)) {
+                [$hour, $minute] = explode(':', $time);
+
+                return Carbon::createFromFormat($format, $date)->setTime((int) $hour, (int) $minute);
+            }
+        }
+
+        return null;
     }
 
     /**

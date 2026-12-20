@@ -142,6 +142,8 @@ class ProjectController extends Controller
         $data['invites'] = $project->membersForDisplay();
         $data['canManageMembers'] = auth()->user()->can('manageMembers', $project);
         $data['inputs'] = config('inputs');
+        // Shown next to the project ID; a MeTag project has none.
+        $data['projectPassword'] = $project->martProjectPassword();
 
         return view('projects.show', $data);
     }
@@ -215,12 +217,14 @@ class ProjectController extends Controller
         $perPage = $request->input('per_page', 50);
         $cases = $query->paginate($perPage);
 
+        $plannedEnds = [];
         if ($project->isMartProject()) {
             Cases::loadMartEntries($cases->getCollection());
+            $plannedEnds = Cases::plannedEnds($project, $cases->getCollection());
         }
 
         // Process cases with computed properties
-        $cases->getCollection()->transform(function ($case) use ($project) {
+        $cases->getCollection()->transform(function ($case) use ($project, $plannedEnds) {
             $case->first_day = $case->firstDay();
             $case->start_day = $case->startDay();
             $case->duration_string = Helper::get_string_between($case->duration, 'duration:', '|');
@@ -229,6 +233,9 @@ class ProjectController extends Controller
             $case->is_consultable = $case->isConsultable();
             $case->consultable = $case->isAccessible(); // Use new accessibility logic
             $case->backend = $case->isBackend();
+            if ($project->isMartProject()) {
+                $case->planned_end = $plannedEnds[$case->id]?->format('Y-m-d H:i');
+            }
 
             // Attach project data for frontend access. The checks above load the
             // real project relation, which would win over this in the JSON.

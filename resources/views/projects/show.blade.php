@@ -12,6 +12,7 @@
         owner-email="{{ $project->created_by()?->email }}"
         :inputs-config='@json(config("inputs"))'
         :is-creator="{{ auth()->user()->is($project->creator()) ? 'true' : 'false' }}"
+        :project-password='@json($projectPassword ?? "")'
     ></project-cases-view>
 
 @endsection

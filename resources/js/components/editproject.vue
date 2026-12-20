@@ -337,7 +337,7 @@
       <div class="pt-8 space-y-6">
         <div class="pb-6 border-b border-gray-200">
           <h3 class="text-lg font-medium text-gray-900">{{ trans('Pages') }}</h3>
-          <p class="mt-2 text-sm text-gray-600">{{ trans('Manage pages with HTML content shown in the mobile app. Useful for welcome messages, instructions, data protection policies, contact information, etc.') }}</p>
+          <p class="mt-2 text-sm text-gray-600">{{ trans('Manage pages to show in the app. Useful for welcome messages, instructions, data protection policies, contact information, and more. Supports HTML code.') }}</p>
         </div>
 
         <!-- Pages List -->
@@ -384,7 +384,7 @@
 
             <!-- Page Content -->
             <div>
-              <label class="block text-sm font-medium text-gray-700">{{ trans('Page Content (HTML)') }} *</label>
+              <label class="block text-sm font-medium text-gray-700">{{ trans('Page Content') }} *</label>
               <textarea
                   v-model="page.content"
                   :disabled="!editable"
@@ -398,7 +398,23 @@
                 ]"
                   :placeholder="trans('Enter HTML content for the page')"
               ></textarea>
-              <p class="text-xs text-gray-500 mt-1">{{ trans('You can use HTML tags for formatting (e.g., &lt;h1&gt;, &lt;p&gt;, &lt;strong&gt;, &lt;br&gt;, etc.)') }}</p>
+              <p class="text-xs text-gray-500 mt-1">{{ trans('You can use HTML code for formatting (e.g., <h1>, <p>, <strong>, <br>, etc.)') }}</p>
+              <button
+                  type="button"
+                  data-test="toggle-page-preview"
+                  @click="page.showPreview = !page.showPreview"
+                  class="mt-2 text-sm font-medium text-blue-600 hover:text-blue-800"
+              >
+                {{ page.showPreview ? trans('Hide preview') : trans('Preview') }}
+              </button>
+              <iframe
+                  v-if="page.showPreview"
+                  data-test="page-preview"
+                  sandbox=""
+                  :srcdoc="pagePreviewDocument(page.content)"
+                  :title="trans('Preview')"
+                  class="mt-2 block w-full h-64 border border-gray-300 rounded-md bg-white"
+              ></iframe>
             </div>
 
             <!-- Button Text -->
@@ -417,6 +433,7 @@
                 ]"
                   :placeholder="trans('Continue')"
               />
+              <p class="text-xs text-gray-500 mt-1">{{ trans('Text to show on the confirmation button at the bottom of the page') }}</p>
             </div>
 
             <!-- Show on First App Start -->
@@ -443,7 +460,8 @@
                   class="h-4 w-4 text-blue-500 focus:ring-blue-400 border-gray-300 rounded"
               />
               <label :for="'page-show-in-menu-' + index" class="ml-2 block text-sm text-gray-700">
-                {{ trans('Show in app menu') }}
+                {{ trans('Include in app menu') }}
+                <span class="text-xs text-gray-400">{{ trans('(allow participants to view page anytime via the app menu)') }}</span>
               </label>
             </div>
 
@@ -508,6 +526,7 @@
                   />
                   <label :for="'page-type-android-notif-' + index" class="ml-2 text-sm" :class="pageTypeLabelClass('android_notification_permission', index)">
                     {{ trans('Android Notification Permission') }}
+                    <span class="text-xs text-gray-400">{{ trans('(show this page when requesting permission to enable notifications in the app)') }}</span>
                   </label>
                 </div>
                 <div class="flex items-center">
@@ -522,6 +541,7 @@
                   />
                   <label :for="'page-type-ios-notif-' + index" class="ml-2 text-sm" :class="pageTypeLabelClass('ios_notification_permission', index)">
                     {{ trans('iOS Notification Permission') }}
+                    <span class="text-xs text-gray-400">{{ trans('(show this page when requesting permission to enable notifications in the app)') }}</span>
                   </label>
                 </div>
               </div>
@@ -1063,10 +1083,17 @@ export default {
         name: '',
         content: '',
         buttonText: 'Continue',
-        showOnFirstAppStart: false,
+        showOnFirstAppStart: true,
         showInMenu: false,
         pageType: ''
       });
+    },
+
+    // Document shown in the page preview iframe
+    pagePreviewDocument(content) {
+      return '<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:sans-serif;padding:12px;}</style></head><body>'
+        + (content || '')
+        + '</body></html>';
     },
 
     removeMartPage(index) {

@@ -275,7 +275,7 @@
                   </label>
                 </div>
                 <p v-if="formData.use_dynamic_end_date && !calculatedEndDate" class="ml-6 text-xs text-orange-600">
-                  {{ trans('Fill in Start Date, Submission Opportunities per Participant, and Max Daily Submits to auto-calculate') }}
+                  {{ trans('Fill in Start Date, Questionnaire Opportunities per Participant, and Max Daily Submits to auto-calculate') }}
                 </p>
 
                 <!-- Formula Display (Toggleable) -->
@@ -451,7 +451,7 @@
                     </p>
                   </div>
                   <div>
-                    <label class="block text-sm font-medium text-gray-700">{{ trans('Submission Opportunities per Participant') }}</label>
+                    <label class="block text-sm font-medium text-gray-700">{{ trans('Questionnaire Opportunities per Participant') }}</label>
                     <input
                         v-model.number="formData.max_total_submits"
                         :class="errorBorder('max_total_submits')"
@@ -462,8 +462,7 @@
                     />
                     <p v-if="!isWholeNumber(formData.max_total_submits)" class="mt-1 text-xs text-red-600">{{ trans('Enter a whole number.') }}</p>
                     <p class="mt-1 text-xs text-gray-500">
-                      {{ trans('Total submission opportunities each participant will have across all days.') }}
-                      <span class="block mt-0.5 text-gray-400">{{ trans('End date will be calculated based on this value') }}</span>
+                      {{ trans('Total number of repeating questionnaire prompts each participant should have the opportunity to react to. The end date and time will be calculated individually based on this value.') }}
                     </p>
                   </div>
                   <div>
@@ -479,6 +478,9 @@
                       <span class="block">{{ trans('Start: Available at 9:00, 13:00, 17:00') }}</span>
                       <span class="block mt-0.5 text-gray-400">{{ trans('Random: Available at random time within each interval') }}</span>
                     </p>
+                    <div id="interval-availability-note" class="mt-2 p-2.5 bg-blue-50 border border-blue-200 rounded text-xs text-blue-800 leading-relaxed">
+                      {{ trans('Questionnaires are only available until the end of the current interval. Participants are not informed that/when a questionnaire has become unavailable to avoid revealing the schedule.') }}
+                    </div>
                   </div>
                 </div>
 
@@ -538,12 +540,18 @@
                       :placeholder="trans('Time for your questionnaire!')"
                   />
                 </div>
+
+                <div id="notification-persistence-note" class="p-2.5 bg-blue-50 border border-blue-200 rounded text-xs text-blue-800 leading-relaxed">
+                  {{ trans('Note: Notifications do not disappear automatically once the current questionnaire is not available anymore.') }}
+                </div>
               </div>
 
               <!-- Data Donation Settings: single questionnaires only. -->
-              <div v-if="formData.type === 'single'" id="data-donation-settings" class="space-y-3 p-4 bg-purple-50 rounded-lg border border-purple-200">
+              <div v-if="formData.type === 'single'" id="data-donation-settings" class="space-y-3 p-4 bg-blue-50 rounded-lg border border-blue-200">
                 <h4 class="text-sm font-medium text-gray-900">{{ trans('Data Donation Settings') }}</h4>
-                <p class="text-xs text-gray-600">{{ trans('Mark this questionnaire as a data donation questionnaire for device statistics collection. Only one questionnaire per project can be marked for each platform.') }}</p>
+                <div id="data-donation-help" class="p-3 bg-blue-100 border-l-4 border-blue-500 rounded text-sm text-blue-900 leading-relaxed">
+                  {{ trans('Data donations in MART are designed to be as unintrusive as possible. Hence, they only show directly after another questionnaire (either single or repeating) with an optional minimum break in-between. Only one questionnaire per project can be marked for each platform.') }}
+                </div>
 
                 <div class="space-y-2">
                   <div class="flex items-center">
@@ -552,7 +560,7 @@
                         type="radio"
                         id="data_donation_none"
                         value="none"
-                        class="h-4 w-4 text-purple-500 focus:ring-purple-400 border-gray-300"
+                        class="h-4 w-4 text-blue-500 focus:ring-blue-400 border-gray-300"
                     />
                     <label for="data_donation_none" class="ml-2 block text-sm text-gray-700">
                       {{ trans('Not a data donation questionnaire') }}
@@ -565,7 +573,7 @@
                         type="radio"
                         id="data_donation_ios"
                         value="ios"
-                        class="h-4 w-4 text-purple-500 focus:ring-purple-400 border-gray-300"
+                        class="h-4 w-4 text-blue-500 focus:ring-blue-400 border-gray-300"
                     />
                     <label for="data_donation_ios" class="ml-2 block text-sm text-gray-700">
                       <span class="inline-flex items-center">
@@ -581,7 +589,7 @@
                         type="radio"
                         id="data_donation_android"
                         value="android"
-                        class="h-4 w-4 text-purple-500 focus:ring-purple-400 border-gray-300"
+                        class="h-4 w-4 text-blue-500 focus:ring-blue-400 border-gray-300"
                     />
                     <label for="data_donation_android" class="ml-2 block text-sm text-gray-700">
                       <span class="inline-flex items-center">
@@ -603,7 +611,7 @@
                       id="data-donation-break"
                       min="0"
                       step="any"
-                      class="mt-1 block w-48 px-3 py-2 text-sm border border-gray-300 rounded-md shadow-xs focus:ring-purple-500 focus:border-purple-500"
+                      class="mt-1 block w-48 px-3 py-2 text-sm border border-gray-300 rounded-md shadow-xs focus:ring-blue-500 focus:border-blue-500"
                   />
                   <p class="mt-1 text-xs text-gray-500">{{ trans('How long a participant waits after a data donation before the next one. It applies to both platforms. Leave empty for no break.') }}</p>
                 </div>
@@ -612,8 +620,8 @@
                      Sits inside the donation block so it appears right where
                      the user just toggled, making clear *why* the scheduling
                      fields above disappeared. -->
-                <div v-if="dataDonationType !== 'none'" id="data-donation-note" class="mt-2 p-2.5 bg-purple-100 rounded text-xs text-purple-800 leading-relaxed">
-                  {{ trans('The app shows a data donation questionnaire after a regular single or repeating questionnaire. Type, scheduling and login-relative options above don\'t apply and are hidden.') }}
+                <div v-if="dataDonationType !== 'none'" id="data-donation-note" class="mt-2 p-2.5 bg-blue-100 rounded text-xs text-blue-800 leading-relaxed">
+                  {{ trans('Type, scheduling and login-relative options above don\'t apply and are hidden.') }}
                 </div>
               </div>
             </div>
@@ -1389,12 +1397,16 @@
                           type="checkbox"
                           :id="'use-jump-' + index"
                           v-model="question.useJump"
-                          class="h-4 w-4 text-purple-600 focus:ring-purple-400 border-gray-300 rounded"
+                          :disabled="!question.useJump && maxJumpOver(index) < 1"
+                          class="h-4 w-4 text-purple-600 focus:ring-purple-400 border-gray-300 rounded disabled:opacity-50"
                       />
                       <label :for="'use-jump-' + index" class="ml-2 block text-sm font-medium text-purple-900">
                         {{ trans('Use as a filter') }}
                       </label>
                     </div>
+                    <p v-if="!question.useJump && maxJumpOver(index) < 1" :id="'jump-unavailable-' + index" class="ml-6 text-xs text-purple-700">
+                      {{ trans('Only an item with at least two items after it can be used as a filter: a jump must leave at least one item after it.') }}
+                    </p>
 
                     <!-- Conditional Jump Settings -->
                     <div v-if="question.useJump" class="ml-6 space-y-3">
@@ -1422,13 +1434,16 @@
                             v-model.number="question.jumpOver"
                             :class="itemErrorBorder(index, 'jumpOver')"
                             min="1"
+                            :max="Math.max(maxJumpOver(index), 1)"
                             step="1"
                             class="mt-1 block w-full px-3 py-2 border border-purple-300 rounded-md shadow-xs focus:ring-purple-500 focus:border-purple-500"
                             :placeholder="trans('e.g., 1')"
                         />
                         <p v-if="!isWholeNumber(question.jumpOver)" class="mt-1 text-xs text-red-600">{{ trans('Enter a whole number.') }}</p>
+                        <p v-if="jumpSkipsEverything(question, index)" :id="'jump-too-far-' + index" class="mt-1 text-xs text-red-600">{{ trans('A jump must leave at least one item after it.') }}</p>
                         <p class="mt-1 text-xs text-purple-700">
                           {{ trans('Number of items to skip when condition is met.') }}
+                          <template v-if="maxJumpOver(index) >= 1">{{ trans('At most :max, so that at least one item remains after the jump.').replace(':max', maxJumpOver(index)) }}</template>
                         </p>
                       </div>
                     </div>
@@ -2299,6 +2314,22 @@ export default {
       return !!question.useJump && (question.type === 'radio' || question.type === 'checkbox');
     },
 
+    // The most items the jump of the item at this place may skip: at least
+    // one item must remain after it, or the app shows an empty page.
+    maxJumpOver(index) {
+      return this.formData.questions.length - index - 2;
+    },
+
+    // Whether the jump of the item at this place skips every remaining item.
+    jumpSkipsEverything(question, index) {
+      const count = question.jumpOver;
+      if (!this.savesJump(question) || count === '' || count === null || count === undefined || !this.isWholeNumber(count)) {
+        return false;
+      }
+
+      return Number(count) > this.maxJumpOver(index);
+    },
+
     // The randomization groups whose questions are not next to each other.
     splitRandomizationGroups(questions) {
       const places = {};
@@ -2629,7 +2660,7 @@ export default {
         wholeNumber('daily_interval_duration', 'Interval duration (hours)');
         wholeNumber('min_break_between', 'Minimum Break Between Questionnaires (minutes)');
         wholeNumber('max_daily_submits', 'Maximum Submissions per Day');
-        wholeNumber('max_total_submits', 'Submission Opportunities per Participant');
+        wholeNumber('max_total_submits', 'Questionnaire Opportunities per Participant');
         if (!this.isEditMode && this.numberOfIntervals > 0 && this.formData.max_daily_submits > this.numberOfIntervals) {
           add('max_daily_submits', `${this.trans('Maximum Submissions per Day')}: ${this.trans('Cannot exceed number of intervals')} (${this.numberOfIntervals})`);
         }
@@ -2727,6 +2758,9 @@ export default {
       if (this.savesJump(question)) {
         wholeNumber('jumpCondition', question.jumpCondition, 'Jump Condition (answer value)');
         wholeNumber('jumpOver', question.jumpOver, 'Jump Over (number of items)');
+        if (this.jumpSkipsEverything(question, index)) {
+          add('jumpOver', this.trans('A jump must leave at least one item after it.'));
+        }
       }
 
       if (question.randomizationMode === 'group' &&

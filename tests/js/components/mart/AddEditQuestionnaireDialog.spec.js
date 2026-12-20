@@ -911,6 +911,46 @@ describe('AddEditQuestionnaireDialog questions', () => {
 
       expect(question.jumpCondition).toBe(2);
     });
+
+    const jumpTooFar = 'Item 1: A jump must leave at least one item after it.';
+
+    // The first item is a filter followed by itemCount - 1 more items.
+    function dialogWithFilter(jumpOver, itemCount) {
+      const wrapper = mountedWithQuestion({ type: 'radio', answers: ['Yes', 'No'], useJump: true, jumpCondition: 1, jumpOver });
+      for (let i = 1; i < itemCount; i++) wrapper.vm.addQuestion();
+
+      return wrapper;
+    }
+
+    it('accepts a jump over all remaining items but one', () => {
+      expect(dialogWithFilter(2, 4).vm.validationErrors).not.toContain(jumpTooFar);
+    });
+
+    it('refuses a jump over all remaining items', () => {
+      expect(dialogWithFilter(3, 4).vm.validationErrors).toContain(jumpTooFar);
+    });
+
+    it('refuses a jump that became too long when a later item was removed', async () => {
+      const wrapper = dialogWithFilter(2, 4);
+      wrapper.vm.formData.questions.pop();
+
+      expect(wrapper.vm.validationErrors).toContain(jumpTooFar);
+    });
+
+    it('limits the jump input to the items that can be skipped', async () => {
+      const wrapper = dialogWithFilter(1, 4);
+      await wrapper.vm.$nextTick();
+
+      expect(wrapper.find('input[min="1"][max="2"]').exists()).toBe(true);
+    });
+
+    it('does not offer the filter on the second to last item', async () => {
+      const wrapper = dialogWithFilter(1, 3);
+      Object.assign(wrapper.vm.formData.questions[1], { type: 'radio', answers: ['Yes', 'No'], useJump: false });
+      await wrapper.vm.$nextTick();
+
+      expect(wrapper.find('#use-jump-1').attributes('disabled')).toBeDefined();
+    });
   });
 
   function mountedWithQuestion(fields) {
@@ -1287,11 +1327,17 @@ describe('AddEditQuestionnaireDialog data donation questionnaire settings', () =
       expect(wrapper.find('#donation-progress-notifications-note').exists()).toBe(false);
     });
 
-    it('says the app shows a data donation questionnaire after a regular one', async () => {
+    it('says the scheduling options do not apply to a data donation questionnaire', async () => {
       const wrapper = mountedDialog();
       await wrapper.find('#data_donation_android').setValue();
 
-      expect(wrapper.find('#data-donation-note').text()).toContain('after a regular single or repeating questionnaire');
+      expect(wrapper.find('#data-donation-note').text()).toContain('options above don\'t apply and are hidden');
+    });
+
+    it('explains when data donations show in a highlighted box', () => {
+      const wrapper = mountedDialog();
+
+      expect(wrapper.find('#data-donation-help').text()).toContain('they only show directly after another questionnaire');
     });
   });
 
@@ -2209,7 +2255,7 @@ describe('AddEditQuestionnaireDialog form layout and validation', () => {
       const wrapper = repeatingDialog();
       wrapper.vm.formData.max_total_submits = 10.5;
 
-      expect(wrapper.vm.validationErrors).toContain('Submission Opportunities per Participant: Enter a whole number.');
+      expect(wrapper.vm.validationErrors).toContain('Questionnaire Opportunities per Participant: Enter a whole number.');
     });
 
     it('refuses a decimal minimum break', async () => {

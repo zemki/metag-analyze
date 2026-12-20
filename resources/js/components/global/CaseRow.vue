@@ -37,6 +37,14 @@
         <span style="font-variant-numeric: tabular-nums;">
           {{ trans('Created :date', { date: formattedDate }) }}
         </span>
+        <template v-if="capabilities.isMartProject">
+          <span data-test="first-login" style="font-variant-numeric: tabular-nums;">
+            {{ trans('First login: :date', { date: firstLogin || trans('Not logged in yet') }) }}
+          </span>
+          <span data-test="planned-end" style="font-variant-numeric: tabular-nums;">
+            {{ trans('Planned end: :date', { date: plannedEnd || '—' }) }}
+          </span>
+        </template>
       </div>
     </div>
 
@@ -199,6 +207,24 @@ const formattedDate = computed(() => {
   const dd = String(d.getDate()).padStart(2, '0');
   const mm = String(d.getMonth() + 1).padStart(2, '0');
   return `${dd}.${mm}.${d.getFullYear()}`;
+});
+
+const pad = (n) => String(n).padStart(2, '0');
+
+// DD.MM.YYYY HH:MM in the browser's time zone, like the creation date.
+const firstLogin = computed(() => {
+  const raw = props.caseItem.first_login_at;
+  if (!raw) return '';
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return raw;
+  return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+});
+
+// The server sends the planned end as "YYYY-MM-DD HH:MM" without a time zone;
+// it is shown as written, not shifted.
+const plannedEnd = computed(() => {
+  const match = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2})/.exec(props.caseItem.planned_end || '');
+  return match ? `${match[3]}.${match[2]}.${match[1]} ${match[4]}` : '';
 });
 
 function onRowClick() {

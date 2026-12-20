@@ -10,7 +10,11 @@
                     <div class="flex-shrink-0">
                         <a class="flex items-center justify-center text-white align-middle hover:text-gray-200"
                            href="{{url('/')}}" title="{{ __('Home button') }}">
-                            <img class="w-auto h-10" src="{{config('utilities.base64logo')}}" alt="{{ __('MeSort Logo') }}">
+                            @if($martLogo ?? false)
+                                <img class="w-auto h-10" src="{{ asset('images/mart.svg') }}" alt="{{ __('MART Logo') }}">
+                            @else
+                                <img class="w-auto h-10" src="{{config('utilities.base64logo')}}" alt="{{ __('MeSort Logo') }}">
+                            @endif
                             <p class="px-3 py-2 text-sm font-medium text-gray-200 rounded-md hover:text-white">{{ __('Home') }}</p>
                         </a>
                     </div>

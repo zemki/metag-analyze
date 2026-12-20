@@ -139,6 +139,34 @@ describe('ProjectCasesView project ID', () => {
   });
 });
 
+// The project password sits next to the project ID, for MART projects only.
+describe('ProjectCasesView project password', () => {
+  beforeEach(() => {
+    window.axios = { get: jest.fn(() => new Promise(() => {})) };
+  });
+
+  const password = (projectInputs, projectPassword) => shallowMount(ProjectCasesView, {
+    props: { project: { id: 42, name: 'Study', description: 'A study' }, projectInputs, projectPassword },
+  }).find('[data-test="project-password"]');
+
+  it('shows the project password on a MART project', () => {
+    expect(password(JSON.stringify([{ type: 'mart' }]), 'Spring-Study').text()).toBe('Spring-Study');
+  });
+
+  it('shows no project password on a MeTag project', () => {
+    expect(password(JSON.stringify([{ name: 'Mood', type: 'text' }]), 'Spring-Study').exists()).toBe(false);
+  });
+
+  it('follows a password saved in Project Settings', async () => {
+    const wrapper = shallowMount(ProjectCasesView, {
+      props: { project: { id: 42, name: 'Study', description: 'A study' }, projectInputs: JSON.stringify([{ type: 'mart' }]), projectPassword: 'Old' },
+    });
+    wrapper.vm.handleProjectUpdate({ inputs: JSON.stringify([{ type: 'mart', projectOptions: { projectPassword: ' New ' } }]) });
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find('[data-test="project-password"]').text()).toBe('New');
+  });
+});
+
 describe('ProjectCasesView header', () => {
   beforeEach(() => {
     window.axios = { get: jest.fn(() => new Promise(() => {})) };

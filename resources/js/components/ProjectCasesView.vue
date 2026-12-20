@@ -8,11 +8,17 @@
           <div>
             <h1 class="text-2xl font-bold text-gray-900">{{ localProject.name }}</h1>
             <p class="text-sm text-gray-600 mt-1">{{ localProject.description }}</p>
-            <!-- Participants type this ID into the MART app to log in -->
-            <p v-if="isMartProject" class="inline-flex items-center gap-2 mt-2 px-3 py-1.5 rounded-md bg-yellow-100 border border-yellow-300 text-base text-yellow-900">
-              {{ trans('Project ID:') }}
-              <span data-test="project-id" class="font-mono text-lg font-bold">{{ localProject.id }}</span>
-            </p>
+            <!-- Participants type this ID and the project password into the MART app to log in -->
+            <div v-if="isMartProject" class="flex flex-wrap items-center gap-3 mt-2">
+              <p class="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-yellow-100 border border-yellow-300 text-base text-yellow-900">
+                {{ trans('Project ID:') }}
+                <span data-test="project-id" class="font-mono text-lg font-bold">{{ localProject.id }}</span>
+              </p>
+              <p v-if="shownPassword" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-yellow-100 border border-yellow-300 text-base text-yellow-900">
+                {{ trans('Project Password:') }}
+                <span data-test="project-password" class="font-mono text-lg font-bold">{{ shownPassword }}</span>
+              </p>
+            </div>
           </div>
         </div>
 
@@ -180,6 +186,7 @@
           <!-- Sort field -->
           <select v-model="sortBy" @change="loadCases" :style="selectStyle">
             <option value="created_at">{{ trans('Sort: Created') }}</option>
+            <option v-if="isMartProject" value="first_login_at">{{ trans('Sort: First login') }}</option>
             <option value="name">{{ trans('Sort: Name') }}</option>
             <option value="user_id">{{ trans('Sort: User') }}</option>
             <option value="entries_count">{{ trans('Sort: Entries') }}</option>
@@ -663,6 +670,11 @@ export default {
     ownerEmail: {
       type: String,
       default: ''
+    },
+    // The MART project password; the server sends it for MART projects only.
+    projectPassword: {
+      type: String,
+      default: ''
     }
   },
   data() {
@@ -688,6 +700,8 @@ export default {
 
       // Local project data (mutable copy of prop)
       localProject: { ...this.project },
+      // Follows a password change saved in Project Settings.
+      shownPassword: this.projectPassword,
 
       // Cases data
       cases: [],
@@ -845,8 +859,24 @@ export default {
       // Update the local project object with the new data
       Object.assign(this.localProject, updatedProject);
 
+      if (this.isMartProject) {
+        this.shownPassword = this.passwordIn(updatedProject.inputs) ?? this.shownPassword;
+      }
+
       // Optionally close the modal after successful save
       // this.showProjectSettings = false;
+    },
+
+    /** The project password in a saved `inputs` value (JSON text or array), or null when it has none. */
+    passwordIn(inputs) {
+      try {
+        const list = typeof inputs === 'string' ? JSON.parse(inputs) : inputs;
+        const mart = Array.isArray(list) ? list.find((input) => input?.type === 'mart') : null;
+        const password = mart?.projectOptions?.projectPassword;
+        return typeof password === 'string' ? password.trim() : null;
+      } catch {
+        return null;
+      }
     },
 
     async saveProjectChanges(closeAfterSave = false) {
