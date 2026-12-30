@@ -140,11 +140,11 @@ class ScaleResource extends JsonResource
                 // Upload question types. DB stores `photo` / `audio` / `video`;
                 // the mobile API contract (martTypes.ts) expects
                 // `photoUpload` / `audioUpload` / `videoUpload`, each with its
-                // own optional options block. We pass any saved
-                // `*UploadOptions` config through; if none is set the mobile
-                // app uses its own defaults per the contract.
-                // The app reads a missing allowFileSelection as false; gallery
-                // selection is on unless the question turns it off.
+                // own optional options block. Without one the mobile app uses
+                // its own defaults per the contract.
+                // The app reads a missing allowFileSelection as false; on a
+                // photo, gallery selection is on unless the question turns it
+                // off.
                 case 'photo':
                     $photoOptions = is_array($config['photoUploadOptions'] ?? null) ? $config['photoUploadOptions'] : [];
                     $scaleOptions = [
@@ -155,15 +155,17 @@ class ScaleResource extends JsonResource
 
                 case 'audio':
                     $scaleOptions = ['type' => 'audioUpload'];
-                    if (! empty($config['audioUploadOptions']) && is_array($config['audioUploadOptions'])) {
-                        $scaleOptions['audioUploadOptions'] = $config['audioUploadOptions'];
+                    $audioUploadOptions = $this->mediaUploadOptions($config['audioUploadOptions'] ?? [], 'maxAudioLength');
+                    if ($audioUploadOptions) {
+                        $scaleOptions['audioUploadOptions'] = $audioUploadOptions;
                     }
                     break;
 
                 case 'video':
                     $scaleOptions = ['type' => 'videoUpload'];
-                    if (! empty($config['videoUploadOptions']) && is_array($config['videoUploadOptions'])) {
-                        $scaleOptions['videoUploadOptions'] = $config['videoUploadOptions'];
+                    $videoUploadOptions = $this->mediaUploadOptions($config['videoUploadOptions'] ?? [], 'maxVideoLength');
+                    if ($videoUploadOptions) {
+                        $scaleOptions['videoUploadOptions'] = $videoUploadOptions;
                     }
                     break;
 
@@ -360,6 +362,38 @@ class ScaleResource extends JsonResource
         }
 
         return $type;
+    }
+
+    /**
+     * An audio or video question's options: the gallery setting as a boolean,
+     * the size (MB) and the length (seconds) as numbers. Other keys are kept
+     * as saved. Keys without a value are left out.
+     */
+    private function mediaUploadOptions($options, string $lengthKey): array
+    {
+        if (! is_array($options)) {
+            return [];
+        }
+
+        $mediaUploadOptions = [];
+        if (isset($options['allowFileSelection'])) {
+            $mediaUploadOptions['allowFileSelection'] = (bool) $options['allowFileSelection'];
+        }
+        $maxFileSize = $options['maxFileSize'] ?? null;
+        if (! is_bool($maxFileSize) && is_numeric($maxFileSize)) {
+            $size = $maxFileSize + 0;
+            if ($size >= 1) {
+                $mediaUploadOptions['maxFileSize'] = min($size, MartFile::MAX_FILE_SIZE / 1024 / 1024);
+            }
+        }
+        $maxLength = $options[$lengthKey] ?? null;
+        if (! is_bool($maxLength) && filter_var($maxLength, FILTER_VALIDATE_INT) !== false && (int) $maxLength >= 1) {
+            $mediaUploadOptions[$lengthKey] = (int) $maxLength;
+        }
+
+        $others = array_diff_key($options, array_flip(['allowFileSelection', 'maxFileSize', $lengthKey]));
+
+        return $mediaUploadOptions + array_filter($others, fn ($value) => $value !== null && $value !== '');
     }
 
     /**

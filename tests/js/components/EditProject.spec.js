@@ -197,6 +197,58 @@ describe('EditProject project password', () => {
   });
 });
 
+describe('EditProject app language', () => {
+  const languageField = (wrapper) => wrapper.find('select#mart-language');
+
+  beforeEach(() => {
+    window.axios = { patch: jest.fn().mockResolvedValue({ data: 'Project updated' }) };
+  });
+
+  it('shows the app language field on a MART project', () => {
+    expect(languageField(mountWith(martInputs({}))).exists()).toBe(true);
+  });
+
+  it('shows no app language field on a MeTag project', () => {
+    expect(languageField(mountWith(metagInputs)).exists()).toBe(false);
+  });
+
+  it.each(['de', 'en', 'es'])('loads the stored app language %s', (language) => {
+    expect(languageField(mountWith(martInputs({ language }))).element.value).toBe(language);
+  });
+
+  it('leaves the app language unset on a project without one', () => {
+    expect(languageField(mountWith(martInputs({}))).element.value).toBe('');
+  });
+
+  it('loads an unsupported stored app language as unset', () => {
+    expect(languageField(mountWith(martInputs({ language: 'fr' }))).element.value).toBe('');
+  });
+
+  it('saves the chosen app language', async () => {
+    const wrapper = mountWith(martInputs({}));
+    await languageField(wrapper).setValue('en');
+
+    expect((await savedProjectOptions(wrapper)).language).toBe('en');
+  });
+
+  it('removes the app language when switched back to unset', async () => {
+    const wrapper = mountWith(martInputs({ language: 'de' }));
+    await languageField(wrapper).setValue('');
+
+    expect(await savedProjectOptions(wrapper)).not.toHaveProperty('language');
+  });
+
+  it('loads back the app language it saved', async () => {
+    const wrapper = mountWith(martInputs({}));
+    await languageField(wrapper).setValue('es');
+    await wrapper.vm.save();
+
+    const reopened = mountWith(window.axios.patch.mock.calls[0][1].inputs);
+
+    expect(languageField(reopened).element.value).toBe('es');
+  });
+});
+
 describe('EditProject device infos', () => {
   beforeEach(() => {
     window.axios = { patch: jest.fn().mockResolvedValue({ data: 'Project updated' }) };

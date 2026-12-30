@@ -1285,10 +1285,14 @@
                         <input
                             type="number"
                             v-model.number="question.config.audioUploadOptions.maxFileSize"
+                            step="any"
+                            :class="itemErrorBorder(index, 'maxFileSize')"
                             min="1"
+                            :max="maxFileSizeMb"
                             class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-xs focus:ring-blue-500 focus:border-blue-500"
                             :placeholder="trans('e.g., 10')"
                         />
+                        <p v-if="mediaFileSizeInvalid(question.config.audioUploadOptions.maxFileSize)" class="mt-1 text-xs text-red-600">{{ trans('An audio upload maximum file size must be between 1 and :limit MB.').replace(':limit', maxFileSizeMb) }}</p>
                       </div>
                       <div>
                         <label class="block text-sm font-medium text-gray-700">{{ trans('Max audio length (seconds, optional)') }}</label>
@@ -1302,6 +1306,7 @@
                             :placeholder="trans('e.g., 60')"
                         />
                     <p v-if="!isWholeNumber(question.config.audioUploadOptions.maxAudioLength)" class="mt-1 text-xs text-red-600">{{ trans('Enter a whole number.') }}</p>
+                    <p v-if="mediaLengthTooShort(question.config.audioUploadOptions.maxAudioLength)" class="mt-1 text-xs text-red-600">{{ trans('Maximum audio length must be at least 1 second.') }}</p>
                       </div>
                     </div>
                   </div>
@@ -1334,16 +1339,21 @@
                             :placeholder="trans('e.g., 30')"
                         />
                     <p v-if="!isWholeNumber(question.config.videoUploadOptions.maxVideoLength)" class="mt-1 text-xs text-red-600">{{ trans('Enter a whole number.') }}</p>
+                    <p v-if="mediaLengthTooShort(question.config.videoUploadOptions.maxVideoLength)" class="mt-1 text-xs text-red-600">{{ trans('Maximum video length must be at least 1 second.') }}</p>
                       </div>
                       <div>
                         <label class="block text-sm font-medium text-gray-700">{{ trans('Max file size (MB, optional)') }}</label>
                         <input
                             type="number"
                             v-model.number="question.config.videoUploadOptions.maxFileSize"
+                            step="any"
+                            :class="itemErrorBorder(index, 'maxFileSize')"
                             min="1"
+                            :max="maxFileSizeMb"
                             class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-xs focus:ring-blue-500 focus:border-blue-500"
                             :placeholder="trans('e.g., 50')"
                         />
+                        <p v-if="mediaFileSizeInvalid(question.config.videoUploadOptions.maxFileSize)" class="mt-1 text-xs text-red-600">{{ trans('A video upload maximum file size must be between 1 and :limit MB.').replace(':limit', maxFileSizeMb) }}</p>
                       </div>
                     </div>
                   </div>
@@ -2228,6 +2238,25 @@ export default {
       return ALL_FILE_UPLOAD_FORMATS.filter(format => (formats || []).includes(format));
     },
 
+    // Audio and video limits are optional: an empty one is left out.
+    savedMediaUploadOptions(options, lengthKey) {
+      const saved = { allowFileSelection: !!options.allowFileSelection };
+      for (const key of ['maxFileSize', lengthKey]) {
+        if (!this.isBlank(options[key])) saved[key] = Number(options[key]);
+      }
+
+      return saved;
+    },
+
+    mediaFileSizeInvalid(size) {
+      return !this.isBlank(size) && !(Number(size) >= 1 && Number(size) <= MAX_FILE_SIZE_MB);
+    },
+
+    // A length that isn't a whole number has its own message.
+    mediaLengthTooShort(length) {
+      return !this.isBlank(length) && this.isWholeNumber(length) && Number(length) < 1;
+    },
+
     // Without a size and a format the app takes any file. When the server
     // refuses it, the app stops the whole submit with a message that is
     // usually off screen.
@@ -2462,17 +2491,9 @@ export default {
               quality: q.config.photoUploadOptions.quality ?? null,
             };
           } else if (q.type === 'audioUpload') {
-            config.audioUploadOptions = {
-              allowFileSelection: !!q.config.audioUploadOptions.allowFileSelection,
-              maxFileSize: q.config.audioUploadOptions.maxFileSize ?? null,
-              maxAudioLength: q.config.audioUploadOptions.maxAudioLength ?? null,
-            };
+            config.audioUploadOptions = this.savedMediaUploadOptions(q.config.audioUploadOptions, 'maxAudioLength');
           } else if (q.type === 'videoUpload') {
-            config.videoUploadOptions = {
-              allowFileSelection: !!q.config.videoUploadOptions.allowFileSelection,
-              maxVideoLength: q.config.videoUploadOptions.maxVideoLength ?? null,
-              maxFileSize: q.config.videoUploadOptions.maxFileSize ?? null,
-            };
+            config.videoUploadOptions = this.savedMediaUploadOptions(q.config.videoUploadOptions, 'maxVideoLength');
           } else if (q.type === 'fileUpload') {
             // ScaleResource sends both as fileUploadOptions, without the
             // fileType from martTypes.ts, which the app never reads.
@@ -2749,10 +2770,24 @@ export default {
         wholeNumber('quality', config.photoUploadOptions?.quality, 'Quality (optional)');
       }
       if (question.type === 'audioUpload') {
-        wholeNumber('maxAudioLength', config.audioUploadOptions?.maxAudioLength, 'Max audio length (seconds, optional)');
+        const options = config.audioUploadOptions;
+        wholeNumber('maxAudioLength', options?.maxAudioLength, 'Max audio length (seconds, optional)');
+        if (this.mediaLengthTooShort(options?.maxAudioLength)) {
+          add('maxAudioLength', this.trans('Maximum audio length must be at least 1 second.'));
+        }
+        if (this.mediaFileSizeInvalid(options?.maxFileSize)) {
+          add('maxFileSize', this.trans('An audio upload maximum file size must be between 1 and :limit MB.').replace(':limit', MAX_FILE_SIZE_MB));
+        }
       }
       if (question.type === 'videoUpload') {
-        wholeNumber('maxVideoLength', config.videoUploadOptions?.maxVideoLength, 'Max video length (seconds, optional)');
+        const options = config.videoUploadOptions;
+        wholeNumber('maxVideoLength', options?.maxVideoLength, 'Max video length (seconds, optional)');
+        if (this.mediaLengthTooShort(options?.maxVideoLength)) {
+          add('maxVideoLength', this.trans('Maximum video length must be at least 1 second.'));
+        }
+        if (this.mediaFileSizeInvalid(options?.maxFileSize)) {
+          add('maxFileSize', this.trans('A video upload maximum file size must be between 1 and :limit MB.').replace(':limit', MAX_FILE_SIZE_MB));
+        }
       }
 
       if (this.savesJump(question)) {
@@ -2771,10 +2806,14 @@ export default {
       return issues;
     },
 
+    isBlank(value) {
+      return value === '' || value === null || value === undefined;
+    },
+
     // Empty counts as whole: an empty count field is optional. A saved value
     // can come back as a string of digits.
     isWholeNumber(value) {
-      if (value === '' || value === null || value === undefined) return true;
+      if (this.isBlank(value)) return true;
       if (typeof value === 'string') return /^\s*-?\d+\s*$/.test(value);
 
       return Number.isInteger(value);

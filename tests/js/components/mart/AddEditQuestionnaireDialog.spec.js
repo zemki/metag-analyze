@@ -413,6 +413,105 @@ describe('AddEditQuestionnaireDialog questions', () => {
     });
   });
 
+  describe.each([
+    ['audioUpload', 'audio', 'audioUploadOptions', 'maxAudioLength', 'An audio upload', 'Maximum audio length'],
+    ['videoUpload', 'video', 'videoUploadOptions', 'maxVideoLength', 'A video upload', 'Maximum video length'],
+  ])('%s limits', (type, storedType, key, lengthKey, sizeSubject, lengthSubject) => {
+    const sizeMessage = `Item 1: ${sizeSubject} maximum file size must be between 1 and 50 MB.`;
+    const lengthMessage = `Item 1: ${lengthSubject} must be at least 1 second.`;
+
+    function uploadQuestion(options) {
+      return { type, config: { [key]: options } };
+    }
+
+    function issuesFor(options) {
+      return AddEditQuestionnaireDialog.computed.validationErrors.call(dialogWith([formQuestion(uploadQuestion(options))]))
+        .filter(message => message.startsWith('Item 1'));
+    }
+
+    it('saves set limits as numbers', async () => {
+      const saved = await savedQuestion(uploadQuestion({ allowFileSelection: true, maxFileSize: '2.5', [lengthKey]: '60' }));
+
+      expect(saved.config).toEqual({ [key]: { allowFileSelection: true, maxFileSize: 2.5, [lengthKey]: 60 } });
+    });
+
+    it('leaves out unset limits', async () => {
+      const saved = await savedQuestion(uploadQuestion({ allowFileSelection: false, maxFileSize: '', [lengthKey]: null }));
+
+      expect(saved.config).toEqual({ [key]: { allowFileSelection: false } });
+    });
+
+    it('saves only the gallery setting when another type is switched to it', async () => {
+      const saved = await savedAfterLoading({ type: 'text', config: {} }, question => {
+        question.type = type;
+      });
+
+      expect(saved.config).toEqual({ [key]: { allowFileSelection: false } });
+    });
+
+    it('keeps its options when opened and saved', async () => {
+      const config = { [key]: { allowFileSelection: true, maxFileSize: 10, [lengthKey]: 30 } };
+
+      const saved = await savedAfterLoading({ type: storedType, config });
+
+      expect(saved.config).toEqual(config);
+    });
+
+    it('opens options saved as null and saves them without the limits', async () => {
+      const config = { [key]: { allowFileSelection: true, maxFileSize: null, [lengthKey]: null } };
+
+      const saved = await savedAfterLoading({ type: storedType, config });
+
+      expect(saved.config).toEqual({ [key]: { allowFileSelection: true } });
+    });
+
+    it('drops a limit that is cleared', async () => {
+      const config = { [key]: { allowFileSelection: true, maxFileSize: 10, [lengthKey]: 30 } };
+
+      const saved = await savedAfterLoading({ type: storedType, config }, question => {
+        question.config[key].maxFileSize = '';
+        question.config[key][lengthKey] = '';
+      });
+
+      expect(saved.config).toEqual({ [key]: { allowFileSelection: true } });
+    });
+
+    it.each([0, 51])('refuses a file size of %s MB', size => {
+      expect(issuesFor({ maxFileSize: size })).toEqual([sizeMessage]);
+    });
+
+    it.each([0, -1])('refuses a length of %s seconds', length => {
+      expect(issuesFor({ [lengthKey]: length })).toEqual([lengthMessage]);
+    });
+
+    it.each([1, 2.5, 50])('takes a file size of %s MB', size => {
+      expect(issuesFor({ maxFileSize: size })).toEqual([]);
+    });
+
+    it.each([1, 60])('takes a length of %s seconds', length => {
+      expect(issuesFor({ [lengthKey]: length })).toEqual([]);
+    });
+
+    it('takes blank limits', () => {
+      expect(issuesFor({ maxFileSize: '', [lengthKey]: null })).toEqual([]);
+    });
+
+    it('shows the errors under the inputs', async () => {
+      const wrapper = mount(AddEditQuestionnaireDialog, {
+        props: { projectId: 1, nextQuestionnaireId: 1 },
+        global: { stubs: { SchedulePreview: true } },
+      });
+      wrapper.vm.addQuestion();
+      wrapper.vm.formData.questions[0].type = type;
+      Object.assign(wrapper.vm.formData.questions[0].config[key], { maxFileSize: 51, [lengthKey]: 0 });
+      await wrapper.vm.$nextTick();
+
+      const errors = wrapper.findAll('p.text-red-600').map(error => error.text());
+
+      expect(errors).toEqual(expect.arrayContaining([sizeMessage, lengthMessage].map(message => message.replace('Item 1: ', ''))));
+    });
+  });
+
   describe('file upload', () => {
     // The extensions whose real files MartFileUploadTest uploads. No .svg: an
     // inline SVG can run script on our origin.

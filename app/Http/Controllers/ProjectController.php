@@ -318,6 +318,7 @@ class ProjectController extends Controller
             'endTime' => self::NULLABLE,
             // What participants enter in the app after the project ID.
             'projectPassword' => [\Illuminate\Validation\Rule::requiredIf(request()->boolean('isMart')), 'nullable', 'string', 'max:255'],
+            'language' => ['nullable', 'string', \Illuminate\Validation\Rule::in(Project::MART_LANGUAGES)],
         ]);
 
         // Set created_by from authenticated user
@@ -365,6 +366,10 @@ class ProjectController extends Controller
             // Stored under projectOptions to match what ProjectOptionsResource
             // reads and what editproject.vue writes back.
             $projectOptions = ['projectPassword' => trim($attributes['projectPassword'])];
+            // Without a choice the key is left out and the app picks its own.
+            if (! empty($attributes['language'])) {
+                $projectOptions['language'] = $attributes['language'];
+            }
             if (! empty($attributes['startDate'])) {
                 $projectOptions['startDateAndTime'] = [
                     'date' => $attributes['startDate'],
@@ -384,7 +389,7 @@ class ProjectController extends Controller
         }
 
         // Remove MART-specific fields that shouldn't be in the projects table
-        unset($attributes['isMart'], $attributes['startDate'], $attributes['startTime'], $attributes['endDate'], $attributes['endTime'], $attributes['projectPassword']);
+        unset($attributes['isMart'], $attributes['startDate'], $attributes['startTime'], $attributes['endDate'], $attributes['endTime'], $attributes['projectPassword'], $attributes['language']);
 
         // Only update entity_name and use_entity for non-legacy projects
         if (request()->has('entityName') || request()->has('useEntity')) {
@@ -478,6 +483,30 @@ class ProjectController extends Controller
         return $inputs;
     }
 
+    /**
+     * A MART config's app language is one of Project::MART_LANGUAGES or
+     * absent: a blank one is removed, any other value is refused.
+     * Inputs without a MART config pass unchanged.
+     */
+    private function withValidatedMartLanguage(array $inputs): array
+    {
+        foreach ($inputs as $index => $input) {
+            if (($input['type'] ?? null) !== 'mart' || ! is_array($input['projectOptions'] ?? null) || ! array_key_exists('language', $input['projectOptions'])) {
+                continue;
+            }
+            $language = $input['projectOptions']['language'];
+            if ($language === null || $language === '') {
+                unset($inputs[$index]['projectOptions']['language']);
+            } elseif (! is_string($language) || ! in_array($language, Project::MART_LANGUAGES, true)) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'language' => __('App language must be German, English or Spanish.'),
+                ]);
+            }
+        }
+
+        return $inputs;
+    }
+
     protected function syncMedia($media, $project, &$mToSync): void
     {
         if ($media) {
@@ -539,6 +568,7 @@ class ProjectController extends Controller
             }
 
             $decodedAttributes = $this->withTrimmedProjectPassword($decodedAttributes);
+            $decodedAttributes = $this->withValidatedMartLanguage($decodedAttributes);
             // The questionnaire editor owns the data donation break.
             $decodedAttributes = Project::withMartDataDonationBreak($decodedAttributes, $project->martDataDonationBreak());
             $attributes[self::INPUTS] = json_encode($decodedAttributes);

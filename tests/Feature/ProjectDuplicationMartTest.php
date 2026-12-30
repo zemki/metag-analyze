@@ -110,6 +110,36 @@ class ProjectDuplicationMartTest extends TestCase
     }
 
     /** @test */
+    public function duplicating_a_mart_project_keeps_its_app_language()
+    {
+        $user = User::factory()->researcher()->create([
+            'email_verified_at' => now(),
+        ]);
+
+        $originalProject = Project::factory()->create([
+            'created_by' => $user->id,
+            'name' => 'MART Project with App Language',
+            'inputs' => json_encode([[
+                'type' => 'mart',
+                'name' => 'MART Configuration',
+                'answers' => [],
+                'projectOptions' => ['language' => 'es'],
+            ]]),
+        ]);
+        MartProject::firstOrCreate(['main_project_id' => $originalProject->id]);
+
+        $this->actingAs($user)
+            ->get("/projects/{$originalProject->id}/duplicate")
+            ->assertStatus(200);
+
+        $duplicatedProject = Project::where('id', '!=', $originalProject->id)
+            ->where('name', 'MART Project with App Language')
+            ->firstOrFail();
+
+        $this->assertSame('es', json_decode($duplicatedProject->inputs, true)[0]['projectOptions']['language']);
+    }
+
+    /** @test */
     public function duplicating_non_mart_project_does_not_add_mart_configuration()
     {
         $user = User::factory()->researcher()->create([

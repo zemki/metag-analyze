@@ -424,6 +424,22 @@
             />
             <p class="mt-1 text-xs text-gray-500">{{ trans('Participants enter it in the app after the project ID. It is case-sensitive.') }}</p>
           </div>
+
+          <!-- App Language: the MART app's default UI language -->
+          <div>
+            <label for="mart-language" class="block text-sm font-medium text-gray-700">{{ trans('App language') }}</label>
+            <select
+                id="mart-language"
+                v-model="martProject.language"
+                class="mt-1 block w-full border-gray-300 rounded-md shadow-xs focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+            >
+              <option value="">{{ trans('Not set (app default)') }}</option>
+              <option value="de">Deutsch</option>
+              <option value="en">English</option>
+              <option value="es">Español</option>
+            </select>
+            <p class="mt-1 text-xs text-gray-500">{{ trans('Optional default UI language for the MART app. If not set, the app keeps the last language it received from the server, otherwise it uses the device language (or German).') }}</p>
+          </div>
         </div>
 
         <!-- Project Availability Window (optional outer dates for the whole study) -->
@@ -586,6 +602,7 @@ export default {
         endDate: '',
         endTime: '',
         projectPassword: '',
+        language: '',
         response: '',
       },
       isCreatingMartProject: false,
@@ -846,6 +863,9 @@ export default {
           projectPassword: this.martProject.projectPassword.trim(),
           isMart: true,
         };
+        if (this.martProject.language) {
+          formData.language = this.martProject.language;
+        }
 
         const response = await window.axios.post('/projects', formData);
 

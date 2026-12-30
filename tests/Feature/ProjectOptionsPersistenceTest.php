@@ -280,4 +280,202 @@ class ProjectOptionsPersistenceTest extends TestCase
         $this->assertSame(1.5, $options['minBreakBetweenDataDonationQuestionnaires']);
         $this->assertSame(6, $options['minBreakBetweenAndroidStats']);
     }
+
+    private function createMartProjectWith(array $fields): \Illuminate\Testing\TestResponse
+    {
+        return $this->postJson('/projects', [
+            'name' => 'Language Study',
+            'description' => 'created through the UI',
+            'isMart' => true,
+            'projectPassword' => 'study-password',
+            ...$fields,
+        ]);
+    }
+
+    private function createdLanguageStudy(): Project
+    {
+        return Project::where('name', 'Language Study')->firstOrFail();
+    }
+
+    private function updateLanguage(mixed $language): \Illuminate\Testing\TestResponse
+    {
+        return $this->patchJson('/projects/' . $this->project->id, [
+            'name' => $this->project->name,
+            'description' => $this->project->description,
+            'inputs' => json_encode([[
+                'type' => 'mart',
+                'name' => 'MART Configuration',
+                'projectOptions' => ['projectPassword' => 'study-password', 'language' => $language],
+            ]]),
+        ]);
+    }
+
+    /** @test */
+    public function creating_a_mart_project_persists_its_app_language()
+    {
+        $this->createMartProjectWith(['language' => 'en'])->assertCreated();
+
+        $this->assertSame('en', $this->martConfig($this->createdLanguageStudy())['projectOptions']['language']);
+    }
+
+    /** @test */
+    public function the_app_language_chosen_on_creation_is_served()
+    {
+        $this->createMartProjectWith(['language' => 'en'])->assertCreated();
+
+        $this->assertSame('en', $this->structureOptions($this->createdLanguageStudy())['language']);
+    }
+
+    public static function unsetLanguages(): array
+    {
+        return [
+            'omitted' => [[]],
+            'empty string' => [['language' => '']],
+            'null' => [['language' => null]],
+        ];
+    }
+
+    /**
+     * @test
+     *
+     * @dataProvider unsetLanguages
+     */
+    public function a_mart_project_created_without_an_app_language_stores_none(array $fields)
+    {
+        $this->createMartProjectWith($fields)->assertCreated();
+
+        $this->assertArrayNotHasKey('language', $this->martConfig($this->createdLanguageStudy())['projectOptions']);
+    }
+
+    /**
+     * @test
+     *
+     * @dataProvider unsetLanguages
+     */
+    public function a_mart_project_created_without_an_app_language_serves_none(array $fields)
+    {
+        $this->createMartProjectWith($fields)->assertCreated();
+
+        $this->assertArrayNotHasKey('language', $this->structureOptions($this->createdLanguageStudy()));
+    }
+
+    /** @test */
+    public function creating_a_mart_project_refuses_an_unsupported_app_language()
+    {
+        $this->createMartProjectWith(['language' => 'fr'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('language');
+    }
+
+    public static function supportedLanguages(): array
+    {
+        return [['de'], ['en'], ['es']];
+    }
+
+    /**
+     * @test
+     *
+     * @dataProvider supportedLanguages
+     */
+    public function editing_the_app_language_reaches_the_project(string $language)
+    {
+        $this->makeMartProject([]);
+
+        $this->updateLanguage($language)->assertSuccessful();
+
+        $this->assertSame($language, $this->martConfig($this->project)['projectOptions']['language']);
+    }
+
+    /**
+     * @test
+     *
+     * @dataProvider supportedLanguages
+     */
+    public function an_edited_app_language_is_served(string $language)
+    {
+        $this->makeMartProject([]);
+
+        $this->updateLanguage($language)->assertSuccessful();
+
+        $this->assertSame($language, $this->structureOptions($this->project)['language']);
+    }
+
+    public static function blankLanguages(): array
+    {
+        return [
+            'empty string' => [''],
+            'null' => [null],
+        ];
+    }
+
+    /**
+     * @test
+     *
+     * @dataProvider blankLanguages
+     */
+    public function clearing_the_app_language_removes_the_stored_key(?string $blank)
+    {
+        $this->makeMartProject(['language' => 'en']);
+
+        $this->updateLanguage($blank)->assertSuccessful();
+
+        $this->assertArrayNotHasKey('language', $this->martConfig($this->project)['projectOptions']);
+    }
+
+    /**
+     * @test
+     *
+     * @dataProvider blankLanguages
+     */
+    public function a_cleared_app_language_is_not_served(?string $blank)
+    {
+        $this->makeMartProject(['language' => 'en']);
+
+        $this->updateLanguage($blank)->assertSuccessful();
+
+        $this->assertArrayNotHasKey('language', $this->structureOptions($this->project));
+    }
+
+    public static function unsupportedLanguages(): array
+    {
+        return [
+            'unsupported locale' => ['fr'],
+            'whitespace' => [' '],
+            'not a string' => [123],
+        ];
+    }
+
+    /**
+     * @test
+     *
+     * @dataProvider unsupportedLanguages
+     */
+    public function editing_refuses_an_unsupported_app_language(mixed $language)
+    {
+        $this->makeMartProject(['language' => 'en']);
+
+        $this->updateLanguage($language)
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('language');
+    }
+
+    public static function unusableStoredLanguages(): array
+    {
+        return [
+            'unsupported' => ['fr'],
+            'not a string' => [123],
+        ];
+    }
+
+    /**
+     * @test
+     *
+     * @dataProvider unusableStoredLanguages
+     */
+    public function an_unusable_stored_app_language_is_not_served(mixed $stored)
+    {
+        $this->makeMartProject(['language' => $stored]);
+
+        $this->assertArrayNotHasKey('language', $this->structureOptions($this->project));
+    }
 }

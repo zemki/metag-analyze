@@ -53,8 +53,12 @@ class MartReferenceParityTest extends TestCase
         // is used by six items, hence six lines.
         'questionnaires.1.items.34.scale.fileUploadOptions.allowedFormats: Directus [".jpg",".jpeg",".pdf",".svg",".mp4"], MART [".jpg",".jpeg",".pdf",".mp4"]',
         'questionnaires.1.items.35.scale.fileUploadOptions.allowedFormats: Directus [".jpg",".jpeg",".pdf",".svg",".mp4"], MART [".jpg",".jpeg",".pdf",".mp4"]',
+        // Directus scale 504 allows 100 MB, above the server's 50 MB upload
+        // limit (MartFile::MAX_FILE_SIZE), used by two items.
+        'questionnaires.1.items.38.scale.videoUploadOptions.maxFileSize: Directus 100, MART 50',
         'questionnaires.5.items.2.scale.fileUploadOptions.allowedFormats: Directus [".jpg",".jpeg",".pdf",".svg",".mp4"], MART [".jpg",".jpeg",".pdf",".mp4"]',
         'questionnaires.5.items.3.scale.fileUploadOptions.allowedFormats: Directus [".jpg",".jpeg",".pdf",".svg",".mp4"], MART [".jpg",".jpeg",".pdf",".mp4"]',
+        'questionnaires.5.items.6.scale.videoUploadOptions.maxFileSize: Directus 100, MART 50',
         'questionnaires.6.items.6.scale.fileUploadOptions.allowedFormats: Directus [".jpg",".jpeg",".pdf",".svg",".mp4"], MART [".jpg",".jpeg",".pdf",".mp4"]',
         'questionnaires.7.items.5.scale.fileUploadOptions.allowedFormats: Directus [".jpg",".jpeg",".pdf",".svg",".mp4"], MART [".jpg",".jpeg",".pdf",".mp4"]',
     ];

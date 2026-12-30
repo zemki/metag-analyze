@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Mart;
 
 use App\Mart\MartSchedule;
+use App\Project;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class ProjectOptionsResource extends JsonResource
@@ -86,6 +87,7 @@ class ProjectOptionsResource extends JsonResource
                 'projectId' => $this->id,
                 'projectName' => $this->name,
                 'options' => [
+                    ...$this->appLanguage($projectOptions),
                     // Per spec: always emit usable start/end so the mobile never
                     // has to handle null. When the researcher hasn't set anything:
                     // start defaults to "now"; end defaults to ~10 years from now
@@ -153,6 +155,19 @@ class ProjectOptionsResource extends JsonResource
                 ],
             ];
         }
+    }
+
+    /**
+     * The app's default UI language. Sent only when a supported one is stored:
+     * without the key the app picks its own.
+     */
+    private function appLanguage(array $projectOptions): array
+    {
+        $language = $projectOptions['language'] ?? null;
+
+        return is_string($language) && in_array($language, Project::MART_LANGUAGES, true)
+            ? ['language' => $language]
+            : [];
     }
 
     /**

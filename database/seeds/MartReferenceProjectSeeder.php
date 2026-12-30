@@ -3,6 +3,7 @@
 use App\Cases;
 use App\Http\Controllers\MartApiController;
 use App\Mart\MartDeviceInfo;
+use App\Mart\MartFile;
 use App\Mart\MartPage;
 use App\Mart\MartProject;
 use App\Mart\MartQuestion;
@@ -407,21 +408,29 @@ class MartReferenceProjectSeeder extends Seeder
                 ]], $scale)];
 
             case 'audioUpload':
+                // The server refuses uploads over MartFile::MAX_FILE_SIZE (50 MB),
+                // so the editor and seeded questions cap maxFileSize there too.
                 $options = $scale['audioUploadOptions'] ?? [];
+                $serverLimit = MartFile::MAX_FILE_SIZE / 1024 / 1024;
+                $maxFileSize = isset($options['maxFileSize']) ? min($options['maxFileSize'], $serverLimit) : null;
 
                 return ['audio', $this->withBehaviour(['audioUploadOptions' => [
                     'allowFileSelection' => ! empty($options['allowFileSelection']),
-                    'maxFileSize' => $options['maxFileSize'] ?? null,
+                    'maxFileSize' => $maxFileSize,
                     'maxAudioLength' => $options['maxAudioLength'] ?? null,
                 ]], $scale)];
 
             case 'videoUpload':
+                // Directus scale 504 allows 100 MB, above the server's 50 MB
+                // upload limit (MartFile::MAX_FILE_SIZE), so cap it here too.
                 $options = $scale['videoUploadOptions'] ?? [];
+                $serverLimit = MartFile::MAX_FILE_SIZE / 1024 / 1024;
+                $maxFileSize = isset($options['maxFileSize']) ? min($options['maxFileSize'], $serverLimit) : null;
 
                 return ['video', $this->withBehaviour(['videoUploadOptions' => [
                     'allowFileSelection' => ! empty($options['allowFileSelection']),
                     'maxVideoLength' => $options['maxVideoLength'] ?? null,
-                    'maxFileSize' => $options['maxFileSize'] ?? null,
+                    'maxFileSize' => $maxFileSize,
                 ]], $scale)];
         }
 

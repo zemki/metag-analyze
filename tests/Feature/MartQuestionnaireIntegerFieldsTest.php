@@ -220,6 +220,92 @@ class MartQuestionnaireIntegerFieldsTest extends TestCase
         $response->assertStatus(200);
     }
 
+    public static function refusedUploadLimits(): array
+    {
+        return [
+            'audio size 0' => ['audio', ['audioUploadOptions' => ['maxFileSize' => 0]]],
+            'audio size -1' => ['audio', ['audioUploadOptions' => ['maxFileSize' => -1]]],
+            'audio size 50.1' => ['audio', ['audioUploadOptions' => ['maxFileSize' => 50.1]]],
+            'audio size 51' => ['audio', ['audioUploadOptions' => ['maxFileSize' => 51]]],
+            'audio size bool' => ['audio', ['audioUploadOptions' => ['maxFileSize' => true]]],
+            'audio size text' => ['audio', ['audioUploadOptions' => ['maxFileSize' => 'abc']]],
+            'video size 0' => ['video', ['videoUploadOptions' => ['maxFileSize' => 0]]],
+            'video size -1' => ['video', ['videoUploadOptions' => ['maxFileSize' => -1]]],
+            'video size 50.1' => ['video', ['videoUploadOptions' => ['maxFileSize' => 50.1]]],
+            'video size 51' => ['video', ['videoUploadOptions' => ['maxFileSize' => 51]]],
+            'video size bool' => ['video', ['videoUploadOptions' => ['maxFileSize' => true]]],
+            'video size text' => ['video', ['videoUploadOptions' => ['maxFileSize' => 'abc']]],
+            'audio length 0' => ['audio', ['audioUploadOptions' => ['maxAudioLength' => 0]]],
+            'audio length -5' => ['audio', ['audioUploadOptions' => ['maxAudioLength' => -5]]],
+            'audio length decimal string' => ['audio', ['audioUploadOptions' => ['maxAudioLength' => '30.5']]],
+            'video length 0' => ['video', ['videoUploadOptions' => ['maxVideoLength' => 0]]],
+            'video length -5' => ['video', ['videoUploadOptions' => ['maxVideoLength' => -5]]],
+            'video length decimal string' => ['video', ['videoUploadOptions' => ['maxVideoLength' => '30.5']]],
+        ];
+    }
+
+    #[DataProvider('refusedUploadLimits')]
+    public function test_store_refuses_an_upload_limit_out_of_range(string $type, array $config): void
+    {
+        $this->actingAs($this->user);
+
+        $response = $this->postJson("/projects/{$this->project->id}/questionnaires", $this->repeatingPayload([
+            'questions' => [$this->item($type, $config)],
+        ]));
+
+        $response->assertStatus(422)->assertJsonValidationErrors('questions.0');
+    }
+
+    #[DataProvider('refusedUploadLimits')]
+    public function test_update_refuses_an_upload_limit_out_of_range(string $type, array $config): void
+    {
+        $this->actingAs($this->user);
+
+        $response = $this->putJson("/questionnaires/{$this->repeatingSchedule()->id}/questions", [
+            'questions' => [$this->item($type, $config)],
+        ]);
+
+        $response->assertStatus(422)->assertJsonValidationErrors('questions.0');
+    }
+
+    public static function acceptedUploadLimits(): array
+    {
+        return [
+            'audio unset' => ['audio', ['audioUploadOptions' => ['maxFileSize' => null, 'maxAudioLength' => null]]],
+            'audio lowest' => ['audio', ['audioUploadOptions' => ['maxFileSize' => 1, 'maxAudioLength' => 1]]],
+            'audio decimal size' => ['audio', ['audioUploadOptions' => ['maxFileSize' => 2.5, 'maxAudioLength' => 60]]],
+            'audio largest size' => ['audio', ['audioUploadOptions' => ['maxFileSize' => 50]]],
+            'video unset' => ['video', ['videoUploadOptions' => ['maxFileSize' => null, 'maxVideoLength' => null]]],
+            'video lowest' => ['video', ['videoUploadOptions' => ['maxFileSize' => 1, 'maxVideoLength' => 1]]],
+            'video decimal size' => ['video', ['videoUploadOptions' => ['maxFileSize' => 2.5, 'maxVideoLength' => 60]]],
+            'video largest size' => ['video', ['videoUploadOptions' => ['maxFileSize' => 50]]],
+        ];
+    }
+
+    #[DataProvider('acceptedUploadLimits')]
+    public function test_store_accepts_an_upload_limit_in_range(string $type, array $config): void
+    {
+        $this->actingAs($this->user);
+
+        $response = $this->postJson("/projects/{$this->project->id}/questionnaires", $this->repeatingPayload([
+            'questions' => [$this->item($type, $config)],
+        ]));
+
+        $response->assertStatus(200);
+    }
+
+    #[DataProvider('acceptedUploadLimits')]
+    public function test_update_accepts_an_upload_limit_in_range(string $type, array $config): void
+    {
+        $this->actingAs($this->user);
+
+        $response = $this->putJson("/questionnaires/{$this->repeatingSchedule()->id}/questions", [
+            'questions' => [$this->item($type, $config)],
+        ]);
+
+        $response->assertStatus(200);
+    }
+
     public function test_store_still_accepts_decimal_step_default_and_file_sizes(): void
     {
         $this->actingAs($this->user);

@@ -242,4 +242,33 @@ describe('CreateProject.vue', () => {
 
     expect(wrapper.find('input#mart-project-password').exists()).toBe(true);
   });
+
+  const filledMartProject = () => ({ ...wrapper.vm.martProject, name: 'Diary', description: 'A diary study', projectPassword: 'study-password' });
+
+  test('shows the app language field on the MART form', async () => {
+    await wrapper.setData({ projectType: 'mart' });
+
+    expect(wrapper.find('select#mart-language').exists()).toBe(true);
+  });
+
+  test('leaves the MART app language unset by default', async () => {
+    await wrapper.setData({ projectType: 'mart' });
+
+    expect(wrapper.find('select#mart-language').element.value).toBe('');
+  });
+
+  test('sends no app language when none is chosen', async () => {
+    await wrapper.setData({ martProject: filledMartProject() });
+    await wrapper.vm.validateMartProject();
+
+    expect(window.axios.post.mock.calls[0][1]).not.toHaveProperty('language');
+  });
+
+  test('sends the chosen app language', async () => {
+    await wrapper.setData({ projectType: 'mart', martProject: filledMartProject() });
+    await wrapper.find('select#mart-language').setValue('es');
+    await wrapper.vm.validateMartProject();
+
+    expect(window.axios.post.mock.calls[0][1].language).toBe('es');
+  });
 });

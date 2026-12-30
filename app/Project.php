@@ -16,6 +16,12 @@ class Project extends Model
     use HasFactory;
 
     /**
+     * Default UI languages a MART project can set for the app. Not
+     * config('app.locales'), which holds the web interface's languages.
+     */
+    public const MART_LANGUAGES = ['de', 'en', 'es'];
+
+    /**
      * @var array
      */
     protected $fillable = [

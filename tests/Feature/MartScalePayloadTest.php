@@ -584,6 +584,112 @@ class MartScalePayloadTest extends TestCase
         $this->assertFalse($this->structure()['scales'][0]['options']['photoUploadOptions']['allowFileSelection']);
     }
 
+    public static function mediaUploads(): array
+    {
+        return [
+            'audio' => ['audio', 'audioUpload', 'audioUploadOptions', 'maxAudioLength'],
+            'video' => ['video', 'videoUpload', 'videoUploadOptions', 'maxVideoLength'],
+        ];
+    }
+
+    /**
+     * @test
+     *
+     * @dataProvider mediaUploads
+     */
+    public function a_media_upload_sends_its_options_as_booleans_and_numbers(string $type, string $apiType, string $key, string $lengthKey)
+    {
+        $this->addQuestionnaire([
+            ['type' => $type, 'config' => [$key => ['allowFileSelection' => false, 'maxFileSize' => '10', $lengthKey => '60']]],
+        ]);
+
+        $this->assertSame(
+            ['type' => $apiType, $key => ['allowFileSelection' => false, 'maxFileSize' => 10, $lengthKey => 60]],
+            $this->structure()['scales'][0]['options'],
+        );
+    }
+
+    /**
+     * @test
+     *
+     * @dataProvider mediaUploads
+     */
+    public function a_media_upload_keeps_a_decimal_file_size(string $type, string $apiType, string $key, string $lengthKey)
+    {
+        $this->addQuestionnaire([['type' => $type, 'config' => [$key => ['maxFileSize' => 2.5]]]]);
+
+        $this->assertSame(['maxFileSize' => 2.5], $this->structure()['scales'][0]['options'][$key]);
+    }
+
+    /**
+     * @test
+     *
+     * @dataProvider mediaUploads
+     */
+    public function a_media_upload_leaves_out_limits_without_a_value(string $type, string $apiType, string $key, string $lengthKey)
+    {
+        $this->addQuestionnaire([
+            ['type' => $type, 'config' => [$key => ['allowFileSelection' => true, 'maxFileSize' => null, $lengthKey => '']]],
+        ]);
+
+        $this->assertSame(['allowFileSelection' => true], $this->structure()['scales'][0]['options'][$key]);
+    }
+
+    /**
+     * @test
+     *
+     * @dataProvider mediaUploads
+     */
+    public function a_media_upload_keeps_its_other_options_with_a_value(string $type, string $apiType, string $key, string $lengthKey)
+    {
+        $this->addQuestionnaire([
+            ['type' => $type, 'config' => [$key => ['fileRequired' => true, 'empty' => null, 'blank' => '']]],
+        ]);
+
+        $this->assertSame(['fileRequired' => true], $this->structure()['scales'][0]['options'][$key]);
+    }
+
+    /**
+     * @test
+     *
+     * @dataProvider mediaUploads
+     */
+    public function a_bare_media_upload_has_only_its_type(string $type, string $apiType, string $key, string $lengthKey)
+    {
+        $this->addQuestionnaire([['type' => $type, 'config' => [$key => ['maxFileSize' => null, $lengthKey => null]]]]);
+
+        $this->assertSame(['type' => $apiType], $this->structure()['scales'][0]['options']);
+    }
+
+    /**
+     * @test
+     *
+     * @dataProvider mediaUploads
+     */
+    public function a_media_upload_caps_a_stored_file_size_at_the_server_limit(string $type, string $apiType, string $key, string $lengthKey)
+    {
+        $this->addQuestionnaire([['type' => $type, 'config' => [$key => ['maxFileSize' => 100]]]]);
+
+        $this->assertSame(['maxFileSize' => 50], $this->structure()['scales'][0]['options'][$key]);
+    }
+
+    /**
+     * @test
+     *
+     * @dataProvider mediaUploads
+     */
+    public function a_media_upload_leaves_out_unusable_stored_limits(string $type, string $apiType, string $key, string $lengthKey)
+    {
+        $this->addQuestionnaire([
+            ['type' => $type, 'config' => [$key => ['maxFileSize' => 0, $lengthKey => 0.5]]],
+            ['type' => $type, 'config' => [$key => ['maxFileSize' => -1, $lengthKey => 0]]],
+            ['type' => $type, 'config' => [$key => ['maxFileSize' => true, $lengthKey => -5]]],
+        ]);
+
+        $scales = $this->structure()['scales'];
+        $this->assertSame([['type' => $apiType]], array_values(array_unique(array_column($scales, 'options'), SORT_REGULAR)));
+    }
+
     /**
      * The app reads only maxFileSize and allowedFormats. martTypes.ts also
      * names a fileType, which the app never reads, so it isn't sent.

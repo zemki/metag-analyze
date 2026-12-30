@@ -178,6 +178,23 @@
         />
       </div>
 
+      <!-- App Language: the MART app's default UI language -->
+      <div class="pt-8 space-y-2">
+        <label for="mart-language" class="block text-lg font-medium text-gray-900">{{ trans('App language') }}</label>
+        <p class="text-sm text-gray-600">{{ trans('Optional default UI language for the MART app. If not set, the app keeps the last language it received from the server, otherwise it uses the device language (or German).') }}</p>
+        <select
+            id="mart-language"
+            v-model="projectData.language"
+            :disabled="!editable"
+            class="mt-1 block w-full px-3 py-2 text-sm rounded-md border-gray-300 shadow-xs focus:border-green-500 focus:ring focus:ring-green-200"
+        >
+          <option value="">{{ trans('Not set (app default)') }}</option>
+          <option value="de">Deutsch</option>
+          <option value="en">English</option>
+          <option value="es">Español</option>
+        </select>
+      </div>
+
       <!-- Project Availability Window (optional outer dates for the whole study) -->
       <div class="pt-8 space-y-6">
         <div class="pb-4 border-b border-gray-200">
@@ -809,6 +826,8 @@ export default {
         projectEndTime: '',
         // MART project password, entered in the app after the project ID
         projectPassword: '',
+        // MART app default UI language; empty = not set, the key is left out
+        language: '',
       },
     };
   },
@@ -930,6 +949,8 @@ export default {
           this.projectData.projectEndDate = martConfig?.projectOptions?.endDateAndTime?.date ?? '';
           this.projectData.projectEndTime = martConfig?.projectOptions?.endDateAndTime?.time ?? '';
           this.projectData.projectPassword = martConfig?.projectOptions?.projectPassword ?? '';
+          const storedLanguage = martConfig?.projectOptions?.language;
+          this.projectData.language = ['de', 'en', 'es'].includes(storedLanguage) ? storedLanguage : '';
 
           this.projectData.inputs = martQuestions.map(input => {
             const inputObj = {
@@ -1272,6 +1293,11 @@ export default {
             }));
 
             martConfig.projectOptions.projectPassword = this.projectData.projectPassword.trim();
+            if (['de', 'en', 'es'].includes(this.projectData.language)) {
+              martConfig.projectOptions.language = this.projectData.language;
+            } else {
+              delete martConfig.projectOptions.language;
+            }
             martConfig.projectOptions.collectDeviceInfos = this.projectData.collectDeviceInfos;
 
             // Save Android Stats settings

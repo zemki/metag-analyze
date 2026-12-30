@@ -139,7 +139,7 @@ class MartQuestionnaireController extends Controller
             'show_after_repeating.repeatingQuestId' => 'nullable|integer',
             'show_after_repeating.showAfterAmount' => 'nullable|integer|min:1',
             'questions' => 'required|array',
-            'questions.*' => [$this->rangeValuesHaveTwoOptions(), $this->fileUploadHasLimits(), $this->displaySelectionHasTwoOptions(), $this->posterUrlIsAUrl(), $this->randomPositionIsABoolean(), $this->configCountsAreWholeNumbers(), $this->jumpLeavesAnItem($request)],
+            'questions.*' => [$this->rangeValuesHaveTwoOptions(), $this->fileUploadHasLimits(), $this->mediaUploadHasValidLimits(), $this->displaySelectionHasTwoOptions(), $this->posterUrlIsAUrl(), $this->randomPositionIsABoolean(), $this->configCountsAreWholeNumbers(), $this->jumpLeavesAnItem($request)],
             'questions.*.text' => 'required|string',
             'questions.*.image_url' => 'nullable|url|max:2048',
             'questions.*.video_url' => 'nullable|url|max:2048',
@@ -335,7 +335,7 @@ class MartQuestionnaireController extends Controller
             'show_after_repeating.repeatingQuestId' => 'nullable|integer',
             'show_after_repeating.showAfterAmount' => 'nullable|integer|min:1',
             'questions' => 'required|array',
-            'questions.*' => [$this->rangeValuesHaveTwoOptions(), $this->fileUploadHasLimits(), $this->displaySelectionHasTwoOptions(), $this->posterUrlIsAUrl(), $this->randomPositionIsABoolean(), $this->configCountsAreWholeNumbers(), $this->jumpLeavesAnItem($request)],
+            'questions.*' => [$this->rangeValuesHaveTwoOptions(), $this->fileUploadHasLimits(), $this->mediaUploadHasValidLimits(), $this->displaySelectionHasTwoOptions(), $this->posterUrlIsAUrl(), $this->randomPositionIsABoolean(), $this->configCountsAreWholeNumbers(), $this->jumpLeavesAnItem($request)],
             'questions.*.uuid' => 'nullable|string',
             'questions.*.text' => 'required|string',
             'questions.*.image_url' => 'nullable|url|max:2048',
@@ -742,6 +742,46 @@ class MartQuestionnaireController extends Controller
 
                     return;
                 }
+            }
+        };
+    }
+
+    /**
+     * An audio or video upload's limits are optional. A set maximum file size
+     * is from 1 to 50 MB, as the server refuses a larger file, and a set
+     * maximum length is at least 1 second. configCountsAreWholeNumbers()
+     * refuses a length that isn't a whole number.
+     *
+     * On the whole question, like rangeValuesHaveTwoOptions(), so the other
+     * config keys are kept.
+     */
+    private function mediaUploadHasValidLimits(): \Closure
+    {
+        return function (string $attribute, $question, \Closure $fail) {
+            $type = is_array($question) ? ($question['type'] ?? null) : null;
+            if ($type !== 'audio' && $type !== 'video') {
+                return;
+            }
+
+            $options = $question['config'][$type === 'audio' ? 'audioUploadOptions' : 'videoUploadOptions'] ?? null;
+            if (! is_array($options)) {
+                return;
+            }
+
+            $maxFileSize = $options['maxFileSize'] ?? null;
+            $serverLimit = MartFile::MAX_FILE_SIZE / 1024 / 1024;
+            if ($maxFileSize !== null && $maxFileSize !== ''
+                && (! is_numeric($maxFileSize) || $maxFileSize < 1 || $maxFileSize > $serverLimit)) {
+                $fail($type === 'audio'
+                    ? __('An audio upload maximum file size must be between 1 and :limit MB.', ['limit' => $serverLimit])
+                    : __('A video upload maximum file size must be between 1 and :limit MB.', ['limit' => $serverLimit]));
+            }
+
+            $maxLength = $options[$type === 'audio' ? 'maxAudioLength' : 'maxVideoLength'] ?? null;
+            if (filter_var($maxLength, FILTER_VALIDATE_INT) !== false && $maxLength < 1) {
+                $fail($type === 'audio'
+                    ? __('Maximum audio length must be at least 1 second.')
+                    : __('Maximum video length must be at least 1 second.'));
             }
         };
     }
