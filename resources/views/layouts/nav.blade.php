@@ -39,7 +39,7 @@
                             @endforeach
                         </form>
                         <div class="flex">
-                            <a title="{{__('MeSort User Manuals')}}" href="https://mesoftware.org/index.php/mesort/"
+                            <a title="{{__('MeSort User Manuals')}}" href="https://mesoftware.org/index.php/metag/"
                                class="px-3 py-2 text-sm font-medium text-gray-200 rounded-md hover:text-white">{{ __('Manuals') }}</a>
                         </div>
 
