@@ -897,7 +897,7 @@
                       <option value="radio">{{ trans('Single Choice') }}</option>
                       <option value="checkbox">{{ trans('Multiple Choice') }}</option>
                       <option value="photoUpload">{{ trans('Photo Upload') }}</option>
-                      <option value="audioUpload">{{ trans('Audio Upload') }}</option>
+                      <option value="audioUpload">{{ trans('Audio Recording/Upload') }}</option>
                       <option value="videoUpload">{{ trans('Video Upload') }}</option>
                       <option value="fileUpload">{{ trans('File Upload') }}</option>
                     </select>
@@ -1267,7 +1267,7 @@
                   <!-- Audio Upload Options. Fields from martTypes.ts:
                        maxFileSize (MB), maxAudioLength (seconds), allowFileSelection. -->
                   <div v-if="question.type === 'audioUpload'" class="space-y-3 p-4 bg-gray-50 rounded-lg border border-gray-200">
-                    <h4 class="text-sm font-medium text-gray-900">{{ trans('Audio Upload Options') }}</h4>
+                    <h4 class="text-sm font-medium text-gray-900">{{ trans('Audio Recording/Upload Options') }}</h4>
                     <div class="flex items-center">
                       <input
                           type="checkbox"
