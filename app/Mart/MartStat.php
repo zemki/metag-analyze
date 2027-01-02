@@ -2,6 +2,7 @@
 
 namespace App\Mart;
 
+use App\Casts\CompressedJson;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -37,8 +38,8 @@ class MartStat extends Model
      * The attributes that should be cast.
      */
     protected $casts = [
-        'android_usage_stats' => 'array',
-        'android_event_stats' => 'array',
+        'android_usage_stats' => CompressedJson::class,
+        'android_event_stats' => CompressedJson::class,
         'ios_stats' => 'array',
         'timestamp' => 'integer',
         'ios_activations' => 'integer',

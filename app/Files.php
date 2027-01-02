@@ -2,8 +2,10 @@
 
 namespace App;
 
+use App\Helpers\BinaryFileCrypto;
 use File;
 use Helper;
+use Illuminate\Contracts\Encryption\EncryptException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Storage;
@@ -33,21 +35,26 @@ class Files extends Model
 
     public static function storeEntryFile($file, $type, Project $project, Cases $case, Entry $entry, &$name): void
     {
+        $arr = explode(',', $file, 2);
+        self::assertDataUriHeaderLength($arr[0]);
+
         $name = 'interview_' . $case->name . date('dmyhis');
         $projectPath = storage_path('app/project' . $project->id . '/files/');
         $extension = Helper::extension($file);
         $notEncryptedContent = $projectPath . $name . '.' . $extension;
         File::isDirectory($projectPath) or File::makeDirectory($projectPath, 0775, true, true);
         if ($type === 'audio') {
-            file_put_contents($notEncryptedContent, base64_decode(substr(explode(',', $file, 2)[1], 0, -1)));
+            file_put_contents($notEncryptedContent, base64_decode(substr($arr[1], 0, -1)));
         }
-        $arr = explode(',', $file, 2);
         self::SaveEncryptedFile($project, $name, $arr, $notEncryptedContent, $encryptedPath);
         self::SaveFileDbRecord($case->id, $name, $projectPath, $encryptedPath, $entry);
     }
 
     public static function updateEntryFile($file, $type, Project $project, Cases $case, Entry $entry, &$name, $oldInputs): void
     {
+        $arr = explode(',', $file, 2);
+        self::assertDataUriHeaderLength($arr[0]);
+
         $oldInputs = json_decode($oldInputs);
         if (property_exists($oldInputs, 'file')) {
             $existingFile = Files::where('id', '=', $oldInputs->file)->first();
@@ -61,23 +68,37 @@ class Files extends Model
         $notEncryptedContent = $projectPath . $name . '.' . $extension;
         File::isDirectory($projectPath) or File::makeDirectory($projectPath, 0775, true, true);
         if ($type === 'audio') {
-            file_put_contents($notEncryptedContent, base64_decode(substr(explode(',', $file, 2)[1], 0, -1)));
+            file_put_contents($notEncryptedContent, base64_decode(substr($arr[1], 0, -1)));
         } else {
         }
 
-        $arr = explode(',', $file, 2);
         self::SaveEncryptedFile($project, $name, $arr, $notEncryptedContent, $encryptedPath);
         self::SaveFileDbRecord($case->id, $name, $projectPath, $encryptedPath, $entry);
+    }
+
+    private static function assertDataUriHeaderLength(string $header): void
+    {
+        if (strlen($header) > BinaryFileCrypto::MAX_HEADER_LENGTH) {
+            throw new EncryptException('Data URI header exceeds maximum length.');
+        }
     }
 
     private static function SaveEncryptedFile(Project $project, &$name, array $arr, string $notEncryptedContent, &$encryptedPath): void
     {
         $base64firstpart = $arr[0];
-        $encryptedContent = encrypt($base64firstpart . ',' . base64_encode(file_get_contents($notEncryptedContent)));
         $encryptedPath = 'project' . $project->id . '/files/' . $name . '.mfile';
-        // Store the encrypted Content
-        Storage::put($encryptedPath, $encryptedContent);
-        File::delete($notEncryptedContent);
+
+        try {
+            $encryptedContent = BinaryFileCrypto::encryptDataUri($base64firstpart, file_get_contents($notEncryptedContent));
+            if (! Storage::put($encryptedPath, $encryptedContent)) {
+                throw new EncryptException('Could not write encrypted file.');
+            }
+        } finally {
+            // Delete the plaintext temp file even when encryption or storage fails.
+            if (is_file($notEncryptedContent)) {
+                File::delete($notEncryptedContent);
+            }
+        }
     }
 
     private static function SaveFileDbRecord($caseid, &$name, string $projectPath, string $encryptedPath, Entry $entry): void

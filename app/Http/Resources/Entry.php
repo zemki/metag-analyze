@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Helpers\BinaryFileCrypto;
 use App\Media;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -29,7 +30,7 @@ class Entry extends JsonResource
             if ($file && file_exists($file->path)) {
                 try {
                     // Decrypt the file content
-                    $decryptedContent = decrypt(file_get_contents($file->path));
+                    $decryptedContent = BinaryFileCrypto::decryptDataUri(file_get_contents($file->path));
 
                     $fileObject = [
                         'id' => $file->id,

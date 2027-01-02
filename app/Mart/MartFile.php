@@ -3,9 +3,9 @@
 namespace App\Mart;
 
 use App\Cases;
+use App\Helpers\BinaryFileCrypto;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -271,9 +271,7 @@ class MartFile extends Model
      */
     public function storeEncrypted(string $content): bool
     {
-        $encrypted = Crypt::encrypt($content);
-
-        return Storage::put($this->storage_path, $encrypted);
+        return Storage::put($this->storage_path, BinaryFileCrypto::encryptBinary($content));
     }
 
     /**
@@ -288,8 +286,11 @@ class MartFile extends Model
         }
 
         $encrypted = Storage::get($this->storage_path);
+        if ($encrypted === null) {
+            return null;
+        }
 
-        return Crypt::decrypt($encrypted);
+        return BinaryFileCrypto::decryptBinary($encrypted);
     }
 
     /**

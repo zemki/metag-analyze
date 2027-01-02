@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Cases;
 use App\Files;
+use App\Helpers\BinaryFileCrypto;
 use App\Media;
 use File;
 
@@ -18,7 +19,7 @@ class FileCasesController extends Controller
 
         $entries = $case->entries();
         foreach ($data['files'] as $file) {
-            $file['audiofile'] = decrypt(file_get_contents($file['path']));
+            $file['audiofile'] = BinaryFileCrypto::decryptDataUri(file_get_contents($file['path']));
             $file['entry'] = $case->entries()->whereJsonContains('inputs->file', $file['id'])->first();
             if (! empty($file['entry'])) {
                 $file['entry']->media_id = Media::where('id', $file['entry']->media_id)->first()->name;
@@ -65,7 +66,7 @@ class FileCasesController extends Controller
             }
 
             // Decrypt and return the file content
-            $decryptedContent = decrypt(file_get_contents($file->path));
+            $decryptedContent = BinaryFileCrypto::decryptDataUri(file_get_contents($file->path));
 
             return response()->json([
                 'data' => $decryptedContent,

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V2;
 
 use App\Files;
+use App\Helpers\BinaryFileCrypto;
 use App\Http\Controllers\Controller;
 use Exception;
 use Illuminate\Http\JsonResponse;
@@ -49,7 +50,7 @@ class FileController extends Controller
             }
 
             // Decrypt and return the file content
-            $decryptedContent = decrypt(file_get_contents($file->path));
+            $decryptedContent = BinaryFileCrypto::decryptDataUri(file_get_contents($file->path));
 
             return response()->json([
                 'data' => $decryptedContent,
